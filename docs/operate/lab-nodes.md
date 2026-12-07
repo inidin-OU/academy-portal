@@ -1,6 +1,6 @@
 # Add a lab node
 
-A lab node runs learners' code for the portal: every run and every lab session in a container of its own under gVisor, without network. The portal's own server runs no learners' code. A node builds the lab images the admin console assigns to it itself. Everything a node needs is in its own repository, [academy-lab-node](https://github.com/example-org/academy-lab-node); its [README](https://github.com/example-org/academy-lab-node#readme) has the details. The console's side (the Lab nodes page, images) is in the handbook [Administer the server](/en/administer/).
+A lab node runs learners' code for the portal: every run and every lab session in a container of its own under gVisor, without network. The portal's own server runs no learners' code. A node builds the lab images the admin console assigns to it itself. Everything a node needs is in its own repository, [academy-lab-node](https://github.com/inidin-OU/academy-lab-node); its [README](https://github.com/inidin-OU/academy-lab-node#readme) has the details. The console's side (the Lab nodes page, images) is in the handbook [Administer the server](/en/administer/).
 
 ## Before you start
 
@@ -18,7 +18,7 @@ A lab node runs learners' code for the portal: every run and every lab session i
 On the node, as root:
 
 ```bash
-sudo git clone https://github.com/example-org/academy-lab-node.git /srv/Academy-lab-node
+sudo git clone https://github.com/inidin-OU/academy-lab-node.git /srv/Academy-lab-node
 cd /srv/Academy-lab-node
 sudo ./install.sh
 ```
@@ -35,6 +35,10 @@ For an unattended run, copy `install.env.example`, fill it in and run `sudo ./in
 
 The installer then sets up Docker from Docker's repository, Node 26 in `/opt/academy-lab/node`, the agent (built in the checkout, its file in `/opt/academy-lab/releases/<commit>`) and gVisor.
 
+## Prepare connectivity before pairing
+
+Before spending a pairing code, add the node's private address to `LAB_ADDRS` on the portal and console servers, and apply their firewall rules as described in [Open the firewall](#open-the-firewall). Allow the console to reach the node on TCP 7071 and the node to reach the portal's private lab door on TCP 4443. Install `git`, `curl` and CA certificates on a fresh node before cloning or using tunnel mode.
+
 ## Pair it with the console
 
 At the end, the installer shows a **pairing code** (`lp1_…`). It works once, for one hour.
@@ -49,7 +53,7 @@ The pairing service waits only until the node has paired, and not across a reboo
 ## Open the firewall
 
 1. **On the node:** `sudo academy-network check`, `apply`, then `confirm` from a new SSH session. It lets the portal servers and the console (`PORTAL_ADDRS` and `ADMIN_ADDRS`) in on the dispatch port 7071, where the console pairs the node and the API sends it work, and the console on the probe's port 9100.
-   With firewalld on (AlmaLinux, Rocky and RHEL have it by default) or ufw, the node's installer leaves it on and opens the node's ports there too, since a packet then needs both firewalls: TCP 7071 (and 9100 with a host probe) to `PORTAL_ADDRS` and `ADMIN_ADDRS` only, in firewalld as rich rules in the zone of the node's private interface; through the tunnel on the tunnel's interface only, in a firewalld zone `academy-lab` of its own. `academy-network status` doesn't count firewalld; the installer says when it is on.
+   With firewalld on (AlmaLinux, Rocky and RHEL have it by default) or ufw, the node's installer leaves it on and opens the node's ports there too, since a packet then needs both firewalls: TCP 7071 (and 9100 with a host probe) to `PORTAL_ADDRS` and `ADMIN_ADDRS` only, in firewalld as rich rules in the zone of the node's private interface; through the tunnel on the tunnel's interface only, in a firewalld zone `academy-lab` of its own. `academy-network status` reports active firewalld as an additional firewall. Verify its active zones as well as the academy-network rules.
 2. **On the portal's server:** add the node's private address to `LAB_ADDRS` in `/etc/academy/roles.env`, then `sudo academy-network check`, `apply` and `confirm` there. Only addresses in `LAB_ADDRS` reach the lab door.
 3. **For the server status:** add the address to `LAB_ADDRS` in the console's `/etc/academy/roles.env` too (on the same machine it is the same file), then run the console's update.
 
@@ -77,6 +81,8 @@ For a node outside the portal's private network (a self-hoster's setup):
 1. The portal's installer was answered `LAB_NODES=wireguard`, with the address nodes reach the tunnel by (`LAB_TUNNEL_HOST`): for nodes over the internet the portal server's **public** address, or a DNS name for it, not the private address the installer offers. Nodes get it as the tunnel's endpoint. It wrote `ACADEMY_LAB_TUNNEL=on` and `ACADEMY_LAB_TUNNEL_HOST` to `/etc/academy-portal-deploy.env`; the update sets up the hub (section "Lab tunnel" in its log): the interface `academy-lab` on UDP 51820 and the timer `academy-lab-tunnel-sync`. Let UDP 51820 through any firewall of your provider too.
 2. Get a join token in the console under **Lab nodes → Add a node** (`lj_…`, good once).
 3. On the node: `sudo ./install.sh --tunnel lj_…` (or with `API_HOST=api.academy.example.com` before it, as the console shows). It asks for the portal API's address, but for no private addresses: the node's and the hub's come from `/etc/wireguard/academy-lab.conf` when it joins, and later runs read them from there. The node opens no port to the internet; with firewalld, TCP 7071 is open in its zone `academy-lab`, on the tunnel's interface only. The portal's update puts the hub's interface into a firewalld zone `academy-lab` too and opens UDP 51820.
+
+**Host probes:** the optional host-probe installer currently supports Debian and Ubuntu only. On Rocky, AlmaLinux or RHEL, leave the probe out; the lab agent remains usable, but these host metrics are unavailable until a supported probe is supplied.
 
 ## What is where on a node
 

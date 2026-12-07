@@ -69,7 +69,7 @@ describe("PLATFORM_TIME_ZONE", () => {
   });
 
   it("takes IANA names only: no abbreviations, offsets or Etc/GMT zones", () => {
-    for (const zone of ["Europe/Paris", "UTC", "UTC", "America/Argentina/Buenos_Aires", "Asia/Kathmandu"])
+    for (const zone of ["Europe/Paris", "Europe/Helsinki", "UTC", "America/Argentina/Buenos_Aires", "Asia/Kathmandu"])
       expect(isIanaZone(zone), zone).toBe(true);
     for (const zone of ["CET", "EST", "Etc/GMT-1", "Etc/UTC", "+01:00", "GMT+1", "Europe/Atlantis", "", "europe/paris"])
       expect(isIanaZone(zone), zone).toBe(false);

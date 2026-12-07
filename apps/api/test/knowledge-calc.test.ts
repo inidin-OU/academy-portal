@@ -129,14 +129,14 @@ describe("FACT-03: a missing unit, time zone or calendar is named, never added",
   it("a time without a zone counts in the organisation's zone, said with the result and in the person's time", () => {
     const ctx = context(["Proben werden bis 17:00 angenommen."], [], {
       person: "Europe/Paris",
-      organisation: "UTC",
+      organisation: "Europe/Helsinki",
     });
     const worked = work("today 17:00", ctx);
-    expect(worked.value).toMatchObject({ k: "at", zone: "UTC", at: new Date("2026-12-02T15:00:00Z") });
+    expect(worked.value).toMatchObject({ k: "at", zone: "Europe/Helsinki", at: new Date("2026-12-02T15:00:00Z") });
     expect(worked.notes).toContain("zone_of_organisation");
     const turn = new TurnCalc(ctx, "de");
     const shown = turn.apply("Abgabe bis {{calc: today 17:00}}.").text;
-    expect(shown).toContain("UTC");
+    expect(shown).toContain("Europe/Helsinki");
     expect(shown).toContain("Europe/Paris");
   });
 
@@ -195,10 +195,10 @@ describe("the calculations of a turn", () => {
   });
 
   it("tells the model the person's date and the zones", () => {
-    const block = new TurnCalc(context([], [], { organisation: "UTC" }), "de").block();
+    const block = new TurnCalc(context([], [], { organisation: "Europe/Helsinki" }), "de").block();
     expect(block).toContain("Wednesday 2026-12-02");
     expect(block).toContain("Europe/Paris");
-    expect(block).toContain("UTC");
+    expect(block).toContain("Europe/Helsinki");
   });
 
   it("shows a day with its weekday in the person's language", () => {

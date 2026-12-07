@@ -1,3 +1,4 @@
+import { createPublicAiTestApp } from "./public-fixtures.js";
 // The move of free learners' per-organisation companion memories into the platform's (migration 0399, ADR 0352)
 // and the companion's workers while it runs (ADR 0357). One part of the companion-platform-memory tests.
 import { readFileSync } from "node:fs";
@@ -8,15 +9,7 @@ import {
   type CompanionNotice,
   type MentorStreamEvent,
 } from "@academy/contracts";
-import {
-  addUser,
-  bearer,
-  createTestApp,
-  platformAccountSession,
-  publishOrganisation,
-  signup,
-  type TestContext,
-} from "./helpers.js";
+import { addUser, bearer, platformAccountSession, publishOrganisation, signup, type TestContext } from "./helpers.js";
 import { withTenant } from "../src/db/client.js";
 import { reindexCourse } from "../src/ai/knowledge.js";
 import { mergeIntoPlatformMemory, mergeOne } from "../src/companion/merge.js";
@@ -33,7 +26,7 @@ import { personalAcademy } from "../src/commons/academy.js";
  */
 let ctx: TestContext;
 beforeAll(async () => {
-  ctx = await createTestApp();
+  ctx = await createPublicAiTestApp();
 }, 60_000);
 afterAll(() => ctx.close());
 

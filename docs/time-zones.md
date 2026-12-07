@@ -6,9 +6,13 @@ The rules are in ADR 0535: **whoever initiates an action decides its zone.** Thi
 |---|---|---|
 | The platform, for itself | the platform zone (`PLATFORM_TIME_ZONE`, Europe/Paris by default) | maintenance, clean-up and retention runs, monitoring, the platform's own counters and costs |
 | A customer: an organisation or a person | the customer's zone | an organisation's plan month and statistics; a person's day quotas and date-only deadlines; purchases, terminations, requests |
-| Example Operator as a company | UTC, fixed in the code | commission invoices, numbering years, payouts, seller, DAC7 and DSA reports |
+| The operator as a company | `COMPANY_TIME_ZONE`, UTC by default | commission invoices, numbering years, payouts, seller, DAC7 and DSA reports |
 
 Times are always **shown** in the zone of the person looking at them. Technical instants (rolling windows, API, MCP and webhook payloads, iCal `…Z`) stay instants.
+
+## The accounting clock
+
+`COMPANY_TIME_ZONE` controls the operator's accounting dates and defaults to `UTC`. It is read by `apps/api/src/time/zones.ts`, separately from the settings schema. The installer asks for `PLATFORM_TIME_ZONE`, which controls operational schedules; it does not ask for the accounting zone. Set the same IANA `COMPANY_TIME_ZONE` explicitly in both API environments before issuing documents. For native services edit `/etc/Academy-api.env` and `/etc/academy/admin/admin.env`, then restart both APIs. For Docker edit the portal's `deploy/docker/api.env` and the console's `docker/admin.env`, then recreate both API containers.
 
 ## The platform's clock
 

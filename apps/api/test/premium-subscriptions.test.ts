@@ -1,3 +1,4 @@
+import { createPublicPremiumTestApp } from "./public-fixtures.js";
 // Premium for learners as a Stripe subscription (ADR 0087): its terms, trial, cancelling and resuming, the yearly
 // plan, withdrawal, and the platform's vouchers (ADR 0222). The Stripe double and the console's writes are in
 // premium-subscriptions-fixtures.ts.
@@ -10,7 +11,7 @@ import { sweepPremium } from "../src/premium/subscriptions.js";
 import { premiumUntil } from "../src/auth/premium.js";
 import { platformVoucherFor } from "../src/payments/platform-vouchers.js";
 import type { MemoryMailer } from "../src/mail/mailer.js";
-import { createTestApp, type TestContext } from "./helpers.js";
+import { type TestContext } from "./helpers.js";
 import { SECRET, sessionOf, TERMS, premiumFixtures } from "./premium-subscriptions-fixtures.js";
 
 let ctx: TestContext,
@@ -33,7 +34,7 @@ beforeAll(async () => {
       invoices: false,
     },
   };
-  ctx = await createTestApp(overrides);
+  ctx = await createPublicPremiumTestApp(overrides);
   member = await learner();
 }, 120000);
 afterAll(async () => {
@@ -48,14 +49,14 @@ describe("Premium as a subscription", () => {
       eligible: true,
       available: false,
       active: false,
-      trialAvailable: true,
-      trialDays: 14,
-      prices: expect.arrayContaining([{ interval: "month", amountCents: 2490, currency: "eur" }]),
+      trialAvailable: false,
+      trialDays: 0,
+      prices: expect.arrayContaining([{ interval: "month", amountCents: 0, currency: "eur" }]),
     });
     expect(
       (await call(member, "POST", "/v1/premium/checkout", { interval: "month", acceptTerms: true })).json().error,
     ).toBe("premium_unavailable");
-    await setPremium({ monthCents: 2490, yearCents: null, trialDays: 14, termsUrl: TERMS });
+    await setPremium({ monthCents: 2000, yearCents: null, trialDays: 14, termsUrl: TERMS });
     expect(((await call(member, "GET", "/v1/premium")).json() as PremiumView).available).toBe(true);
     // No yearly price set: no yearly plan. The terms must be accepted.
     expect(
@@ -71,7 +72,7 @@ describe("Premium as a subscription", () => {
     const form = sessions.get(sid)!.form;
     expect(form).toMatchObject({
       mode: "subscription",
-      "line_items[0][price_data][unit_amount]": "2490",
+      "line_items[0][price_data][unit_amount]": "2000",
       "line_items[0][price_data][recurring][interval]": "month",
       submit_type: "subscribe",
       success_url: "https://academy.example.test/premium?checkout=done",
@@ -80,7 +81,7 @@ describe("Premium as a subscription", () => {
     const trialEnd = Number(form["subscription_data[trial_end]"]) * 1000;
     expect(trialEnd - Date.now()).toBeGreaterThan(15 * 86400_000 - 3600_000);
     expect(trialEnd - Date.now()).toBeLessThan(17 * 86400_000);
-    expect(form["custom_text[submit][message]"]).toContain("24,90");
+    expect(form["custom_text[submit][message]"]).toContain("20,00");
     expect(form["custom_text[submit][message]"]).toContain("kostenpflichtig");
     // Asking again while that Checkout is open gives the same page.
     expect(
@@ -95,7 +96,7 @@ describe("Premium as a subscription", () => {
     expect(v).toMatchObject({
       active: true,
       source: "subscription",
-      subscription: { status: "trialing", interval: "month", amountCents: 2490, cancelAtPeriodEnd: false },
+      subscription: { status: "trialing", interval: "month", amountCents: 2000, cancelAtPeriodEnd: false },
     });
     expect(v.subscription!.trialEnd).not.toBeNull();
     expect(
@@ -154,7 +155,7 @@ describe("Premium as a subscription", () => {
   });
 
   it("runs the yearly plan one year, then moves it to monthly at the price shown when it was bought", async () => {
-    await setPremium({ monthCents: 2490, yearCents: 25900, trialDays: 14, termsUrl: TERMS });
+    await setPremium({ monthCents: 2000, yearCents: 20000, trialDays: 14, termsUrl: TERMS });
     const y = await learner();
     const r = await call(y, "POST", "/v1/premium/checkout", { interval: "year", acceptTerms: true });
     expect(r.statusCode, r.body).toBe(200);
@@ -163,8 +164,8 @@ describe("Premium as a subscription", () => {
     // During the trial nothing is planned yet.
     expect(v.subscription).toMatchObject({
       interval: "year",
-      amountCents: 25900,
-      thenMonthCents: 2490,
+      amountCents: 20000,
+      thenMonthCents: 2000,
       status: "trialing",
     });
     expect(subs.get(subId)!.schedule).toBeNull();
@@ -176,7 +177,7 @@ describe("Premium as a subscription", () => {
     const form = schedules.get(sched)!.form;
     expect(form).toMatchObject({
       end_behavior: "release",
-      "phases[1][items][0][price_data][unit_amount]": "2490",
+      "phases[1][items][0][price_data][unit_amount]": "2000",
       "phases[1][items][0][price_data][recurring][interval]": "month",
       "phases[1][iterations]": "1",
     });
@@ -189,7 +190,7 @@ describe("Premium as a subscription", () => {
     subs.get(subId)!.current_period_end = Math.floor(Date.now() / 1000) + 40 * 86400;
     await call(y, "POST", "/v1/premium/resume");
     const yearMail = (ctx.services.mailer as MemoryMailer).sent.filter(
-      (m) => m.to === y.user.email && m.subject.includes("erstes Pro-Jahr") && m.text.includes("24,90"),
+      (m) => m.to === y.user.email && m.subject.includes("erstes Pro-Jahr") && m.text.includes("20,00"),
     );
     expect(yearMail.length).toBeGreaterThanOrEqual(1);
     // Taken back: planned again.
@@ -198,12 +199,12 @@ describe("Premium as a subscription", () => {
     expect(subs.get(subId)!.schedule).not.toBe(sched);
     expect(subs.get(subId)!.schedule).toBeTruthy();
     // The year is over: Stripe moved it to the monthly price.
-    Object.assign(subs.get(subId)!.items.data[0].price, { unit_amount: 2490, recurring: { interval: "month" } });
+    Object.assign(subs.get(subId)!.items.data[0].price, { unit_amount: 2000, recurring: { interval: "month" } });
     subs.get(subId)!.schedule = null;
     v = (await call(y, "POST", "/v1/premium/sync")).json();
     expect(v.subscription).toMatchObject({
       interval: "month",
-      amountCents: 2490,
+      amountCents: 2000,
       thenMonthCents: null,
       status: "active",
     });
@@ -238,23 +239,23 @@ describe("Premium as a subscription", () => {
     expect(open).toHaveLength(1);
 
     // Withdrawing within 14 days: ended at once, and the paid month comes back.
-    await setPremium({ monthCents: 2490, yearCents: 25900, trialDays: 0, termsUrl: TERMS });
+    await setPremium({ monthCents: 2000, yearCents: 20000, trialDays: 0, termsUrl: TERMS });
     const w = await learner();
     const wSub = complete(
       sessionOf((await call(w, "POST", "/v1/premium/checkout", { interval: "month", acceptTerms: true })).json().url),
     );
     await call(w, "POST", "/v1/premium/sync");
     const wd = await call(w, "POST", "/v1/contracts/terminate", { kind: "withdraw" });
-    expect(wd.json()).toMatchObject({ outcome: "withdrawn", refundedCents: 2490, currency: "eur" });
+    expect(wd.json()).toMatchObject({ outcome: "withdrawn", refundedCents: 2000, currency: "eur" });
     expect(subs.get(wSub)!.status).toBe("canceled");
     expect(refunds.at(-1)).toMatchObject({ payment_intent: subs.get(wSub)!.latest_invoice.payment_intent });
     expect(((await call(w, "GET", "/v1/premium")).json() as PremiumView).active).toBe(false);
-    expect(mails.last(w.user.email)?.text).toContain("24");
+    expect(mails.last(w.user.email)?.text).toContain("20");
     expect(mails.last(w.user.email)?.text).toContain("Academy Pro");
     // No Pro behind an account: received, nothing to end.
     const none = await learner();
     expect((await call(none, "POST", "/v1/contracts/terminate", { kind: "cancel" })).json().outcome).toBe("not_found");
-    await setPremium({ monthCents: 2490, yearCents: 25900, trialDays: 14, termsUrl: TERMS });
+    await setPremium({ monthCents: 2000, yearCents: 20000, trialDays: 14, termsUrl: TERMS });
   });
 });
 
@@ -387,17 +388,17 @@ describe("the platform's vouchers (ADR 0222)", () => {
     // but not all but a few cents, which Stripe can't charge.
     const purchase = {
       kind: "course_request" as const,
-      amountCents: 2290,
+      amountCents: 2000,
       currency: "eur",
       customer: { accountId: buyer.accountId, tenantId: null },
     };
     const all = await voucher({ percentOff: 100, appliesTo: "course_request" });
-    expect(await platformVoucherFor(ctx.services.sql, all.code, purchase)).toMatchObject({ discountCents: 2290 });
-    const almost = await voucher({ amountOffCents: 2290 - 29, currency: "eur", appliesTo: "course_request" });
+    expect(await platformVoucherFor(ctx.services.sql, all.code, purchase)).toMatchObject({ discountCents: 2000 });
+    const almost = await voucher({ amountOffCents: 2000 - 29, currency: "eur", appliesTo: "course_request" });
     await expect(platformVoucherFor(ctx.services.sql, almost.code, purchase)).rejects.toMatchObject({
       code: "voucher_minimum",
     });
     const some = await voucher({ percentOff: 25, appliesTo: "course_request" });
-    expect(await platformVoucherFor(ctx.services.sql, some.code, purchase)).toMatchObject({ discountCents: 572 });
+    expect(await platformVoucherFor(ctx.services.sql, some.code, purchase)).toMatchObject({ discountCents: 500 });
   });
 });

@@ -169,8 +169,12 @@ describe("the operator's data (ADR 0269)", () => {
       registrationNumber: null,
       vatNumber: null,
       logo: null,
-      mode: "saas",
+      mode: "single",
     });
+    expect((await get("/v1/public/contracts/dpa")).statusCode).toBe(404);
+    // Configure only the synthetic multi-organisation mode; all party details remain missing.
+    await sql()`insert into platform_operator (id, operation_mode) values (true, 'saas')`;
+    forgetOperator(sql());
     const draft = JSON.stringify(
       ((await get("/v1/public/contracts/dpa")).json() as { sections: DpaSection[] }).sections,
     );

@@ -1,3 +1,4 @@
+import { createPublicPlanTestApp } from "./public-fixtures.js";
 /**
  * Pinning tests for the lock order of an organisation's erasure (ADR 0315, lock order): its transaction waits for
  * the tenant row a Checkout holds before it touches any billing row; ordering a lab node and adding a paid pack's
@@ -14,7 +15,7 @@ import { eraseAccount } from "../src/compliance/erase.js";
 import { orderLabNode } from "../src/billing/recurring-addons.js";
 import { ticketRefs } from "../src/modules/tickets/console.js";
 import { fileTicket } from "../src/modules/tickets/routes.js";
-import { createTestApp, platformJobRunner, runPlatformJob, signup, type TestContext } from "./helpers.js";
+import { platformJobRunner, runPlatformJob, signup, type TestContext } from "./helpers.js";
 import { erasureLockFixtures } from "./erasure-lock-fixtures.js";
 
 let ctx: TestContext, labNodePublished: boolean;
@@ -34,7 +35,7 @@ const stripe = createServer((req, res) => {
 
 beforeAll(async () => {
   await new Promise<void>((r) => stripe.listen(0, "127.0.0.1", r));
-  ctx = await createTestApp({
+  ctx = await createPublicPlanTestApp({
     stripe: {
       secretKey: "sk_test_erasure_lock_order",
       webhookSecret: "whsec_erasure_lock_order",
@@ -79,7 +80,7 @@ async function billingRows(org: { user: { id: string; tenantId: string } }) {
       'https://checkout.stripe.test/cs_lock', ${sql().json({ email: "anna@firma.test" })}, ${who!.accountId}) returning id`;
   const [node] = await sql()<{ id: string }[]>`insert into organisation_subscription_addons
     (tenant_id, subscription_id, addon, status, unit_cents, interval, created_by)
-    values (${tenantId}, ${plan!.id}, 'lab_node', 'requested', 24900, 'month', ${org.user.id}) returning id`;
+    values (${tenantId}, ${plan!.id}, 'lab_node', 'requested', 250, 'month', ${org.user.id}) returning id`;
   const [order] = await sql()<{ id: string }[]>`insert into organisation_addon_orders
     (tenant_id, addon, quantity, status, message, created_by)
     values (${tenantId}, 'onboarding_team', 1, 'requested', 'Bitte Anna Muster anrufen', ${org.user.id}) returning id`;
@@ -187,14 +188,14 @@ async function paidPack(tenantId: string | null) {
   const checkoutId = `cs_lock_${randomUUID()}`;
   const [order] = await sql()<{ id: string }[]>`insert into organisation_addon_orders
     (tenant_id, addon, quantity, amount_cents, currency, status, checkout_id)
-    values (${tenantId}, 'factory_runs_25', 1, 5900, 'eur', 'pending', ${checkoutId}) returning id`;
+    values (${tenantId}, 'factory_runs_25', 1, 500, 'eur', 'pending', ${checkoutId}) returning id`;
   sessions.set(checkoutId, {
     id: checkoutId,
     mode: "payment",
     status: "complete",
     payment_status: "paid",
     metadata: { academy_addon_order: order!.id },
-    amount_subtotal: 5900,
+    amount_subtotal: 500,
     currency: "eur",
     payment_intent: "pi_lock",
     customer: "cus_lock",
@@ -269,7 +270,7 @@ it("the add-on sweep passes over an erased organisation's paid onboarding, and r
     values (null, 'onboarding_team', 1, 49000, 'eur', 'paid', ${erased}, '2000-01-01', '2000-01-01')`;
   const [pending] = await db<{ id: string }[]>`insert into organisation_addon_orders
     (tenant_id, addon, quantity, amount_cents, currency, status, checkout_id, created_at)
-    values (${(await signup(ctx.app)).user.tenantId}, 'factory_runs_25', 1, 5900, 'eur', 'pending', ${open}, '2000-01-02')
+    values (${(await signup(ctx.app)).user.tenantId}, 'factory_runs_25', 1, 500, 'eur', 'pending', ${open}, '2000-01-02')
     returning id`;
   sessions.set(open, {
     id: open,

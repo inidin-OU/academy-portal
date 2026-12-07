@@ -646,7 +646,7 @@
   },
   "admin.hr.connector.typeHint": {
     "text": "academy.people-ldap Active Directory või LDAP jaoks, academy.people-csv kohalikus serveris oleva ekspordifaili jaoks või teie enda konnektori ID.",
-    "source": "9c5d4e66a48998c9",
+    "source": "da92c4b3848dc8e8",
     "why": "Uses \"ühendaja\"/\"ühendus\" for connector where the agreed term is \"konnektor\"."
   },
   "admin.hr.connectorKind": {

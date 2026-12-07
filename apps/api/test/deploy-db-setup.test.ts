@@ -103,7 +103,7 @@ describe("deploy/db/setup.sh", { timeout: 60_000 }, () => {
     // The addresses for the settings, root only.
     const env = readFileSync(join(t.config, "database.env"), "utf8");
     expect(env).toMatch(
-      /^DATABASE_URL=postgres:\/\/academy_portal:[A-Za-z0-9]{32}@10\.10\.10\.20:5432\/academy\?sslmode=require$/m,
+      /^DATABASE_URL=postgres:\/\/academy_portal:[A-Za-z0-9]{32}@10\.20\.30\.20:5432\/academy\?sslmode=require$/m,
     );
     expect(env).toMatch(/^RELAY_DATABASE_URL=postgres:\/\/academy_relay:[A-Za-z0-9]{32}@/m);
     // No monitor role any more: the console reads the ops_* views with its core role (its ADR 0001).

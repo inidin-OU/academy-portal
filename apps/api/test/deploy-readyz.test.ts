@@ -98,7 +98,7 @@ server {
     expect(r.rc, r.out).toBe("0");
     const snippet = readFileSync(`${dir}/snippets/api.conf`, "utf8");
     expect(snippet).toMatch(
-      /location = \/readyz \{\n\tallow 127\.0\.0\.1;\n\tallow ::1;\n(\tallow 10\.10\.10\.1[012];\n){3}\tdeny all;\n\tproxy_pass http:\/\/127\.0\.0\.1:4100;/,
+      /location = \/readyz \{\n\tallow 127\.0\.0\.1;\n\tallow ::1;\n(\tallow 10\.20\.30\.1[012];\n){3}\tdeny all;\n\tproxy_pass http:\/\/127\.0\.0\.1:4100;/,
     );
     for (const a of ["10.20.30.10", "10.20.30.11", "10.20.30.12"]) expect(snippet).toContain(`allow ${a};`);
     expect(snippet).not.toContain("location = /healthz");

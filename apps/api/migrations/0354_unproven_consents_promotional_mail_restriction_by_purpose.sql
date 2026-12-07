@@ -10,6 +10,8 @@ create table avatar_rekeys (
   queued_at  timestamptz not null default now()
 );
 grant select, delete on avatar_rekeys to academy_app;
+
+-- <suspend-unproven> (test/person-rights-k1.test.ts runs this block again on its own rows)
 update person_consents set withdrawn_at = now(), withdrawn_via = 'unproven'
   where text_version = 'unrecorded' and withdrawn_at is null;
 insert into avatar_rekeys (user_id)
@@ -24,6 +26,7 @@ update users u set contact_consent_at = null where u.contact_consent_at is not n
   and not exists (select 1 from person_consents c where c.user_id = u.id and c.kind = 'organisation_offers' and c.withdrawn_at is null);
 update users u set keep_speaking_recordings = false where u.keep_speaking_recordings
   and not exists (select 1 from person_consents c where c.user_id = u.id and c.kind = 'keep_recordings' and c.withdrawn_at is null);
+-- </suspend-unproven>
 alter table companion_settings alter column notify_email set default false;
 update companion_settings set notify_email = false where notify_email;
 alter table person_rights add column restriction_purposes text[]

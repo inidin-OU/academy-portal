@@ -1,3 +1,4 @@
+import { createPublicPlanTestApp } from "./public-fixtures.js";
 // Plans for organisations (ADR 0096): from a beta code, with platform vouchers, Free with its usage, buying,
 // changing and cancelling a plan, a plan given by hand, quota warnings and a yearly plan moved to monthly. Three of
 // them run in this order on one organisation (Free, then bought, then given by hand). Lab nodes and add-ons are in
@@ -10,7 +11,7 @@ import type { AuthResponse, OrganisationPlanView } from "@academy/contracts";
 import { loadConfig } from "../src/config.js";
 import { sweepPlanUsage } from "../src/billing/usage.js";
 import type { MemoryMailer } from "../src/mail/mailer.js";
-import { addUser, createTestApp, signup, type TestContext } from "./helpers.js";
+import { addUser, signup, type TestContext } from "./helpers.js";
 import { SECRET, type PlanRow, IP, sessionOf, planFixtures } from "./organisation-plans-fixtures.js";
 
 let ctx: TestContext,
@@ -52,7 +53,7 @@ beforeAll(async () => {
       invoices: false,
     },
   };
-  ctx = await createTestApp(overrides);
+  ctx = await createPublicPlanTestApp(overrides);
   owner = await signup(ctx.app);
   original = await ctx.services.sql<
     PlanRow[]
@@ -183,7 +184,7 @@ describe("plans for organisations", () => {
       plan: "free",
       source: "free",
       enforced: false,
-      learners: 25,
+      learners: 20,
       canBuy: false,
       subscription: null,
     });
@@ -245,12 +246,12 @@ describe("plans for organisations", () => {
     expect(form).not.toHaveProperty("line_items[0][price_data][product_data][name]");
     expect(form).toMatchObject({
       mode: "subscription",
-      "line_items[0][price_data][unit_amount]": "69900",
+      "line_items[0][price_data][unit_amount]": "2000",
       "line_items[0][price_data][recurring][interval]": "month",
       "line_items[0][price_data][product]": "academy_org_plan_business",
       "line_items[1][price_data][product]": "academy_org_learner_pack",
       "line_items[1][quantity]": "2",
-      "line_items[1][price_data][unit_amount]": "10900",
+      "line_items[1][price_data][unit_amount]": "100",
       "tax_id_collection[enabled]": "true",
       success_url: "https://academy.example.test/admin/plan?checkout=done",
       // A company's purchase: never Klarna.
@@ -264,7 +265,7 @@ describe("plans for organisations", () => {
     expect(v).toMatchObject({
       plan: "business",
       source: "subscription",
-      learners: 500,
+      learners: 450,
       extraPacks: 2,
       subscription: { plan: "business", status: "active", extraPacks: 2 },
     });
@@ -279,15 +280,15 @@ describe("plans for organisations", () => {
     v = (await call(owner, "POST", "/v1/admin/plan/change", { plan: "pro", interval: "year", extraPacks: 0 })).json();
     expect(subs.get(subId)!.lastUpdate).toMatchObject({
       proration_behavior: "always_invoice",
-      "items[0][price_data][unit_amount]": "199000",
+      "items[0][price_data][unit_amount]": "10000",
       "items[0][price_data][product]": "academy_org_plan_team",
       "items[1][deleted]": "true",
     });
     expect(products.get("academy_org_plan_team")).toMatchObject({ name: "Academy Team", active: true });
     expect(v).toMatchObject({
       plan: "pro",
-      learners: 100,
-      subscription: { plan: "pro", interval: "year", amountCents: 199000, extraPacks: 0 },
+      learners: 80,
+      subscription: { plan: "pro", interval: "year", amountCents: 10000, extraPacks: 0 },
     });
     // Packs again: a new item on the packs' own product.
     v = (
@@ -301,7 +302,7 @@ describe("plans for organisations", () => {
     expect(subs.get(subId)!.lastUpdate).not.toHaveProperty("items[1][id]");
     expect(v).toMatchObject({
       plan: "business",
-      subscription: { plan: "business", interval: "year", amountCents: 699000, extraPacks: 1, extraCents: 130800 },
+      subscription: { plan: "business", interval: "year", amountCents: 20000, extraPacks: 1, extraCents: 1200 },
     });
 
     // Less (ADR 0412): Team without packs waits for the end of the paid year; until then nothing changes.
@@ -314,19 +315,19 @@ describe("plans for organisations", () => {
       proration_behavior: "none",
       "phases[0][items][0][quantity]": "1",
       "phases[0][items][1][quantity]": "1",
-      "phases[1][items][0][price_data][unit_amount]": "199000",
+      "phases[1][items][0][price_data][unit_amount]": "10000",
       "phases[1][items][0][price_data][product]": "academy_org_plan_team",
       "phases[1][iterations]": "1",
     });
     expect(sched.form).not.toHaveProperty("phases[1][items][1][quantity]");
     expect(v).toMatchObject({
       plan: "business",
-      learners: 400,
+      learners: 350,
       subscription: {
         plan: "business",
-        amountCents: 699000,
+        amountCents: 20000,
         extraPacks: 1,
-        pendingChange: { plan: "pro", interval: "year", extraPacks: 0, amountCents: 199000 },
+        pendingChange: { plan: "pro", interval: "year", extraPacks: 0, amountCents: 10000 },
       },
     });
     // Withdrawn: the schedule is released and the plan goes on as it is.
@@ -349,8 +350,8 @@ describe("plans for organisations", () => {
     v = (await call(owner, "GET", "/v1/admin/plan")).json();
     expect(v).toMatchObject({
       plan: "pro",
-      learners: 100,
-      subscription: { plan: "pro", interval: "year", amountCents: 199000, extraPacks: 0, pendingChange: null },
+      learners: 80,
+      subscription: { plan: "pro", interval: "year", amountCents: 10000, extraPacks: 0, pendingChange: null },
     });
     // Cancelling while a smaller plan waits releases it first.
     v = (await call(owner, "POST", "/v1/admin/plan/change", { plan: "pro", interval: "month", extraPacks: 0 })).json();
@@ -365,7 +366,7 @@ describe("plans for organisations", () => {
       .sql`update organisation_addons set published = true where key in ('lab_node', 'factory_runs_25')`;
     v = (await call(owner, "GET", "/v1/admin/plan")).json();
     expect(v.addons.map((a) => a.key)).toEqual(["factory_runs_25"]);
-    expect(v.addons[0]).toMatchObject({ kind: "one_time", onceCents: 5900, effect: { factoryRuns: 25 } });
+    expect(v.addons[0]).toMatchObject({ kind: "one_time", onceCents: 500, effect: { factoryRuns: 25 } });
     expect(v.addons[0]).not.toHaveProperty("costCents");
     await ctx.services.sql`update organisation_addons set published = false`;
 
@@ -382,7 +383,7 @@ describe("plans for organisations", () => {
     await ctx.services
       .sql`insert into organisation_plans (tenant_id, plan, extra_packs, note) values (${tenantId}, 'enterprise', 1, 'Vertrag 42')`;
     const v = (await call(owner, "GET", "/v1/admin/plan")).json() as OrganisationPlanView;
-    expect(v).toMatchObject({ plan: "enterprise", source: "manual", learners: 1100, canBuy: false });
+    expect(v).toMatchObject({ plan: "enterprise", source: "manual", learners: 1000, canBuy: false });
     // Add-ons given with it count in its quotas (ADR 0412): two storage packs are 200 GB more media.
     const base = v.quotas.mediaGb;
     await ctx.services
@@ -440,7 +441,7 @@ describe("plans for organisations", () => {
     expect(res.json().error).toBe("upgrade_payment_failed");
     const voided = [...invoices.values()].filter((i) => i.form.customer === subs.get(subId)!.customer);
     expect(voided.map((i) => i.status)).toEqual(["void"]);
-    expect(subs.get(subId)!.items.data[0].price.unit_amount).toBe(199000);
+    expect(subs.get(subId)!.items.data[0].price.unit_amount).toBe(10000);
     expect(subs.get(subId)!.schedule ?? null).toBeNull();
 
     // Paid: Business for the rest of the year, the difference of the two years pro rata by days on one invoice.
@@ -461,19 +462,19 @@ describe("plans for organisations", () => {
     });
     expect(mine[0]!.lines).toHaveLength(1);
     expect(mine[0]!.lines[0].form).toMatchObject({
-      "price_data[unit_amount]": String(Math.round(((699000 - 199000) * 265) / 365)),
+      "price_data[unit_amount]": String(Math.round(((20000 - 10000) * 265) / 365)),
       "price_data[product]": "academy_org_plan_business",
     });
     expect(mine[0]!.lines[0].form.description).toContain("265 of 365 days");
     // No proration by Stripe on top: the plan item is Business's yearly price.
     expect(subs.get(subId)!.lastUpdate).toMatchObject({
       proration_behavior: "none",
-      "items[0][price_data][unit_amount]": "699000",
+      "items[0][price_data][unit_amount]": "20000",
       "items[0][price_data][recurring][interval]": "year",
     });
     const sched = schedules.get(subs.get(subId)!.schedule)!;
     expect(sched.form).toMatchObject({
-      "phases[1][items][0][price_data][unit_amount]": "69900",
+      "phases[1][items][0][price_data][unit_amount]": "2000",
       "phases[1][items][0][price_data][recurring][interval]": "month",
     });
     let v = res.json() as OrganisationPlanView;
@@ -482,11 +483,11 @@ describe("plans for organisations", () => {
       subscription: {
         plan: "business",
         interval: "year",
-        amountCents: 699000,
+        amountCents: 20000,
         pendingChange: {
           plan: "business",
           interval: "month",
-          amountCents: 69900,
+          amountCents: 2000,
           from: new Date((start + 365 * day) * 1000).toISOString(),
         },
       },
@@ -501,7 +502,7 @@ describe("plans for organisations", () => {
     expect(v.subscription).toMatchObject({
       plan: "business",
       interval: "month",
-      amountCents: 69900,
+      amountCents: 2000,
       pendingChange: null,
     });
   });

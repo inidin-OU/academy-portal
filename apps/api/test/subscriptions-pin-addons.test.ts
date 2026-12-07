@@ -1,3 +1,4 @@
+import { createPublicPlanTestApp } from "./public-fixtures.js";
 /**
  * Pinning tests for add-ons on a plan change (reconcileOrg in billing/subscriptions.ts): which add-on items the
  * next term's schedule takes and at what price, an ending one dropped when that term begins, add-on items moved to
@@ -13,7 +14,7 @@ import type { MemoryMailer } from "../src/mail/mailer.js";
 import { sendBlockedPlanNotices } from "../src/billing/subscriptions/plan-notices.js";
 import { sweepRecurringAddons } from "../src/billing/recurring-addons.js";
 import { HttpError } from "../src/errors.js";
-import { createTestApp, type TestContext } from "./helpers.js";
+import { type TestContext } from "./helpers.js";
 import { SECRET, planFixtures, type Obj, type PlanRow } from "./organisation-plans-fixtures.js";
 import { failure, pinKit, recordingStripe, type Running } from "./subscriptions-pin-stripe.js";
 
@@ -29,7 +30,7 @@ const kit = pinKit(() => ctx, f);
 
 beforeAll(async () => {
   await new Promise<void>((r) => stripe.server.listen(0, "127.0.0.1", r));
-  ctx = await createTestApp({
+  ctx = await createPublicPlanTestApp({
     webUrl: "https://academy.example.test",
     stripe: {
       // Its own key: the API keeps the Stripe products it made per key for the whole process (ensureProduct).
@@ -65,8 +66,8 @@ const addonRow = async (id: string) => ({
   )[0]!,
 });
 /** The lab node's net price per month, as the schedule and a new interval take it. */
-const NODE_MONTH = 24900,
-  NODE_YEAR = 249000;
+const NODE_MONTH = 250,
+  NODE_YEAR = 2500;
 const nodePrice = (prefix: string, unit: number, interval: string) => ({
   [`${prefix}[price_data][currency]`]: "eur",
   [`${prefix}[price_data][unit_amount]`]: String(unit),
@@ -115,7 +116,7 @@ it("the next term's schedule takes active add-ons at its price, not ending ones;
   from = stripe.mark();
   await refreshOrg(kit.deps(), run.id);
   expect(stripe.trail(from)).toEqual(read(run));
-  expect(await kit.row(run.id)).toMatchObject({ interval: "month", amountCents: 69900, pendingChange: null });
+  expect(await kit.row(run.id)).toMatchObject({ interval: "month", amountCents: 2000, pendingChange: null });
   const monthly = subs.get(run.subId)!.items.data.find((i: Obj) => i.metadata?.academy_addon_item === active);
   expect(await addonRow(active)).toMatchObject({
     status: "active",
@@ -142,7 +143,7 @@ it("a new interval at once: add-on items move in the same update; a requested on
   expect(stripe.since(from)[2]!.form).toEqual({
     "items[0][id]": planItem,
     "items[0][price_data][currency]": "eur",
-    "items[0][price_data][unit_amount]": "699000",
+    "items[0][price_data][unit_amount]": "20000",
     "items[0][price_data][recurring][interval]": "year",
     "items[0][price_data][product]": "academy_org_plan_business",
     "items[0][price_data][tax_behavior]": "exclusive",
@@ -280,7 +281,7 @@ it.each([false, true])(
 it("keeps a paid node through its term even when an immediate upgrade is requested", async () => {
   const run = await kit.running({ plan: "business", interval: "month" });
   await kit.addonItem(run, NODE_MONTH, "month");
-  // Team yearly (119000) costs more than today's Business month (69900), an immediate change without the node.
+  // Team yearly (119000) costs more than today's Business month (2000), an immediate change without the node.
   await expect(refreshOrg(kit.deps(), run.id, { change: { ...team, interval: "year" } })).rejects.toMatchObject({
     code: "addon_blocks_plan",
     message: expect.stringContaining("runs until"),
@@ -331,6 +332,6 @@ it("a lab node connected while a smaller plan waits: its item, then the change m
     plan: "business",
     extraPacks: 1,
     scheduleId: schedule,
-    pendingChange: { plan: "business", extraPacks: 0, amountCents: 69900, addonUnits: { [node]: NODE_MONTH } },
+    pendingChange: { plan: "business", extraPacks: 0, amountCents: 2000, addonUnits: { [node]: NODE_MONTH } },
   });
 });

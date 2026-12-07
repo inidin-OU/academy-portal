@@ -1,3 +1,4 @@
+import { createPublicPlanTestApp } from "./public-fixtures.js";
 /**
  * Pinning tests for plans of deleted organisations and the sweep (sweepOrgSubscriptions and reconcileOrg in
  * billing/subscriptions.ts): an open Checkout expired, a running subscription released then deleted, erasing before
@@ -8,7 +9,7 @@ import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, expect, it } from "vitest";
 import { refreshOrg, sweepOrgSubscriptions } from "../src/billing/subscriptions.js";
 import { StripeError } from "../src/payments/stripe.js";
-import { createTestApp, type TestContext } from "./helpers.js";
+import { type TestContext } from "./helpers.js";
 import { SECRET, planFixtures, type PlanRow } from "./organisation-plans-fixtures.js";
 import { pinKit, recordingStripe, type Running } from "./subscriptions-pin-stripe.js";
 
@@ -24,7 +25,7 @@ const kit = pinKit(() => ctx, f);
 
 beforeAll(async () => {
   await new Promise<void>((r) => stripe.server.listen(0, "127.0.0.1", r));
-  ctx = await createTestApp({
+  ctx = await createPublicPlanTestApp({
     webUrl: "https://academy.example.test",
     stripe: {
       // Its own key: the API keeps the Stripe products it made per key for the whole process (ensureProduct).
@@ -64,7 +65,7 @@ async function erase(id: string) {
 const requestedNode = async (tenantId: string, subscriptionId: string) => {
   const [r] = await ctx.services.sql<{ id: string }[]>`insert into organisation_subscription_addons
     (tenant_id, subscription_id, addon, status, unit_cents, interval)
-    values (${tenantId}, ${subscriptionId}, 'lab_node', 'requested', 24900, 'month') returning id`;
+    values (${tenantId}, ${subscriptionId}, 'lab_node', 'requested', 250, 'month') returning id`;
   return r!.id;
 };
 const nodes = async (subscriptionId: string) =>
@@ -109,7 +110,7 @@ it("a deleted organisation's open Checkout: expired at Stripe by the sweep, row 
 
 it("a deleted organisation's running plan: waiting change released, subscription deleted, all ended", async () => {
   const run = await kit.running({ plan: "business", interval: "month", extraPacks: 1 });
-  await kit.addonItem(run, 24900, "month");
+  await kit.addonItem(run, 250, "month");
   // A smaller plan waits for the next term, the lab node along with it.
   await refreshOrg(kit.deps(), run.id, { change: { plan: "business", interval: "month", extraPacks: 0 } });
   const schedule = subs.get(run.subId)!.schedule as string;

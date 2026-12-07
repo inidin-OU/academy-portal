@@ -19,15 +19,19 @@ afterAll(async () => {
 });
 
 describe("accounting records", () => {
-  /** The same moment in UTC's year `y`, as a date. */
+  /** The same moment in Helsinki's year `y`, as a date. */
   const inYear = (y: number, monthDay: string) => new Date(`${y}-${monthDay}T12:00:00+02:00`);
   /**
-   * This year in UTC, where the financial year ends, by the database's clock as the sweep reads it
-   * (ADR 0518): on 31 December after 22:00 UTC UTC is already in the next year.
+   * This year in Helsinki, where the financial year ends, by the database's clock as the sweep reads it
+   * (ADR 0518): on 31 December after 22:00 UTC Helsinki is already in the next year.
    */
   const currentYear = async () =>
-    // fixed clock: the year the sweep sees, in UTC
-    ((await sql()`select extract(year from now() at time zone 'UTC')::int as y`) as unknown as [{ y: number }])[0].y;
+    // fixed clock: the year the sweep sees, in Helsinki
+    (
+      (await sql()`select extract(year from now() at time zone 'Europe/Helsinki')::int as y`) as unknown as [
+        { y: number },
+      ]
+    )[0].y;
 
   it("goes seven years after the end of its financial year, not before", async () => {
     const tag = randomUUID();

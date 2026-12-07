@@ -65,8 +65,8 @@ describe("deploy/release.json", () => {
 });
 
 describe("CI", () => {
-  it("checks the classes on every pull request, in the maintainers' CI and on GitHub", () => {
-    for (const workflow of [".gitea/workflows/ci.yml", ".github/workflows/ci.yml"])
+  it("checks the classes on every pull request on GitHub", () => {
+    for (const workflow of [".github/workflows/ci.yml"])
       expect(read(workflow), workflow).toContain("node scripts/release/migration-classes.mjs --check");
   });
 });

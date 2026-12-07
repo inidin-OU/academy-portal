@@ -3,7 +3,7 @@
 A lab node runs learners' code for the Academy portal. Every run and every lab session runs in a
 container of its own under gVisor, without network. The node builds the lab images the admin
 console assigns to it itself. This repository is all a node needs. The
-[portal](https://github.com/example-org/academy-portal) carries only the API side: pairing and joining, sending work to nodes and
+[portal](https://github.com/inidin-OU/academy-portal) carries only the API side: pairing and joining, sending work to nodes and
 handing out image builds.
 
 - **Agent:** `src/agent/`, one file after the build (`dist/lab-agent.mjs`). It talks to the portal's
@@ -18,8 +18,10 @@ handing out image builds.
 
 ## Before you start
 
+Install `git`, `curl` and CA certificates before cloning this repository or running the tunnel preflight. The optional host probe supports Debian and Ubuntu only; leave it out on Rocky, AlmaLinux and RHEL.
+
 A node needs a portal (with the module `lab`) and its admin console, installed first. The portal's
-guide [Add a lab node](https://github.com/example-org/academy-portal/blob/main/docs/operate/lab-nodes.md)
+guide [Add a lab node](https://github.com/inidin-OU/academy-portal/blob/main/docs/operate/lab-nodes.md)
 has the details. There are two ways for a node to reach the portal, and the portal decides which one
 it offers.
 
@@ -35,9 +37,7 @@ private network, and the node pairs with the console.
   installed without the module `lab` gets the two lines by hand, then an update.
 - The console knows the door: run `sudo ./install.sh --portal-settings` in the console's checkout
   after the door is up.
-- After the node is installed, add its address to `LAB_ADDRS` in the portal server's
-  `/etc/academy/roles.env` and run `sudo academy-network check`, `apply` and `confirm` there. Only
-  those addresses reach the door.
+- Before using a pairing code, add the node's private address to `LAB_ADDRS` in both the portal and console servers' `/etc/academy/roles.env`. Run `sudo academy-network check`, `apply` and `confirm` on those servers. Allow TCP 7071 from the console to the node and TCP 4443 from the node to the portal. Only configured node addresses reach the door.
 
 **Over the internet** (`wireguard`, for a node anywhere): the node joins through a WireGuard tunnel.
 
@@ -65,7 +65,7 @@ with at least 2 GB of memory and 20 GB of disk. A data disk for docker's images 
 Run as root:
 
 ```
-sudo git clone https://github.com/example-org/academy-lab-node.git /srv/Academy-lab-node
+sudo git clone https://github.com/inidin-OU/academy-lab-node.git /srv/Academy-lab-node
 cd /srv/Academy-lab-node
 sudo ./install.sh
 ```
@@ -152,7 +152,7 @@ Nodes installed before this repository existed got their agent from the portal a
 themselves. They move over without pairing again:
 
 ```
-sudo git clone https://github.com/example-org/academy-lab-node.git /srv/Academy-lab-node
+sudo git clone https://github.com/inidin-OU/academy-lab-node.git /srv/Academy-lab-node
 sudo /srv/Academy-lab-node/install.sh
 ```
 
@@ -192,6 +192,7 @@ console first, then copy them here:
 - `deploy/academy-network`
 - `deploy/answers.sh`
 - `deploy/data-dir.sh`
+- `deploy/data-dir-folders.sh`
 - `deploy/host-probe/install.sh`
 
 `deploy/install-gvisor.sh` has a copy in the portal, for the container of its Git area. Bump gVisor's

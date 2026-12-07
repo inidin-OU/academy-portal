@@ -1,3 +1,4 @@
+import { createPublicPlanTestApp } from "./public-fixtures.js";
 /**
  * Pinning tests for a yearly plan moved to a bigger monthly one (the upgrade path of reconcileOrg in
  * billing/subscriptions.ts): the surcharge invoice's calls, keys and forms, the item update with packs kept, dropped
@@ -9,7 +10,7 @@ import { afterAll, afterEach, beforeAll, expect, it } from "vitest";
 import { refreshOrg, type ReconcileOpts } from "../src/billing/subscriptions.js";
 import { HttpError } from "../src/errors.js";
 import { StripeError } from "../src/payments/stripe.js";
-import { createTestApp, type TestContext } from "./helpers.js";
+import { type TestContext } from "./helpers.js";
 import { SECRET, planFixtures, type Obj, type PlanRow } from "./organisation-plans-fixtures.js";
 import { failure, line, pinKit, recordingStripe, type Running } from "./subscriptions-pin-stripe.js";
 
@@ -25,7 +26,7 @@ const kit = pinKit(() => ctx, f);
 
 beforeAll(async () => {
   await new Promise<void>((r) => stripe.server.listen(0, "127.0.0.1", r));
-  ctx = await createTestApp({
+  ctx = await createPublicPlanTestApp({
     webUrl: "https://academy.example.test",
     stripe: {
       // Its own key: the API keeps the Stripe products it made per key for the whole process (ensureProduct).
@@ -85,7 +86,7 @@ const invoiceOf = (sub: Obj) => [...invoices.values()].find((i) => i.form.custom
 
 /** Yearly Business with a pack moved to Enterprise monthly with two packs; the upgrade's calls and their results. */
 async function upgradeWithPacks() {
-  // From 699000 + 130800 a year to Enterprise with two packs: 2490000 + 2 * 106800 a year.
+  // From 20000 + 1200 a year to Enterprise with two packs: 40000 + 2 * 1200 a year.
   const { run, sub, end, items } = await yearly(1);
   const from = stripe.mark();
   await refreshOrg(kit.deps(), run.id, to("enterprise", 2));
@@ -147,7 +148,7 @@ it("packs kept: invoice, item, finalize, pay, then the items, the read, the sche
     description: "Academy Enterprise instead of Academy Business for the rest of the paid year: 265 of 365 days",
     "price_data[currency]": "eur",
     "price_data[product]": "academy_org_plan_enterprise",
-    "price_data[unit_amount]": String(surcharge(699000 + 130800, 2490000 + 2 * 106800)),
+    "price_data[unit_amount]": String(surcharge(20000 + 1200, 40000 + 2 * 1200)),
     "price_data[tax_behavior]": "exclusive",
   });
   expect([calls[4]!.form, calls[5]!.form]).toEqual([{ auto_advance: "false" }, {}]);
@@ -160,9 +161,9 @@ it("packs kept: the items updated without proration, the schedule's phases, the 
   // The bigger plan for the rest of the year: both items keep their ids, Stripe doesn't prorate.
   expect(calls[6]!.form).toEqual({
     "items[0][id]": items[0],
-    ...priced("items[0]", 2490000, "academy_org_plan_enterprise", "year", 1),
+    ...priced("items[0]", 40000, "academy_org_plan_enterprise", "year", 1),
     "items[1][id]": items[1],
-    ...priced("items[1]", 106800, "academy_org_learner_pack", "year", 2),
+    ...priced("items[1]", 1200, "academy_org_learner_pack", "year", 2),
     proration_behavior: "none",
     cancel_at_period_end: "false",
   });
@@ -180,8 +181,8 @@ it("packs kept: the items updated without proration, the schedule's phases, the 
     "phases[0][end_date]": String(end),
     "phases[0][metadata][academy_org_plan]": run.id,
     "phases[0][metadata][tenant_id]": tenantId,
-    ...priced("phases[1][items][0]", 249000, "academy_org_plan_enterprise", "month", 1),
-    ...priced("phases[1][items][1]", 8900, "academy_org_learner_pack", "month", 2),
+    ...priced("phases[1][items][0]", 4000, "academy_org_plan_enterprise", "month", 1),
+    ...priced("phases[1][items][1]", 100, "academy_org_learner_pack", "month", 2),
     "phases[1][iterations]": "1",
     "phases[1][metadata][academy_org_plan]": run.id,
     "phases[1][metadata][tenant_id]": tenantId,
@@ -193,9 +194,9 @@ it("packs kept: the items updated without proration, the schedule's phases, the 
   expect(row).toMatchObject({
     plan: "enterprise",
     interval: "year",
-    amountCents: 2490000,
+    amountCents: 40000,
     extraPacks: 2,
-    extraCents: 106800,
+    extraCents: 1200,
     status: "active",
     scheduleId: schedule,
     syncError: false,
@@ -204,8 +205,8 @@ it("packs kept: the items updated without proration, the schedule's phases, the 
     plan: "enterprise",
     interval: "month",
     extraPacks: 2,
-    amountCents: 249000,
-    extraCents: 8900,
+    amountCents: 4000,
+    extraCents: 100,
     from: new Date(end * 1000).toISOString(),
     addonUnits: {},
   });
@@ -216,10 +217,10 @@ it("with the packs dropped: the pack item deleted; the yearly pack price stays o
   const from = stripe.mark();
   await refreshOrg(kit.deps(), run.id, to("enterprise", 0));
   const calls = stripe.since(from);
-  expect(calls[3]!.form["price_data[unit_amount]"]).toBe(String(surcharge(699000 + 130800, 2490000)));
+  expect(calls[3]!.form["price_data[unit_amount]"]).toBe(String(surcharge(20000 + 1200, 40000)));
   expect(calls[6]!.form).toEqual({
     "items[0][id]": items[0],
-    ...priced("items[0]", 2490000, "academy_org_plan_enterprise", "year", 1),
+    ...priced("items[0]", 40000, "academy_org_plan_enterprise", "year", 1),
     "items[1][id]": items[1],
     "items[1][deleted]": "true",
     proration_behavior: "none",
@@ -233,9 +234,9 @@ it("with the packs dropped: the pack item deleted; the yearly pack price stays o
       .sort(),
   ).toEqual(Object.keys(priced("phases[1][items][0]", 0, "", "", 0)).sort());
   expect(await kit.row(run.id)).toMatchObject({
-    amountCents: 2490000,
+    amountCents: 40000,
     extraPacks: 0,
-    extraCents: 106800,
+    extraCents: 1200,
     interval: "year",
   });
 });
@@ -245,15 +246,15 @@ it("with packs where there were none: a new pack item without an id", async () =
   const from = stripe.mark();
   await refreshOrg(kit.deps(), run.id, to("enterprise", 1));
   const calls = stripe.since(from);
-  expect(calls[3]!.form["price_data[unit_amount]"]).toBe(String(surcharge(699000, 2490000 + 106800)));
+  expect(calls[3]!.form["price_data[unit_amount]"]).toBe(String(surcharge(20000, 40000 + 1200)));
   expect(calls[6]!.form).toEqual({
     "items[0][id]": items[0],
-    ...priced("items[0]", 2490000, "academy_org_plan_enterprise", "year", 1),
-    ...priced("items[1]", 106800, "academy_org_learner_pack", "year", 1),
+    ...priced("items[0]", 40000, "academy_org_plan_enterprise", "year", 1),
+    ...priced("items[1]", 1200, "academy_org_learner_pack", "year", 1),
     proration_behavior: "none",
     cancel_at_period_end: "false",
   });
-  expect(await kit.row(run.id)).toMatchObject({ amountCents: 2490000, extraPacks: 1, extraCents: 106800 });
+  expect(await kit.row(run.id)).toMatchObject({ amountCents: 40000, extraPacks: 1, extraCents: 1200 });
 });
 
 it("to a plan without a yearly price: twelve months of it make its year, and it is still an upgrade now", async () => {
@@ -268,9 +269,9 @@ it("to a plan without a yearly price: twelve months of it make its year, and it 
     await refreshOrg(kit.deps(), run.id, to("enterprise", 0));
     const calls = stripe.since(from);
     expect(calls.map(line).slice(2, 4)).toEqual(["POST invoices", "POST invoiceitems"]);
-    expect(calls[3]!.form["price_data[unit_amount]"]).toBe(String(surcharge(699000, 249000 * 12)));
-    expect(calls[6]!.form).toMatchObject(priced("items[0]", 249000 * 12, "academy_org_plan_enterprise", "year", 1));
-    expect(await kit.row(run.id)).toMatchObject({ plan: "enterprise", interval: "year", amountCents: 249000 * 12 });
+    expect(calls[3]!.form["price_data[unit_amount]"]).toBe(String(surcharge(20000, 4000 * 12)));
+    expect(calls[6]!.form).toMatchObject(priced("items[0]", 4000 * 12, "academy_org_plan_enterprise", "year", 1));
+    expect(await kit.row(run.id)).toMatchObject({ plan: "enterprise", interval: "year", amountCents: 4000 * 12 });
     expect(sub.schedule).toBeTruthy();
   } finally {
     await sql`update pricing_plans set yearly_cents = ${was!.yearlyCents} where key = 'enterprise'`;
@@ -311,7 +312,7 @@ it.each<[string, (sub: Obj) => void]>([
   // A refusal of the choice isn't a failed sync.
   expect(await kit.row(run.id)).toMatchObject({
     plan: "business",
-    amountCents: 699000,
+    amountCents: 20000,
     pendingChange: null,
     syncError: false,
   });

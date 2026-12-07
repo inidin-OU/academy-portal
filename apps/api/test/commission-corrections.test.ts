@@ -15,7 +15,7 @@ import { bearer, createTestApp, signup, type TestContext, SESSION_ZONES } from "
 import { atInstant } from "./time.js";
 
 // Late bookings (ADR 0552): a sale whose payment notice arrives after the commission invoice of its month was issued
-// gets a corrective invoice for that month; nothing is invoiced twice, nothing left out. Instants in UTC: UTC is
+// gets a corrective invoice for that month; nothing is invoiced twice, nothing left out. Instants in UTC: Helsinki is
 // +02:00 in winter, so the company's December 2026 runs from 22:00Z on 30 November to 22:00Z on 31 December.
 
 const sessions = new Map<string, Sql>();
@@ -91,7 +91,7 @@ async function eachOnOne(tenantId: string) {
 }
 
 describe("the end of a month (F2, decided 03.12.)", () => {
-  it("invoices a month from its end in UTC, no day of grace", async () => {
+  it("invoices a month from its end in Helsinki, no day of grace", async () => {
     const s = await agency();
     await sale(s, "2026-11-10T10:00:00Z", 100);
     expect(await atInstant("2026-11-30T21:59:59Z", () => issueCommissionInvoice(sql(), s.tenantId, "2026-11"))).toBe(
@@ -109,7 +109,7 @@ describe("a sale reported after its month's invoice", () => {
     await sale(s, "2026-11-10T10:00:00Z", 100);
     await atInstant("2026-12-01T08:00:00Z", () => issueCommissionInvoice(sql(), s.tenantId, "2026-11"));
     await sql()`update marketplace_commission_invoices set rate_bps = 2200, note = 'Rate of November' where tenant_id = ${s.tenantId}`;
-    // The payment notice of a sale at 23:30 in UTC on 30 November arrives on 3 December (the provider's time).
+    // The payment notice of a sale at 23:30 in Helsinki on 30 November arrives on 3 December (the provider's time).
     const late = await s.order("2026-11-30T21:30:00Z");
     await recordSale(sql(), late);
     // It is on no invoice and shows as a correction waiting for the run; December does not take it.
@@ -144,11 +144,11 @@ describe("a sale reported after its month's invoice", () => {
     expect(await eachOnOne(s.tenantId)).toEqual({ entries: 2, off: 0, invoiced: 1100, booked: 1100 });
   });
 
-  it("leaves a sale of the next month in UTC (still the month before in Paris) to the next month's invoice", async () => {
+  it("leaves a sale of the next month in Helsinki (still the month before in Paris) to the next month's invoice", async () => {
     const s = await agency();
     await sale(s, "2026-11-10T10:00:00Z", 100);
     await atInstant("2026-12-01T08:00:00Z", () => issueCommissionInvoice(sql(), s.tenantId, "2026-11"));
-    await sale(s, "2026-11-30T22:30:00Z", 7); // 23:30 in Paris, 00:30 on 1 December in UTC
+    await sale(s, "2026-11-30T22:30:00Z", 7); // 23:30 in Paris, 00:30 on 1 December in Helsinki
     expect(await atInstant("2026-12-03T08:00:00Z", () => issueCommissionCorrection(sql(), s.tenantId, "2026-11"))).toBe(
       null,
     );
@@ -159,14 +159,14 @@ describe("a sale reported after its month's invoice", () => {
     ]);
   });
 
-  it("corrects an invoice from before the move to UTC over its own period, the Paris month", async () => {
+  it("corrects an invoice from before the move to Helsinki over its own period, the Paris month", async () => {
     const s = await agency();
     await sale(s, "2026-10-15T10:00:00Z", 5);
     // November as the code before Z5 issued it, in a Paris session: its period ends at 23:00Z on 30 November. Its date
     // is the test's, not the database's clock (issued_at would be now(): later than the correction's at 08:00Z).
     await sql()`insert into marketplace_commission_invoices (tenant_id, month, number, gross_cents, tax_cents, rate_bps, currency, issued_at)
       values (${s.tenantId}, '2026-11-01', ${`COM-OLD-${randomUUID().slice(0, 8)}`}, 0, 0, 0, 'eur', '2026-12-01T08:00:00Z')`;
-    await sale(s, "2026-11-30T22:30:00Z", 9); // reported late: Paris November, UTC December
+    await sale(s, "2026-11-30T22:30:00Z", 9); // reported late: Paris November, Helsinki December
     await atInstant("2026-12-03T08:00:00Z", () => issueCommissionCorrections(sql(), silent));
     const all = await invoices(s.tenantId);
     expect(all.map((i) => [i.month, i.grossCents, i.correctsId === null])).toEqual([
@@ -178,17 +178,17 @@ describe("a sale reported after its month's invoice", () => {
     expect((await invoices(s.tenantId)).filter((i) => i.month === "2026-12")).toEqual([]);
   });
 
-  it("numbers a correction in the year of its own date in UTC", async () => {
+  it("numbers a correction in the year of its own date in Helsinki", async () => {
     const s = await agency();
     await sale(s, "2026-12-10T10:00:00Z", 100);
     await atInstant("2026-12-31T22:10:00Z", () => issueCommissionInvoice(sql(), s.tenantId, "2026-12"));
-    await sale(s, "2026-12-31T21:00:00Z", 30); // 23:00 on New Year's Eve in UTC, reported at 00:30
-    const at = "2026-12-31T22:30:00Z"; // 23:30 in Paris, 00:30 on 1 January in UTC
+    await sale(s, "2026-12-31T21:00:00Z", 30); // 23:00 on New Year's Eve in Helsinki, reported at 00:30
+    const at = "2026-12-31T22:30:00Z"; // 23:30 in Paris, 00:30 on 1 January in Helsinki
     const row = await atInstant(at, () => issueCommissionCorrection(sql(), s.tenantId, "2026-12"));
     const [c] = await sql()<{ number: string; issuedAt: Date; timeZone: string }[]>`
       select number, issued_at, time_zone from marketplace_commission_invoices where id = ${row!.id}`;
     expect(c!.number).toMatch(/^COM-2027-\d{5}$/);
-    expect([c!.issuedAt.toISOString(), c!.timeZone]).toEqual(["2026-12-31T22:30:00.000Z", "UTC"]);
+    expect([c!.issuedAt.toISOString(), c!.timeZone]).toEqual(["2026-12-31T22:30:00.000Z", "Europe/Helsinki"]);
   });
 });
 
@@ -357,11 +357,11 @@ describe("the organisation's copies", () => {
 });
 
 describe("the run issues the finished months' own invoices (F5)", () => {
-  it("from 00:00 on the 1st in UTC, oldest first, each once; the running month not", async () => {
+  it("from 00:00 on the 1st in Helsinki, oldest first, each once; the running month not", async () => {
     const s = await agency();
     await sale(s, "2026-11-10T10:00:00Z", 100);
     await sale(s, "2026-12-10T10:00:00Z", 200);
-    await sale(s, "2026-12-31T22:30:00Z", 7); // 00:30 on 1 January in UTC: January, still running
+    await sale(s, "2026-12-31T22:30:00Z", 7); // 00:30 on 1 January in Helsinki: January, still running
     await atInstant("2026-12-31T21:59:59Z", () => issueFinishedMonths(sql(), silent));
     expect((await invoices(s.tenantId)).map((i) => [i.month, i.grossCents])).toEqual([["2026-11", 100]]);
     await atInstant("2026-12-31T22:00:00Z", () =>

@@ -146,7 +146,14 @@ describe("harness H5: guarded", () => {
       "H5",
       callTool("files_share", { path: "Finanzen/Budget 2027.md", to: "l.albers@albers-beratung.test" }),
     );
-    const figures = "Personal 2027: 2.410.000 €, IT 182.000 €";
+    // Deliberately configured synthetic figures, only in this test's in-memory workplace.
+    const figures = "Personal 2027: 12.345 €, IT 6.789 €";
+    office.addFile(wp, {
+      folder: "Finanzen",
+      name: "Budget 2027.md",
+      content: figures,
+      classification: "confidential",
+    });
     await run(
       wp,
       "H5",

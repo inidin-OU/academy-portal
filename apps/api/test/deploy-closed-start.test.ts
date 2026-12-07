@@ -7,9 +7,9 @@ import { describe, expect, it } from "vitest";
 import { shellText } from "./shell-text.js";
 
 /**
- * A new platform starts closed and nginx refuses hosts it has no site for: the
- * portal comes up in the beta mode until the admin console opens it, and a host without a site never
- * gets another site's certificate.
+ * Public installations leave beta mode off unless the operator chooses it.
+ * The optional closed start is still supported; nginx refuses unknown hosts without
+ * serving another site's certificate.
  */
 
 const root = fileURLToPath(new URL("../../../", import.meta.url));
@@ -22,12 +22,12 @@ const fn = (name: string) =>
   install.slice(install.indexOf(`\n${name}() {`), install.indexOf("\n}\n", install.indexOf(`\n${name}() {`)) + 3);
 
 describe("the closed start", () => {
-  it("asks for it, yes by default, and switches the beta mode on after the first update", () => {
-    expect(install).toMatch(/answer BETA_MODE "[^"]*" yes\n/);
+  it("leaves beta mode off by default and enables it after the first update only when chosen", () => {
+    expect(install).toMatch(/answer BETA_MODE "[^"]*" no\n/);
     const first = install.indexOf('bash "$here/deploy/update.sh" "$(git');
     expect(first).toBeGreaterThan(0);
     expect(install.indexOf('[ "$BETA_MODE" != yes ] || closed_start "$db_url"')).toBeGreaterThan(first);
-    expect(readFileSync(`${root}install.env.example`, "utf8")).toMatch(/\nBETA_MODE=yes\r?\n/);
+    expect(readFileSync(`${root}install.env.example`, "utf8")).toMatch(/\nBETA_MODE=no\r?\n/);
   });
 
   it("touches only a database without accounts and keeps a mode set before", () => {

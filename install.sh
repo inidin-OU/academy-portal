@@ -10,7 +10,7 @@
 #   rtc     a LiveKit media server of its own, alone or one of a cluster (ADR 0480; deploy/install-rtc-node.sh);
 #   turn    the installation's own TURN server, coturn, for live rooms without the media server (ADR 0484; deploy/install-turn-node.sh).
 #   The node roles (rtc, turn) set up the console's host probe too, given its certificate (HOST_PROBE_CLIENT_CERT).
-#   Lab nodes install from their own repository, https://github.com/example-org/academy-lab-node (ADR 0497), not from this one.
+#   Lab nodes install from their own repository, https://github.com/inidin-OU/academy-lab-node (ADR 0497), not from this one.
 #   native  systemd, nginx with certbot and Node 26, on AlmaLinux/Rocky/RHEL 9 and 10, Debian 12 and 13
 #           or Ubuntu 24.04: built here, only the runtime delivered to APP_DIR (releases/<commit> and
 #           current), the database set up over the network (deploy/db/setup.sh);

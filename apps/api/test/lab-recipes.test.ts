@@ -78,9 +78,8 @@ describe("the recipes in infra/lab-images", () => {
 
 describe("CI and the installers", () => {
   it("only build recipes as a test: nothing pushed, no token, no lock", () => {
-    const flow = read(".gitea/workflows/lab-recipes.yml");
-    expect(flow).toContain("bash infra/ci/lab-recipes.sh");
-    expect(flow).not.toMatch(/secrets\.|docker push|docker login|packages: write/);
+    // The optional local smoke builder is exported; private CI is not.
+    expect(existsSync(join(root, ".gitea/workflows/lab-recipes.yml"))).toBe(false);
     const script = read("infra/ci/lab-recipes.sh");
     expect(script).not.toMatch(/docker (push|login)/);
     for (const gone of ["deploy/lab-images.lock", "deploy/lab-images-mirror.mjs", "deploy/lab-images-pull.sh"])

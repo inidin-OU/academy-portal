@@ -1,10 +1,11 @@
+import { createPublicAiTestApp } from "./public-fixtures.js";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { admitPlatformAi, forgetAiDailyLimit, platformAiDayKey, premiumUntil } from "../src/auth/premium.js";
 import type { MemoryMailer } from "../src/mail/mailer.js";
 import { sendMonthlyReports } from "../src/pro/report.js";
 import { countOnPersonDay, memberDayStart, personDay, personPeriod } from "../src/time/person.js";
-import { createTestApp, platformAccountSession, signup, type TestContext } from "./helpers.js";
+import { platformAccountSession, signup, type TestContext } from "./helpers.js";
 import { atInstant } from "./time.js";
 
 // Stage 2 of ADR 0535 for a person (bundle Z4b): their own day quotas count in their day, a deadline with a date
@@ -15,7 +16,7 @@ import { atInstant } from "./time.js";
 
 let ctx: TestContext;
 beforeAll(async () => {
-  ctx = await createTestApp();
+  ctx = await createPublicAiTestApp();
 }, 60_000);
 afterAll(() => ctx.close());
 

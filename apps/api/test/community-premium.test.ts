@@ -1,10 +1,11 @@
+import { createPublicAiTestApp } from "./public-fixtures.js";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AuthResponse, CommunityBoard, CommunityTopic } from "@academy/contracts";
 import { fetchPage, linksOf, parsePreview } from "../src/community/previews.js";
 import { admitPlatformAi, aiDailyLimit, premiumActive, premiumUntil } from "../src/auth/premium.js";
-import { addUser, bearer, createTestApp, operatorSession, signup, uniqueSlug, type TestContext } from "./helpers.js";
+import { addUser, bearer, operatorSession, signup, uniqueSlug, type TestContext } from "./helpers.js";
 
 const KEY = "dl-good-key-1234:fx";
 let translated = 0;
@@ -85,7 +86,7 @@ beforeAll(async () => {
   await new Promise<void>((r) => deepl.listen(0, "127.0.0.1", r));
   await new Promise<void>((r) => web.listen(0, "127.0.0.1", r));
   webUrl = `http://127.0.0.1:${(web.address() as AddressInfo).port}`;
-  ctx = await createTestApp({ deeplUrl: `http://127.0.0.1:${(deepl.address() as AddressInfo).port}` });
+  ctx = await createPublicAiTestApp({ deeplUrl: `http://127.0.0.1:${(deepl.address() as AddressInfo).port}` });
   admin = await operatorSession(ctx, uniqueSlug("poster") + "@community.test", IP);
   const email = uniqueSlug("free") + "@community.test";
   member = {

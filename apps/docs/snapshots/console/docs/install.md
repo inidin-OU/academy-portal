@@ -1,7 +1,7 @@
 # Installing the admin console
 
 The admin console runs the platform: operation, support, courses, AI, finance and the team. It
-belongs with the [Academy portal](https://github.com/example-org/academy-portal) and meets it only in the
+belongs with the [Academy portal](https://github.com/inidin-OU/academy-portal) and meets it only in the
 portal's database (ADR 0261 in the portal's repository).
 
 The console installs itself **from this checkout**, apart from the portal and the website: it builds
@@ -40,6 +40,12 @@ database in a container and makes the shared keys into its settings), then the c
 `sudo ./install.sh --docker`, which needs the portal's settings and its migrated core schema and stops
 without them ([With Docker](#with-docker)). Nothing else of this model applies there.
 
+**Database names and firewall addresses:** `DB_HOST` may be a DNS name, but `DB_ADDRS` in `roles.env` must contain the database server's private IP addresses. Set `DB_ADDRS` explicitly when `DB_HOST` is a name; do not copy the name into the firewall address field.
+
+**Unattended first installation:** uncomment `ADMIN_FIRST_EMAIL` in your private answers file and replace the example with your own administrator address. A fresh console needs this account; the example file intentionally contains no working operator identity.
+
+**Host probes:** the optional host-probe installer supports Debian and Ubuntu only. Console installation on Rocky, AlmaLinux or RHEL does not require that probe; host metrics from it remain unavailable.
+
 ## What you need first
 
 - **No portal yet**, or one at least as new as the console needs: the console runs without a portal,
@@ -47,7 +53,7 @@ without them ([With Docker](#with-docker)). Nothing else of this model applies t
   migration it needs). An older installation whose portal came first is found through
   `PORTAL_ENV`, the portal's settings.
 - **A server** with AlmaLinux, Rocky or RHEL 9 or 10, Debian 12 or 13 or Ubuntu 24.04, 2 GB of memory
-  and 3 GB free for the build and the runtime. For now the console runs on the portal's web server.
+  and 3 GB free for the build and the runtime. The console may share the portal's server or use a server of its own.
 - **Node.js.** Tested with Node 26.14.0 (the version in `versions.json`). On a server without Node 26,
   `install.sh` installs exactly that version once, from nodejs.org, checked against the SHA-256 pinned in
   `deploy/node-release.env`. After that Node is yours to keep up to date (the distribution's package or
@@ -59,10 +65,14 @@ without them ([With Docker](#with-docker)). Nothing else of this model applies t
   the console's roles. The password is asked for, hidden, and never stored.
 - Outgoing: `registry.npmjs.org` (the packages) and Let's Encrypt.
 
+### A console on its own server
+
+Provision the database first and allow both application servers to reach it. Install the console first, with its own `ADMIN_HOST`, the portal's future `API_HOST`, and the actual private addresses in `ADMIN_ADDRS`, `PORTAL_ADDRS` and `DB_ADDRS`. Use `PORTAL_ENV=none` while no portal settings exist. Before installing the native portal, securely copy `/etc/academy/keys/` from the console host to the same path on the portal host; keep the directory and files accessible only to root. Do not generate different shared keys on the second host. Supply the same database CA and accounting time zone to both APIs. Configure mail through the console after installation.
+
 ## The installation
 
 ```bash
-git clone https://github.com/example-org/academy-admin.git && cd academy-admin
+git clone https://github.com/inidin-OU/academy-admin.git && cd academy-admin
 sudo ./install.sh                         # asks every question
 sudo ./install.sh --answers install.env   # unattended (install.env.example; more than one --answers: a later file wins)
 sudo ./install.sh --check                 # only the checks
@@ -146,7 +156,7 @@ checkout goes back on its branch afterwards. (An older `update.sh` left the chec
 5. delivers the runtime into `APP_DIR/releases/<commit>`, installs its production dependencies there
    and loads each once (`deploy/load-check.mjs`: a native module that doesn't fit the system stops
    the update here);
-6. backs up the schema `admin` with that `pg_dump` over the network, as the console's own role, into
+6. backs up the schemas `admin` and `platform` with that `pg_dump` over the network, as the console's own role, into
    `BACKUP_DIR` (`/var/backups/academy/admin`; the last 5 stay);
 7. migrates the schema `admin` with the new release;
 8. switches `current` to it and restarts the services;
@@ -357,7 +367,7 @@ and restarted). It is not the model for the servers.
   update and serves HTTPS through the portal's Caddy (`ADMIN_PROXY=portal`), a Caddy of its own (`caddy`) or a
   proxy of yours (`none`, ports on 127.0.0.1).
 - The images build from `node:26-trixie-slim`, pinned by its digest in `docker/Dockerfile`: a newer base image
-  comes with a commit that changes it. Caddy (`caddy:2.11`) is pulled by its tag on every `--update`.
+  comes with a commit that changes it. Caddy is pinned by digest in `docker/compose.caddy.yml`; its version changes only when that digest is updated.
 
 ## The first accounts
 
@@ -371,7 +381,16 @@ with the role admin for `ADMIN_FIRST_EMAIL`.
 2. Each signs in at `https://admin.<base>`, replaces the start password, and sets up an authenticator
    app (TOTP). That second step is mandatory for every account.
 3. Every later update tries again while the console has none. Or make one yourself:
-   `cd /opt/academy/admin/current/apps/api && sudo node --env-file=/etc/academy/admin/admin.env dist/staff-cli.js add <email> "<name>" admin`.
+   open a root shell with `sudo -i`, then run:
+
+   ```bash
+   . /etc/academy/admin/deploy.env
+   export PATH="${ACADEMY_PATH:+$ACADEMY_PATH:}$PATH:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+   cd "$APP_DIR/current/apps/api"
+   node --env-file="$CONFIG_DIR/admin.env" dist/staff-cli.js add <email> "<name>" admin
+   exit
+   ```
+
    It prints the start password once. Roles: `admin`, `operations`, `ai`, `support`, `content`,
    `accounting`, `auditor`, `reviewer`, comma-separated. Everyone after the first is best added in
    the console under Team → Add a team member.

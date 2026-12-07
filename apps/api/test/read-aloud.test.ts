@@ -1,10 +1,11 @@
+import { createPublicAiTestApp } from "./public-fixtures.js";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AiModelRole, AiPurpose, AuthResponse } from "@academy/contracts";
 import { loadConfig } from "../src/config.js";
 import { AiKeys, inScope, insertConnection, saveRoutes, saveScopeSettings, setModel } from "../src/ai/connections.js";
-import { addUser, bearer, createTestApp, operatorSession, signup, uniqueSlug, type TestContext } from "./helpers.js";
+import { addUser, bearer, operatorSession, signup, uniqueSlug, type TestContext } from "./helpers.js";
 
 /** What each speech server was asked to read: its name, the model, the voice and the text. */
 const read: { server: string; model?: string; voice?: string; text?: string }[] = [];
@@ -57,7 +58,7 @@ beforeAll(async () => {
   beta = speechServer("beta");
   await Promise.all([alpha, beta].map((s) => new Promise<void>((r) => s.listen(0, "127.0.0.1", r))));
   const opsSlug = uniqueSlug("ops");
-  ctx = await createTestApp({ ai: { ...loadConfig().ai, fallback: null } });
+  ctx = await createPublicAiTestApp({ ai: { ...loadConfig().ai, fallback: null } });
   operator = await operatorSession(ctx, `owner@${opsSlug}.test`);
 }, 60_000);
 afterAll(async () => {

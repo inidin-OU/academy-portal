@@ -19,7 +19,7 @@ beforeAll(async () => {
 }, 60_000);
 afterAll(() => ctx.close());
 
-const SEED = "ministral-3-3b-instruct-2512-q4_k_m";
+const SEED = "unconfigured-model";
 const content = randomBytes(64 * 1024 + 17);
 const sha = createHash("sha256").update(content).digest("hex");
 const log = { error: () => undefined, warn: () => undefined };
@@ -82,7 +82,7 @@ describe("the signed catalog", () => {
     expect(ids).toContain(ready.id);
     expect(ids).not.toContain(hidden.id);
     expect(ids).not.toContain(missing.id);
-    // The seeded prototype model waits for its file.
+    // No model is supplied for an unconfigured operator.
     expect(ids).not.toContain(SEED);
     const entry = payload.models.find((m) => m.id === ready.id)!;
     expect(entry.files).toEqual([
@@ -145,15 +145,20 @@ describe("the signed catalog", () => {
     ).rejects.toThrow();
   });
 
-  it("describes the prototype's model from its maker's card", async () => {
-    const [seed] = await ctx.services.sql<
-      { version: string; quantization: string; contextTokens: number; languages: string[]; capabilities: string[] }[]
+  it("reads deliberately configured synthetic model metadata", async () => {
+    const model = await testModel();
+    await ctx.services.sql`update companion_models set version = 'test-1', quantization = 'Q4_K_M',
+      context_tokens = 4096, languages = array['de','en'], capabilities = array['chat'] where id = ${model.id}`;
+    const [row] = await ctx.services.sql<
+      { version: string; contextTokens: number; languages: string[]; capabilities: string[] }[]
     >`
-      select version, quantization, context_tokens, languages, capabilities from companion_models where id = ${SEED}
-    `;
-    expect(seed).toMatchObject({ version: "25.12", quantization: "Q4_K_M", contextTokens: 262144 });
-    expect(seed!.languages).toEqual(["en", "fr", "es", "de", "it", "pt", "nl", "zh", "ja", "ko", "ar"]);
-    expect(seed!.capabilities).not.toContain("vision"); // its image encoder is a separate file, not served
+      select version, context_tokens, languages, capabilities from companion_models where id = ${model.id}`;
+    expect(row).toMatchObject({
+      version: "test-1",
+      contextTokens: 4096,
+      languages: ["de", "en"],
+      capabilities: ["chat"],
+    });
   });
 
   it("carries a LiteRT-LM bundle like a GGUF file, and the format must match the file (ADR 0405)", async () => {
@@ -176,29 +181,25 @@ describe("the signed catalog", () => {
     await expect(ctx.services.sql`update companion_models set format = 'onnx' where id = ${m.id}`).rejects.toThrow();
   });
 
-  it("lists the test models for the device comparison from their makers' cards (ADR 0405)", async () => {
+  it("compares only the synthetic model formats explicitly supplied by this test", async () => {
+    const gguf = await testModel({ format: "gguf" });
+    const litert = await testModel({ format: "litertlm" });
     const rows = await ctx.services.sql<
-      {
-        id: string;
-        format: string;
-        fileName: string;
-        sizeBytes: string;
-        listed: boolean;
-        licenseSpdx: string;
-        contextTokens: number;
-      }[]
+      { id: string; format: string; fileName: string; sizeBytes: string; listed: boolean }[]
     >`
-      select id, format, file_name, size_bytes, listed, license_spdx, context_tokens from companion_models
-      where id in ('gemma-4-e2b-it-litertlm', 'gemma-4-e4b-it-litertlm', 'qwen3.5-2b-q4_k_m', 'qwen3.5-4b-q4_k_m') order by id
-    `;
-    expect(rows.map((r) => [r.id, r.format, r.fileName, Number(r.sizeBytes)])).toEqual([
-      ["gemma-4-e2b-it-litertlm", "litertlm", "gemma-4-E2B-it.litertlm", 2588147712],
-      ["gemma-4-e4b-it-litertlm", "litertlm", "gemma-4-E4B-it.litertlm", 3659530240],
-      ["qwen3.5-2b-q4_k_m", "gguf", "Qwen3.5-2B-Q4_K_M.gguf", 1280835840],
-      ["qwen3.5-4b-q4_k_m", "gguf", "Qwen3.5-4B-Q4_K_M.gguf", 2740937888],
-    ]);
-    expect(rows.every((r) => r.listed && r.licenseSpdx === "Apache-2.0")).toBe(true);
-    expect(rows.find((r) => r.id === "gemma-4-e2b-it-litertlm")!.contextTokens).toBe(32768);
+      select id, format, file_name, size_bytes, listed from companion_models where id in ${ctx.services.sql([gguf.id, litert.id])}`;
+    expect(rows).toHaveLength(2);
+    expect(rows.find((row) => row.id === gguf.id)).toMatchObject({
+      format: "gguf",
+      fileName: "Tiny-Test.gguf",
+      listed: true,
+    });
+    expect(rows.find((row) => row.id === litert.id)).toMatchObject({
+      format: "litertlm",
+      fileName: "Tiny-Test.litertlm",
+      listed: true,
+    });
+    expect(rows.every((row) => Number(row.sizeBytes) === content.length)).toBe(true);
   });
 
   it("raises its version with every change, also when a row goes", async () => {

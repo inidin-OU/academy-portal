@@ -1,3 +1,4 @@
+import { withTestKitBudget } from "./public-fixtures.js";
 import { randomBytes } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { KitJobView, KitProjectView } from "@academy/contracts";
@@ -71,7 +72,12 @@ afterAll(async () => {
 });
 
 function api(method: "GET" | "POST" | "PUT", url: string, payload?: object) {
-  return ctx.app.inject({ method, url, headers: bearer(token), ...(payload ? { payload } : {}) });
+  return ctx.app.inject({
+    method,
+    url,
+    headers: bearer(token),
+    ...(payload ? { payload: withTestKitBudget(method, url, payload) } : {}),
+  });
 }
 
 const prompts: Record<string, string[]> = {};

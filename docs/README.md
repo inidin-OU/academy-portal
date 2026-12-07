@@ -21,7 +21,7 @@ the same files.
 
 | Guide | |
 |---|---|
-| [Install](install.md) | One installer: natively on one server or split into roles, with or without the admin console; Docker for tests |
+| [Install](install.md) | One installer: natively on one server or split into roles, with the admin console installed first; Docker installs the portal before its console |
 | [Deploy and update](deploy.md) | How updates run, what CI checks, the certificates and the services on the host |
 | [Configuration](configuration.md) | Every setting with its default and meaning (generated from the code) |
 | [Backups](backups.md) · [Retention](retention.md) | What to back up, how to restore, and what is deleted when |

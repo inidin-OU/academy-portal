@@ -1,9 +1,10 @@
+import { createPublicPlanTestApp } from "./public-fixtures.js";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AuthResponse, OrganisationPlanView } from "@academy/contracts";
 import { signWebhook } from "../src/payments/stripe.js";
-import { addUser, bearer, createTestApp, signup, type TestContext } from "./helpers.js";
+import { addUser, bearer, signup, type TestContext } from "./helpers.js";
 
 /** Add-ons bought once or asked for, and factory runs per plan (ADR 0413). */
 const SECRET = "whsec_org_addons";
@@ -99,7 +100,7 @@ let published: string[] = [];
 beforeAll(async () => {
   stripe = fakeStripe();
   await new Promise<void>((r) => stripe.listen(0, "127.0.0.1", r));
-  ctx = await createTestApp({
+  ctx = await createPublicPlanTestApp({
     webUrl: "https://academy.example.test",
     stripe: {
       secretKey: "sk_test_addons",
@@ -146,7 +147,7 @@ describe("factory runs per plan", () => {
     expect(s.form).toMatchObject({
       mode: "payment",
       "line_items[0][quantity]": "2",
-      "line_items[0][price_data][unit_amount]": "5900",
+      "line_items[0][price_data][unit_amount]": "500",
       "line_items[0][price_data][product]": "academy_addon_factory_runs_25",
       "tax_id_collection[enabled]": "true",
       "invoice_creation[enabled]": "true",
@@ -161,7 +162,7 @@ describe("factory runs per plan", () => {
     expect(v.addonOrders[0]).toMatchObject({
       addon: "factory_runs_25",
       quantity: 2,
-      amountCents: 11800,
+      amountCents: 1000,
       status: "pending",
     });
     // Paid: the webhook reads it back; the runs are there, once (a redelivered event changes nothing).
@@ -233,7 +234,7 @@ describe("add-ons bought once or asked for", () => {
     pay(r2.json().url);
     // Back from Stripe, the page reads it at once.
     const v = (await call(owner, "POST", "/v1/admin/addons/sync")).json() as OrganisationPlanView;
-    expect(v.addonOrders.map((o) => [o.addon, o.status, o.amountCents])).toEqual([["onboarding_team", "paid", 49000]]);
+    expect(v.addonOrders.map((o) => [o.addon, o.status, o.amountCents])).toEqual([["onboarding_team", "paid", 500]]);
     const [t] = await ctx.services.sql<{ queue: string; category: string; subject: string }[]>`
       select t.queue, t.category, t.subject from support_tickets t join organisation_addon_orders o on o.ticket_id = t.id where o.tenant_id = ${owner.user.tenantId}`;
     expect(t).toEqual({ queue: "platform", category: "billing", subject: "Academy onboarding (Team)" });
@@ -254,15 +255,15 @@ describe("add-ons bought once or asked for", () => {
     const [msg] = await ctx.services.sql<
       { body: string }[]
     >`select m.body from support_ticket_messages m join organisation_addon_orders o on o.ticket_id = m.ticket_id where o.id = ${q.json().order.id}`;
-    expect(msg!.body).toContain("about 6 (150.00 EUR net per hour)");
+    expect(msg!.body).toContain("about 6 (5.00 EUR net per hour)");
     expect(msg!.body).toContain("We need help moving our old courses over.");
     // The team invoices it from the console; the paid invoice is an add-on in the platform's ledger.
     const invoice = {
       id: `in_${++n}`,
       metadata: { academy_addon_order: q.json().order.id },
       status: "paid",
-      amount_paid: 90000,
-      total: 90000,
+      amount_paid: 3000,
+      total: 3000,
       currency: "eur",
       customer_email: owner.user.email,
       lines: { data: [{ description: "Consulting, 6 h" }] },
@@ -273,7 +274,7 @@ describe("add-ons bought once or asked for", () => {
     const [paid] = await ctx.services.sql<
       { kind: string; tenantId: string; amountCents: number }[]
     >`select kind, tenant_id, amount_cents from platform_payments where stripe_id = ${invoice.id}`;
-    expect(paid).toEqual({ kind: "organisation_addon", tenantId: owner.user.tenantId, amountCents: 90000 });
+    expect(paid).toEqual({ kind: "organisation_addon", tenantId: owner.user.tenantId, amountCents: 3000 });
     await ctx.services.sql`update organisation_addons set published = false`;
   });
 });

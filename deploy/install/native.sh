@@ -273,7 +273,7 @@ docker_engine() {
       # kernel, so they load without a reboot.
       if [ "$(el_version)" -ge 10 ] && ! modinfo br_netfilter >/dev/null 2>&1; then
         dnf install -y -q "kernel-modules-extra-$(uname -r)" >/dev/null 2>&1 || dnf install -y -q kernel-modules-extra >/dev/null 2>&1 || true
-        modinfo br_netfilter >/dev/null 2>&1 || warn "the running kernel has no br_netfilter (kernel-modules-extra): reboot into the newest kernel and run sudo $INSTALL_DIR/deploy/update.sh"
+        modinfo br_netfilter >/dev/null 2>&1 || warn "the running kernel has no br_netfilter (kernel-modules-extra): reboot into the newest kernel and run sudo $here/deploy/update.sh from this checkout"
       fi
       dnf install -y -q dnf-plugins-core >/dev/null
       dnf config-manager --add-repo https://download.docker.com/linux/rhel/docker-ce.repo >/dev/null

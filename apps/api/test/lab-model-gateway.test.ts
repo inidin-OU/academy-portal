@@ -1,3 +1,4 @@
+import { createPublicAiTestApp } from "./public-fixtures.js";
 /** Gateway routing, authenticated sessions, model budgets and sealed project logs. */
 import { randomBytes } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -5,7 +6,7 @@ import type { LabModelLogView, LabProject, LabTask } from "@academy/contracts";
 import { registerNode } from "../src/labs/nodes.js";
 import { reserveLabCall, settleLabCall } from "../src/labs/model-budget.js";
 import { LabModelLog } from "../src/labs/model-log.js";
-import { addUser, bearer, createTestApp, platformAccountSession, signup, type TestContext } from "./helpers.js";
+import { addUser, bearer, platformAccountSession, signup, type TestContext } from "./helpers.js";
 
 /**
  * The lab AI gateway (ADR 0550): a node asks for its running session with the model bridge; the agent's
@@ -15,7 +16,7 @@ import { addUser, bearer, createTestApp, platformAccountSession, signup, type Te
 
 let ctx: TestContext;
 beforeAll(async () => {
-  ctx = await createTestApp();
+  ctx = await createPublicAiTestApp();
 }, 60_000);
 afterAll(() => ctx.close());
 

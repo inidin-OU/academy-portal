@@ -1,3 +1,4 @@
+import { createPublicAiTestApp } from "./public-fixtures.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { randomBytes } from "node:crypto";
 import type { AuthResponse } from "@academy/contracts";
@@ -19,7 +20,7 @@ import {
 
 let ctx: TestContext;
 beforeAll(async () => {
-  ctx = await createTestApp({ webUrl: "https://academy.example.com" });
+  ctx = await createPublicAiTestApp({ webUrl: "https://academy.example.com" });
 });
 afterAll(() => ctx.close());
 
@@ -203,6 +204,8 @@ describe("the platform's AI", () => {
     await ctx.services.sql
       .begin(async (tx) => {
         await tx`update premium_settings set ai_daily_budget_eur = 1`;
+        // Synthetic fallback token cost, scoped to this rolled-back transaction.
+        await tx`update pricing_costs set costs = jsonb_set(costs, '{aiOutputPerMillion}', '2'::jsonb)`;
         forgetAiDailyLimit();
         await expect(admitPlatformAi(tx, ctx.services.redis, account!.id)).resolves.toBeUndefined();
         // No stored price: 3 million output tokens at the assumed 2 € per million cost 6 €.

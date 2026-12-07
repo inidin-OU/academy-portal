@@ -1,3 +1,4 @@
+import { createPublicPlanTestApp } from "./public-fixtures.js";
 /**
  * Pinning tests for startOrgCheckout (billing/subscriptions.ts): the Stripe calls in order with their keys and
  * forms, the rows a Checkout opens, what Stripe failing or a missing URL leaves behind, and which refusal wins.
@@ -10,7 +11,7 @@ import { startOrgCheckout } from "../src/billing/subscriptions.js";
 import { HttpError } from "../src/errors.js";
 import { keyHintOf } from "../src/payments/platform-stripe.js";
 import { StripeError } from "../src/payments/stripe.js";
-import { createTestApp, signup, type TestContext } from "./helpers.js";
+import { signup, type TestContext } from "./helpers.js";
 import { SECRET, sessionOf, planFixtures, type PlanRow } from "./organisation-plans-fixtures.js";
 import { failure, line, pinKit, recordingStripe } from "./subscriptions-pin-stripe.js";
 
@@ -28,7 +29,7 @@ type Choice = Parameters<typeof startOrgCheckout>[2];
 
 beforeAll(async () => {
   await new Promise<void>((r) => stripe.server.listen(0, "127.0.0.1", r));
-  ctx = await createTestApp({
+  ctx = await createPublicPlanTestApp({
     webUrl: "https://academy.example.test",
     stripe: {
       // Its own key: the API keeps the Stripe products it made per key for the whole process (ensureProduct).
@@ -136,7 +137,7 @@ it("replaces a waiting Checkout: coupon, old Checkout expired, new one opened, w
     .filter((item) => eligible.includes(item.product))
     .reduce((sum, item) => sum + item.amount, 0);
   expect(await redemptions(id)).toEqual([{ discountCents: discounted * percent, way: "checkout" }]);
-  expect((totals.reduce((sum, item) => sum + item.amount, 0) - discounted) * percent).toBe(2360);
+  expect((totals.reduce((sum, item) => sum + item.amount, 0) - discounted) * percent).toBe(200);
   const [u] = await ctx.services.sql<{ locale: string | null }[]>`select locale from users where id = ${org.user.id}`;
   const { expires_at: expires, ...form } = calls[2]!.form;
   // An hour from the moment the request was made.
@@ -144,8 +145,8 @@ it("replaces a waiting Checkout: coupon, old Checkout expired, new one opened, w
   expect(Number(expires)).toBeLessThanOrEqual(Math.floor(after / 1000) + 3600);
   expect(form).toEqual({
     mode: "subscription",
-    ...lineForm(0, 1, 699000, "academy_org_plan_business", "year"),
-    ...lineForm(1, 1, 130800, "academy_org_learner_pack", "year"),
+    ...lineForm(0, 1, 20000, "academy_org_plan_business", "year"),
+    ...lineForm(1, 1, 1200, "academy_org_learner_pack", "year"),
     ...lineForm(2, 2, runs, "academy_addon_factory_runs_25"),
     customer_email: org.user.email,
     client_reference_id: id,
@@ -175,9 +176,9 @@ it("replaces a waiting Checkout: the old row expired, the new one waits with its
     status: "pending",
     plan: "business",
     interval: "year",
-    amountCents: 699000,
+    amountCents: 20000,
     extraPacks: 1,
-    extraCents: 130800,
+    extraCents: 1200,
     currency: "eur",
     stripeAccount: "acct_platform",
     stripeLive: false,
@@ -199,7 +200,7 @@ it("replaces a waiting Checkout: the old row expired, the new one waits with its
       quantity: 1,
       price_data: {
         currency: "eur",
-        unit_amount: 699000,
+        unit_amount: 20000,
         recurring: { interval: "year" },
         product: "academy_org_plan_business",
         tax_behavior: "exclusive",
@@ -209,7 +210,7 @@ it("replaces a waiting Checkout: the old row expired, the new one waits with its
       quantity: 1,
       price_data: {
         currency: "eur",
-        unit_amount: 130800,
+        unit_amount: 1200,
         recurring: { interval: "year" },
         product: "academy_org_learner_pack",
         tax_behavior: "exclusive",
@@ -240,8 +241,8 @@ it("replaces a waiting Checkout: the old row expired, the new one waits with its
   expect(await addonRows(id)).toMatchObject([
     { addon: "lab_node", status: "requested", unitCents: nodeYear, interval: "year", endedAt: null },
   ]);
-  // The voucher is checked against the plan and its packs: 20 % of 699000 + 130800.
-  expect(await redemptions(id)).toEqual([{ discountCents: 165960, way: "checkout" }]);
+  // The voucher is checked against the plan and its packs: 20 % of 20000 + 130800.
+  expect(await redemptions(id)).toEqual([{ discountCents: 4240, way: "checkout" }]);
 });
 
 it("keeps Stripe's cent amount on the voucher redemption when Checkout rounds a half cent", async () => {

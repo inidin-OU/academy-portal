@@ -1,3 +1,4 @@
+import { createPublicAiTestApp } from "./public-fixtures.js";
 // The conversation mode of the companion and Azure AI Speech. One part of the voice conversation tests; real time
 // is in voice-conversation-realtime.test.ts.
 import { spokenAiNotice } from "../src/ai/spoken-notice.js";
@@ -7,7 +8,7 @@ import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AuthResponse, MentorStreamEvent } from "@academy/contracts";
 import { loadConfig } from "../src/config.js";
-import { bearer, createTestApp, operatorSession, signup, uniqueSlug, type TestContext } from "./helpers.js";
+import { bearer, operatorSession, signup, uniqueSlug, type TestContext } from "./helpers.js";
 
 /** What the fake servers were asked: path and a few headers or fields. */
 const seen: { path: string; body: string; headers: Record<string, string | string[] | undefined> }[] = [];
@@ -120,7 +121,7 @@ beforeAll(async () => {
   server = fake();
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   const opsSlug = uniqueSlug("ops");
-  ctx = await createTestApp({ ai: { ...loadConfig().ai, fallback: null } });
+  ctx = await createPublicAiTestApp({ ai: { ...loadConfig().ai, fallback: null } });
   operator = await operatorSession(ctx, `owner@${opsSlug}.test`);
 }, 60_000);
 afterAll(async () => {
@@ -266,7 +267,7 @@ describe("the conversation mode (ADR 0202)", () => {
     expect((await call(operator, "PUT", "/v1/me/dictation/settings", { autoSend: true })).statusCode).toBe(200);
     expect((await call(operator, "GET", "/v1/me/dictation")).json()).toMatchObject({
       autoSend: true,
-      minutes: { limit: 10 },
+      minutes: { limit: 12 },
     });
   });
 

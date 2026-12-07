@@ -9,7 +9,7 @@ For a real installation, replace `http://localhost:4000` with your API's address
 You need Node.js 26 (it ships no corepack: `npm install -g corepack@0.36.0 && corepack enable`), pnpm 10, ffmpeg, and Docker (or a local PostgreSQL 17 with pgvector and Redis 7).
 
 ```bash
-git clone https://github.com/example-org/academy-portal.git
+git clone https://github.com/inidin-OU/academy-portal.git
 cd academy-portal
 pnpm install
 docker compose up -d      # PostgreSQL on 127.0.0.1:5432, Redis on 127.0.0.1:6379

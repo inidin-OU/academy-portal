@@ -2,7 +2,9 @@
 
 The portal is the learning platform with its API (ADR 0261). `./install.sh` sets it up on a server from this checkout, either **natively** (systemd, nginx with certbot, Node 26, the database on a server of its own) or with **Docker Compose** (everything on one machine, its own database included). The admin console and the website come from their own repositories, each with its own `install.sh`; the admin console is installed first, the portal on top (ADR 0449). Decision records: ADR 0444 (this installation), ADR 0263 (the database role).
 
-**Before you start:** [plan the servers](operate/planning.md) (sizes, DNS names, ports, private addresses), and install the admin console ([its install guide](https://github.com/example-org/academy-admin/blob/main/docs/install.md), in its repository [academy-admin](https://github.com/example-org/academy-admin)). Without the console's keys in `/etc/academy/keys/` and its schema `platform` in the database, this installer stops.
+**Before you start:** [plan the servers](operate/planning.md) (sizes, DNS names, ports, private addresses), and install the admin console ([its install guide](https://github.com/inidin-OU/academy-admin/blob/main/docs/install.md), in its repository [academy-admin](https://github.com/inidin-OU/academy-admin)). Without the console's keys in `/etc/academy/keys/` and its schema `platform` in the database, this installer stops.
+
+**Docker uploads:** the supplied Compose stack has no ClamAV service. In production, uploads return `503 scanner_missing` until you provide a reachable clamd service and set `CLAMD_SOCKET` in `deploy/docker/api.env` (for example `tcp://clamav:3310` on a private container network). Recreate the API container after changing its environment. Keep the scanner private; do not turn off production upload checks.
 
 The same `install.sh` also sets up a media server (`--roles rtc`) or a TURN server (`--roles turn`) on a machine of its own: [Media, TURN and relay servers](operate/media-servers.md). Lab nodes install from their own repository: [Add a lab node](operate/lab-nodes.md).
 
@@ -40,7 +42,7 @@ The same `install.sh` also sets up a media server (`--roles rtc`) or a TURN serv
 
    ```bash
    sudo dnf install -y git        # AlmaLinux, Rocky, RHEL; on Debian and Ubuntu: sudo apt-get install -y git
-   sudo git clone https://github.com/example-org/academy-portal.git /srv/Academy-portal
+   sudo git clone https://github.com/inidin-OU/academy-portal.git /srv/Academy-portal
    cd /srv/Academy-portal
    ```
 
@@ -76,12 +78,12 @@ The native installation goes in this order:
 7. **The first update** from this checkout, `deploy/update.sh` ([deploy](deploy.md#updating)): it builds, delivers the runtime to `APP_DIR/releases/<commit>`, migrates the new database, switches `current`, starts the services and sets up those beside them (nginx with a Let's Encrypt certificate for the portal and the API, the modules chosen). With the module `relay` the relay gets its address from the setup and starts too.
 8. **Summary**: addresses, services, where the settings are, and what is left to do by hand.
 
-The Docker installation builds the images (`deploy/docker/Dockerfile`), starts PostgreSQL and Redis, sets up the role `academy_portal`, migrates, and starts the API, the web app and Caddy, which gets the certificates (`deploy/docker/compose.yml`). The settings are in `deploy/docker/.env` and `deploy/docker/api.env`, both readable by root only. The modules need the host (systemd, gVisor), so they stay off with Docker for now. Code exercises run on lab nodes there. With `BETA_MODE=yes` (the default) the installer switches the beta mode on in the new database before the services start, as natively.
+The Docker installation builds the images (`deploy/docker/Dockerfile`), starts PostgreSQL and Redis, sets up the role `academy_portal`, migrates, and starts the API, the web app and Caddy, which gets the certificates (`deploy/docker/compose.yml`). The settings are in `deploy/docker/.env` and `deploy/docker/api.env`, both readable by root only. The modules need the host (systemd, gVisor), so they stay off with Docker for now. Code exercises run on lab nodes there. Closed beta is off by default (`BETA_MODE=no`). If you explicitly choose `BETA_MODE=yes`, the installer switches the beta mode on in the new database before the services start, as natively.
 
-**The admin console with Docker** comes after the portal, beside it on the same machine, from its own repository ([academy-admin](https://github.com/example-org/academy-admin), its install guide's section "With Docker"):
+**The admin console with Docker** comes after the portal, beside it on the same machine, from its own repository ([academy-admin](https://github.com/inidin-OU/academy-admin), its install guide's section "With Docker"):
 
 ```bash
-sudo git clone https://github.com/example-org/academy-admin.git /srv/Academy-admin
+sudo git clone https://github.com/inidin-OU/academy-admin.git /srv/Academy-admin
 cd /srv/Academy-admin
 sudo ./install.sh --docker        # PORTAL_DIR=/srv/Academy-portal, ADMIN_PROXY=portal (HTTPS through the portal's Caddy)
 ```
@@ -98,7 +100,7 @@ An existing installation is never overwritten. The installer stops when `/etc/Ac
 
 Each repository installs itself from its own checkout, on its server (ADR 0444):
 
-1. **The admin console** (the repository [academy-admin](https://github.com/example-org/academy-admin), [its install guide](https://github.com/example-org/academy-admin/blob/main/docs/install.md)): its own `install.sh`. It makes the database with its extensions, its roles, its schemas `admin` and `platform` with the operator's tables (settings, operator data, legal texts, prices, beta codes, maintenance, platform jobs, lab nodes; the beta mode on) and the shared keys `CONSOLE_KMS_KEY` and `MAIL_SETTINGS_KEY` in `/etc/academy/keys/` (ADR 0449, ADR 0481).
+1. **The admin console** (the repository [academy-admin](https://github.com/inidin-OU/academy-admin), [its install guide](https://github.com/inidin-OU/academy-admin/blob/main/docs/install.md)): its own `install.sh`. It makes the database with its extensions, its roles, its schemas `admin` and `platform` with the operator's tables (settings, operator data, legal texts, prices, beta codes, maintenance, platform jobs, lab nodes; the beta mode on) and the shared keys `CONSOLE_KMS_KEY` and `MAIL_SETTINGS_KEY` in `/etc/academy/keys/` (ADR 0449, ADR 0481).
 2. **The portal** (this page), on top. Its migration 0491 drops the copies of the operator's tables its earlier migrations make. Then, in the console's checkout, `sudo ./install.sh --db-setup` (its grants on the portal's tables, which exist now) and `sudo ./install.sh --portal-settings`.
 3. **The website**: its own `install.sh`, the same way (below).
 4. **Lab nodes** (below, and [Add a lab node](operate/lab-nodes.md)).
@@ -123,7 +125,7 @@ Every folder keeps its path: `/data/var/lib/academy` is bind-mounted on `/var/li
 
 ## Lab nodes
 
-A lab node runs learners' code for the portal (ADR 0213). The portal's server runs none itself. Nodes install from their own repository, [academy-lab-node](https://github.com/example-org/academy-lab-node), not from this one (ADR 0497): the steps are on [Add a lab node](operate/lab-nodes.md), the details in the node repository's README.
+A lab node runs learners' code for the portal (ADR 0213). The portal's server runs none itself. Nodes install from their own repository, [academy-lab-node](https://github.com/inidin-OU/academy-lab-node), not from this one (ADR 0497): the steps are on [Add a lab node](operate/lab-nodes.md), the details in the node repository's README.
 
 What the portal needs for them:
 
@@ -166,12 +168,12 @@ What the installer puts on the server stays current by itself, so a server doesn
 5. **Set up the platform** in the admin console (the portal has no platform area, ADR 0264):
    - who runs it (ADR 0269): the product's name, your company, address, contact and logo; the facts of the data processing agreement (backups, data centres, law and courts); your withdrawal information per language. Until they are set, the portal shows neutral placeholders and the contracts stay drafts;
    - your service providers under Operations → Providers (ADR 0359): each company that receives personal data, with its purpose per language, where it processes the data, the safeguard for transfers and how long it keeps them. One list feeds both the privacy policy (where your own text has `{providers}`, it becomes a table in the text's language) and, for the rows marked as sub-processors, Annex 3 of the data processing agreement. Until a row is marked, Annex 3 keeps the sub-processors entered before. Changing a sub-processor changes the agreement: raise its revision and tell organisations at least 30 days ahead;
-   - how it is run: as a service for organisations (`saas`, the default) or as your own single instance (`single`);
+   - how it is run: as your own single instance (`single`, the default), or explicitly select service mode for organisations (`saas`);
    - the legal texts (Termly ids for imprint, privacy policy, terms of use, withdrawal information, cookies);
    - the mail provider;
    - AI providers;
    - prices and the payment provider. The portal registers its Stripe webhook itself.
-6. **Create the first organisation** at `https://<portal>/signup` and open the link in the email it sends (the organisation is made only then, ADR 0422; mail must work first). Afterwards set `ALLOW_SIGNUP=false` in the settings, if only you create organisations. A single instance (`single`) has no sign-up: create its organisation in the admin console, which invites its owner.
+6. **Create the first organisation.** In the default single-instance mode (`single`), create it in the admin console and invite its owner; public `/signup` is unavailable. If you explicitly selected `saas`, configured mail and allowed public sign-up, use `https://<portal>/signup` and confirm the email link. Set `ALLOW_SIGNUP=false` when only the platform team should create organisations.
 
 **What a new installation starts with.** Operator data is empty, the operation mode is `single`, closed beta is off, and prices, cost assumptions and quotas are zero. Configure your own details and values in the admin console before opening the service. See [Public setup](../PUBLIC-SETUP.md).
 

@@ -3,7 +3,7 @@
 // (scripts/copy-repo-docs.mjs). English only; the German site shows the English pages.
 
 /** The repository's web address, for links to its files (ADRs, examples, code). */
-export const REPOSITORY = (process.env.DOCS_SOURCE_URL || "https://github.com/example-org/academy-portal").replace(
+export const REPOSITORY = (process.env.DOCS_SOURCE_URL || "https://github.com/inidin-OU/academy-portal").replace(
   /\/$/,
   "",
 );
@@ -14,8 +14,8 @@ export const REPOSITORY = (process.env.DOCS_SOURCE_URL || "https://github.com/ex
  * handbook) and the lab node. Their web addresses, for links to their files.
  */
 export const OTHER_REPOSITORIES = {
-  console: (process.env.DOCS_CONSOLE_SOURCE_URL || "https://github.com/example-org/academy-admin").replace(/\/$/, ""),
-  "lab-node": (process.env.DOCS_LAB_NODE_SOURCE_URL || "https://github.com/example-org/academy-lab-node").replace(
+  console: (process.env.DOCS_CONSOLE_SOURCE_URL || "https://github.com/inidin-OU/academy-admin").replace(/\/$/, ""),
+  "lab-node": (process.env.DOCS_LAB_NODE_SOURCE_URL || "https://github.com/inidin-OU/academy-lab-node").replace(
     /\/$/,
     "",
   ),
@@ -36,6 +36,7 @@ export const CONSOLE_HANDBOOK = "docs/handbooks/platform/en";
  */
 export const REPO_DOCS = [
   { handbook: "operate", file: "docs/operate/planning.md", slug: "planning", label: "Plan the servers" },
+  { handbook: "operate", file: "docs/operate/database.md", slug: "database", label: "Prepare the database" },
   {
     handbook: "operate",
     from: "console",

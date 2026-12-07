@@ -1,3 +1,4 @@
+import { createPublicCourseTestApp } from "./public-fixtures.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type {
   AuthResponse,
@@ -8,7 +9,7 @@ import type {
   MentorStreamEvent,
   SendMentorMessageRequest,
 } from "@academy/contracts";
-import { addUser, bearer, createTestApp, offerAiToLearners, signup, type TestContext } from "./helpers.js";
+import { addUser, bearer, offerAiToLearners, signup, type TestContext } from "./helpers.js";
 import { withTenant } from "../src/db/client.js";
 import { loadConfig } from "../src/config.js";
 import { applyCompanionEvent, balanceOf, onOrderJobChanged, startPaidOrders } from "../src/companion/orders.js";
@@ -16,7 +17,7 @@ import type { StripeEvent } from "../src/payments/stripe.js";
 
 let ctx: TestContext;
 beforeAll(async () => {
-  ctx = await createTestApp();
+  ctx = await createPublicCourseTestApp();
 }, 60_000);
 afterAll(() => ctx.close());
 
@@ -161,12 +162,12 @@ describe("courses on request from the companion (ADR 0148)", () => {
     expect(offer).toMatchObject({
       pay: "points",
       balance: 40,
-      discountPercent: 10,
+      discountPercent: 20,
       money: false,
       sizes: [
-        { size: "short", points: 10, listCents: 1690, cents: 1521 },
-        { size: "medium", points: 20, listCents: 2290, cents: 2061 },
-        { size: "long", points: 40, listCents: 4490, cents: 4041 },
+        { size: "short", points: 10, listCents: 1000, cents: 800 },
+        { size: "medium", points: 20, listCents: 2000, cents: 1600 },
+        { size: "long", points: 40, listCents: 3000, cents: 2400 },
       ],
     });
 
@@ -198,7 +199,7 @@ describe("courses on request from the companion (ADR 0148)", () => {
       select j.owner_account_id, j.sealed_brief is not null as sealed, j.state, j.cost_cap_eur::float8 as cost_cap_eur, t.work_path
       from kit_jobs j join kit_topics t on t.id = j.topic_id where j.id = ${order!.kitJobId}
     `;
-    expect(job).toMatchObject({ ownerAccountId: f.account, sealed: true, costCapEur: 6, workPath: "public" });
+    expect(job).toMatchObject({ ownerAccountId: f.account, sealed: true, costCapEur: 8, workPath: "public" });
     expect(job!.state.order).toMatchObject({ level: "beginner", size: "medium" });
 
     // One course per wish at a time; not more points than there are.
@@ -226,7 +227,7 @@ describe("courses on request from the companion (ADR 0148)", () => {
     const f = await platformLearner(false);
     const sub = (status: string, periodEnd: string) => ctx.services.sql`
       insert into premium_subscriptions (account_id, interval, amount_cents, currency, status, period_end, terms_url, terms_accepted_at)
-      values (${f.account}, 'month', 2490, 'eur', ${status}, now() + ${periodEnd}::interval, 'https://academy.example.test/terms', now())`;
+      values (${f.account}, 'month', 2000, 'eur', ${status}, now() + ${periodEnd}::interval, 'https://academy.example.test/terms', now())`;
     const lots = () => ctx.services.sql<{ total: number; ends: boolean }[]>`
       select points_total as total, expires_at > now() as ends
       from course_point_lots where account_id = ${f.account} and source = 'pro_month'`;
@@ -248,7 +249,7 @@ describe("courses on request from the companion (ADR 0148)", () => {
     const g = await platformLearner(false);
     await ctx.services.sql`
       insert into premium_subscriptions (account_id, interval, amount_cents, currency, status, period_end, terms_url, terms_accepted_at)
-      values (${g.account}, 'year', 25900, 'eur', 'active', now() + interval '200 days', 'https://academy.example.test/terms', now())`;
+      values (${g.account}, 'year', 20000, 'eur', 'active', now() + interval '200 days', 'https://academy.example.test/terms', now())`;
     expect((await call(g.learner, "GET", "/v1/companion/offer")).json()).toMatchObject({ balance: 40 });
     const [yearly] = await ctx.services.sql<{ left: number }[]>`
       select extract(epoch from expires_at - now())::int / 86400 as left from course_point_lots where account_id = ${g.account}`;

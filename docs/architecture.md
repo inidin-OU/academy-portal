@@ -6,8 +6,8 @@ How the portal is built today. The [high-level design](HLD.md) was the starting 
 
 | Repository | What it is |
 |---|---|
-| [**academy-portal**](https://github.com/example-org/academy-portal) (this one) | The learning platform and its API, the background services, the database's core schema `public` and its migrations; for customers only, it consumes what the console configures |
-| [**academy-admin**](https://github.com/example-org/academy-admin) | The admin console of the platform's team: everything the operator does, with its own schemas `admin` and `platform` (ADR 0264, ADR 0449); installed first and alone |
+| [**academy-portal**](https://github.com/inidin-OU/academy-portal) (this one) | The learning platform and its API, the background services, the database's core schema `public` and its migrations; for customers only, it consumes what the console configures |
+| [**academy-admin**](https://github.com/inidin-OU/academy-admin) | The admin console of the platform's team: everything the operator does, with its own schemas `admin` and `platform` (ADR 0264, ADR 0449); installed first and alone |
 | **Academy** | The marketing website |
 
 They share only the database (ADR 0261). Each owns its schemas and migrates them: the portal `public`, the console `admin` and `platform` (the console's database setup runs first on a new server). What the console may read and write there is listed in [database consumers](database-consumers.md), and what it asks the portal to do goes through [platform jobs](platform-jobs.md).
@@ -49,7 +49,7 @@ The portal, its database server (a provision: PostgreSQL 17 with pgvector, and R
 | `academy-connectors` | the connector host |
 | LiveKit | the media server for live sessions |
 | Docling | reads documents for knowledge sources |
-| lab nodes (their own repository, [academy-lab-node](https://github.com/example-org/academy-lab-node)) | run learners' code in containers under gVisor (ADR 0102, ADR 0497); they pair through the portal's door, or join over a WireGuard tunnel |
+| lab nodes (their own repository, [academy-lab-node](https://github.com/inidin-OU/academy-lab-node)) | run learners' code in containers under gVisor (ADR 0102, ADR 0497); they pair through the portal's door, or join over a WireGuard tunnel |
 | `academy-git-gate` | the Git area's repositories, in a container without network (ADR 0188) |
 
 Files (uploads, videos, generated media) are on the server's disk (`STORAGE_DIR`); [backups](backups.md) says what to keep. The Docker installation runs the same parts as containers behind Caddy.

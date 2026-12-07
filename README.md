@@ -1,5 +1,9 @@
 <h1 align="center">Academy portal</h1>
 
+Developed by **inidin OÜ**. [About inidin](https://www.i3-innovation.com/en) · [Academy project](https://www.inidin.academy) · [Source repositories](https://github.com/inidin-OU).
+
+These links identify the project and its creators. Each self-hosted installation uses its own operator details, domains, infrastructure, provider accounts and credentials. Starting prices and budgets are zero; configure your own values before publishing offers.
+
 <p align="center">
   <strong>The open learning platform for organisations and independent learners.</strong><br>
   Courses, live sessions, required trainings and AI on your own account, in one platform you can run yourself.
@@ -33,7 +37,8 @@ console and the learning app are [separate projects](#the-academy-projects).
 
 Every installation sets its own product name in the admin console (Operations → Operator).
 The portal, its emails, documents and integrations use that identity; the default name is
-"Academy" (ADR 0500). Operators supply their own infrastructure, provider accounts and settings.
+"Academy". Operators supply their own infrastructure, provider accounts and settings.
+No hosted installation settings are supplied with this distribution.
 
 > [!NOTE]
 > The portal is in **public beta**. Interfaces can change before the first stable release.

@@ -380,6 +380,10 @@ tunnel_job() {
   echo "== The tunnel's hub on the portal"
   docker exec "$portal" sh -c 'ls /etc/wireguard/*.conf 2>/dev/null' | grep -q . && ok "the portal has the tunnel's hub" || bad "no WireGuard hub on the portal"
   tunnel_tls
+  # Exercise the hub with the installed firewall active, before a node consumes its join token.
+  docker exec "$portal" /usr/local/sbin/academy-network check
+  docker exec "$portal" /usr/local/sbin/academy-network apply
+  docker exec "$portal" /usr/local/sbin/academy-network confirm
   echo "== The lab node: git clone from GitHub, install.sh --tunnel <join token>"
   local token token_hash row before
   token="lj_$(head -c 32 /dev/urandom | base64 -w0 | tr '+/' '-_' | tr -d '=')"

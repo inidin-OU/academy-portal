@@ -1,3 +1,4 @@
+import { createPublicAiTestApp } from "./public-fixtures.js";
 // A free learner's one companion memory, the platform's (ADR 0352), and their own courses at organisations.
 // The move of per-organisation memories and the workers during it are in companion-platform-memory-move.test.ts.
 import { randomUUID } from "node:crypto";
@@ -17,7 +18,6 @@ import {
 import {
   addUser,
   bearer,
-  createTestApp,
   offerAiToLearners,
   platformAccountSession,
   publishOrganisation,
@@ -40,7 +40,7 @@ import { unzipStored } from "../src/interop/zip.js";
  */
 let ctx: TestContext;
 beforeAll(async () => {
-  ctx = await createTestApp();
+  ctx = await createPublicAiTestApp();
 }, 60_000);
 afterAll(() => ctx.close());
 

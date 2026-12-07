@@ -1,3 +1,4 @@
+import { withTestKitBudget } from "./public-fixtures.js";
 // The course planning tests' shared fixtures (ADR 0185, 0224): a scripted course design for a paragraph of a
 // law, the research agent's answers, the checks' answers, and a course factory with scripted models on the
 // test app. kits-plan*.test.ts are one topic in two files (each builds its own app and topic).
@@ -222,7 +223,12 @@ export const checkOf = (p: string) =>
  */
 export function kitPlanFixtures(ctx: () => TestContext, token: () => string) {
   function api(method: "GET" | "POST" | "PUT", url: string, payload?: object) {
-    return ctx().app.inject({ method, url, headers: bearer(token()), ...(payload ? { payload } : {}) });
+    return ctx().app.inject({
+      method,
+      url,
+      headers: bearer(token()),
+      ...(payload ? { payload: withTestKitBudget(method, url, payload) } : {}),
+    });
   }
 
   const prompts: Record<string, string[]> = {};

@@ -1,18 +1,11 @@
+import { createPublicAiTestApp } from "./public-fixtures.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AuthResponse, ProCard, ProDeck, ProDocument, ProInsights, ProPlanner } from "@academy/contracts";
 import { loadConfig } from "../src/config.js";
 import { searchOwnDocuments } from "../src/pro/core.js";
 import { sendMonthlyReports } from "../src/pro/report.js";
 import type { MemoryMailer } from "../src/mail/mailer.js";
-import {
-  SESSION_ZONES,
-  bearer,
-  createTestApp,
-  databaseUrlInZone,
-  operatorSession,
-  uniqueSlug,
-  type TestContext,
-} from "./helpers.js";
+import { SESSION_ZONES, bearer, databaseUrlInZone, operatorSession, uniqueSlug, type TestContext } from "./helpers.js";
 import { createSql } from "../src/db/client.js";
 
 let ctx: TestContext, learner: AuthResponse & { accountId: string }, free: AuthResponse;
@@ -32,7 +25,7 @@ const call = (
   });
 
 beforeAll(async () => {
-  ctx = await createTestApp();
+  ctx = await createPublicAiTestApp();
   const email = uniqueSlug("pro") + "@pro.test";
   const s = await operatorSession(ctx, email, IP);
   learner = {

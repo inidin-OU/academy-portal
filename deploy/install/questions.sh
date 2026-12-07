@@ -34,7 +34,7 @@ ask_roles() {
   answer ROLES "This machine's role: portal (the portal and its services), rtc (a media server) or turn (a TURN server)" portal
   case $ROLES in
     portal | rtc | turn) ;;
-    lab) fail "lab nodes install from their own repository (https://github.com/example-org/academy-lab-node, ADR 0497): clone it on the node and run its install.sh" ;;
+    lab) fail "lab nodes install from their own repository (https://github.com/inidin-OU/academy-lab-node, ADR 0497): clone it on the node and run its install.sh" ;;
     *) fail "the role is portal, rtc or turn: the console, the website and the lab nodes install from their own checkouts, the database server is a provision (docs/install.md)" ;;
   esac
   export ROLES
@@ -83,8 +83,8 @@ ask_everything() {
   answer PLATFORM_TIME_ZONE "The platform's time zone, an IANA name such as Europe/Paris" Europe/Paris
   iana_zone "$PLATFORM_TIME_ZONE" || fail "PLATFORM_TIME_ZONE is an IANA time zone such as Europe/Paris (no abbreviations like CET, no offsets)"
   answer ALLOW_SIGNUP "May anyone create an organisation at /signup (true/false)" true
-  # A new platform starts closed: signups only with a beta code (ADR 0401) until
-  # you switch the beta mode off in the admin console, so mail and the codes come first.
+  # Closed beta is optional and off by default. When enabled, signups need a beta code
+  # until the operator switches beta mode off in the admin console.
   answer BETA_MODE "Require a beta code for new signups (yes or no)" no
   case $BETA_MODE in yes | no) ;; *) fail "BETA_MODE is yes or no" ;; esac
   # With Docker the modules stay off for now (docker_install): nothing to ask, nothing to warn about.

@@ -421,7 +421,7 @@
   },
   "admin.hr.connector.typeHint": {
     "text": "academy.people-ldap pour Active Directory ou LDAP, academy.people-csv pour un fichier d’export sur un serveur local, ou l’identifiant de votre propre connecteur.",
-    "source": "9c5d4e66a48998c9",
+    "source": "da92c4b3848dc8e8",
     "why": "Straight apostrophes; use the typographic ’."
   },
   "admin.hr.createPeople": {

@@ -1,3 +1,4 @@
+import { createPublicPlanTestApp } from "./public-fixtures.js";
 // Pins the effective plan (billing/plans.ts effectivePlan) and the platform's ledger (finance/ledger.ts, invoices and
 // one-off Checkouts) as they are before they are cut into steps: which plan holds, add-ons on its quotas, and whose
 // payment each Stripe object is booked as.
@@ -7,11 +8,11 @@ import type { PlanQuotas } from "@academy/contracts";
 import { effectivePlan } from "../src/billing/plans.js";
 import { recordPlatformPayment } from "../src/finance/ledger.js";
 import type { StripeEvent } from "../src/payments/stripe.js";
-import { createTestApp, signup, type TestContext } from "./helpers.js";
+import { signup, type TestContext } from "./helpers.js";
 
 let ctx: TestContext;
 beforeAll(async () => {
-  ctx = await createTestApp();
+  ctx = await createPublicPlanTestApp();
 }, 120000);
 afterAll(async () => {
   await ctx?.close();
