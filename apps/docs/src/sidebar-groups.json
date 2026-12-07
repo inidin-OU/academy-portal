@@ -194,7 +194,7 @@
   "operate": [
     {
       "label": "Getting started",
-      "pages": ["", "planning"]
+      "pages": ["", "planning", "database"]
     },
     {
       "label": "Installing",
