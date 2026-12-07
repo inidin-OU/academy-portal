@@ -33,7 +33,7 @@ case $ID in
     rpm -q pgdg-redhat-repo >/dev/null 2>&1 ||
       dnf install -y -q "https://download.postgresql.org/pub/repos/yum/reporpms/EL-${VERSION_ID%%.*}-$(uname -m)/pgdg-redhat-repo-latest.noarch.rpm" >/dev/null
     dnf -qy module disable postgresql >/dev/null 2>&1 || true
-    dnf install -y -q postgresql17-server pgvector_17 >/dev/null
+    dnf install -y -q postgresql17-server postgresql17-contrib pgvector_17 >/dev/null
     [ -s /var/lib/pgsql/17/data/PG_VERSION ] ||
       PGSETUP_INITDB_OPTIONS="--auth-local=peer --auth-host=scram-sha-256" /usr/pgsql-17/bin/postgresql-17-setup initdb >/dev/null
     pg_dir=/var/lib/pgsql/17/data pg_unit=postgresql-17

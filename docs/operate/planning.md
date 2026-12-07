@@ -41,7 +41,9 @@ If the floors alone need more than the machine has, it says `TOO_SMALL`.
 
 **The database server** is not checked by any installer. It needs:
 
-- PostgreSQL 17 with the extension pgvector available, reachable over TLS;
+- PostgreSQL 17 with the extensions `vector` (pgvector) and `btree_gist` available, reachable over TLS;
+  on RHEL-like systems with PGDG, install `postgresql17-server`, `postgresql17-contrib` and `pgvector_17`
+  on the database server before running the console installer;
 - `max_locks_per_transaction = 1024` (the setup warns when it is lower; moving data with `academy-move` needs it);
 - an admin user (by default `postgres`) that may create databases, roles and extensions;
 - Redis or Valkey with a password, by default with TLS on port 6380;
