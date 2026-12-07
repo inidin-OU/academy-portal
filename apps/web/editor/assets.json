@@ -1,0 +1,23 @@
+{
+  "//": "Models the video editor loads at run time, fetched once at build time (scripts/build-editor.mjs), checked against their SHA-256 and served from /editor/vendor/models/. Pinned versions, never 'latest'.",
+  "models": [
+    {
+      "file": "face_landmarker.task",
+      "url": "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task",
+      "sha256": "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff",
+      "licence": "Apache-2.0 (MediaPipe)"
+    },
+    {
+      "file": "selfie_multiclass_256x256.tflite",
+      "url": "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/1/selfie_multiclass_256x256.tflite",
+      "sha256": "c6748b1253a99067ef71f7e26ca71096cd449baefa8f101900ea23016507e0e0",
+      "licence": "Apache-2.0 (MediaPipe)"
+    },
+    {
+      "file": "silero_vad.onnx",
+      "url": "https://github.com/snakers4/silero-vad/raw/v6.2.1/src/silero_vad/data/silero_vad.onnx",
+      "sha256": "1a153a22f4509e292a94e67d6f9b85e8deb25b4988682b7e174c65279d8788e3",
+      "licence": "MIT (Silero VAD)"
+    }
+  ]
+}

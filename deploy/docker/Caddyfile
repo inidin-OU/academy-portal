@@ -1,0 +1,20 @@
+# HTTPS in front of the portal's containers (deploy/docker/compose.yml); the names come from .env.
+{
+	email {$CERT_EMAIL}
+}
+
+{$PORTAL_HOST} {
+	reverse_proxy web:3000
+}
+
+{$API_HOST} {
+	# Studio recordings and creative canvases are large.
+	request_body {
+		max_size 2GB
+	}
+	reverse_proxy api:4000
+}
+
+# Sites of programs beside the portal, such as the admin console: its install.sh --docker with
+# ADMIN_PROXY=portal writes sites/admin.caddy here and reloads Caddy. install.sh makes the folder.
+import sites/*.caddy

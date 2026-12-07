@@ -1,0 +1,289 @@
+{
+  "learn": [
+    {
+      "label": "Getting started",
+      "pages": ["", "first-steps", "sign-in", "catalog", "home", "my-learning", "search"]
+    },
+    {
+      "label": "Courses and lessons",
+      "pages": [
+        "my-courses",
+        "course",
+        "lesson",
+        "listen",
+        "quiz",
+        "lab",
+        "notes",
+        "downloads",
+        "rating",
+        "certificates",
+        "my-skills",
+        "my-evidence"
+      ]
+    },
+    {
+      "label": "The AI companion",
+      "pages": ["companion", "mascot", "ai", "plan-learning", "language-trainer", "companion-memory", "own-documents"]
+    },
+    {
+      "label": "Your own AI agent (MCP)",
+      "pages": ["assistants", "assistant-skills", "assistant-learning", "assistant-problems"]
+    },
+    {
+      "label": "Live and together",
+      "pages": ["live", "ask", "inbox", "mentoring", "groups", "my-classes", "exchange", "creative-space"]
+    },
+    {
+      "label": "Pro and purchases",
+      "pages": ["pro", "my-insights", "planner-flashcards", "purchases"]
+    },
+    {
+      "label": "Account and help",
+      "pages": ["account", "trash", "my-rights", "tickets", "reporting-content"]
+    }
+  ],
+  "teach": [
+    {
+      "label": "Getting started",
+      "pages": ["", "teach-overview"]
+    },
+    {
+      "label": "Courses",
+      "pages": [
+        "courses",
+        "course-overview",
+        "course-content",
+        "lesson-form",
+        "mascot-for-trainers",
+        "course-settings",
+        "course-lifecycle",
+        "course-studio",
+        "topic-kit",
+        "material-kits",
+        "upload-files",
+        "large-files-agent",
+        "translate",
+        "course-audio"
+      ]
+    },
+    {
+      "label": "AI agents (MCP)",
+      "pages": ["agent-courses"]
+    },
+    {
+      "label": "Studio and media",
+      "pages": [
+        "recordings",
+        "video-editor",
+        "presentations",
+        "presentation-editor",
+        "presentation-presenter",
+        "presentation-video",
+        "avatars",
+        "synthesia-web",
+        "whiteboard",
+        "diagrams"
+      ]
+    },
+    {
+      "label": "Classes and learners",
+      "pages": [
+        "classes",
+        "learner-profile",
+        "coding-tasks",
+        "workplace-scenarios",
+        "creative-rooms",
+        "trainer-inbox",
+        "mentoring-mentor"
+      ]
+    },
+    {
+      "label": "Live sessions",
+      "pages": [
+        "live-plan",
+        "live-present",
+        "live-breakouts",
+        "live-moderate",
+        "live-captions",
+        "live-recording",
+        "live-followup",
+        "live-attendance"
+      ]
+    },
+    {
+      "label": "Insights and feedback",
+      "pages": ["insights", "course-insights", "ratings", "evaluations"]
+    }
+  ],
+  "manage": [
+    {
+      "label": "Getting started",
+      "pages": ["", "admin-first-steps", "organisation", "organisation-mascot", "contracts", "organisation-plan"]
+    },
+    {
+      "label": "People and sign-in",
+      "pages": ["people", "invite", "learners", "company-sign-in", "scim", "security", "ai-agents"]
+    },
+    {
+      "label": "Teams and trainings",
+      "pages": [
+        "teams",
+        "mandatory-trainings",
+        "my-team",
+        "skill-development",
+        "external-evidence",
+        "training-reports",
+        "admin-insights"
+      ]
+    },
+    {
+      "label": "Integrations",
+      "pages": [
+        "integrations",
+        "ai-functions",
+        "lti",
+        "webhooks-admin",
+        "msteams",
+        "outlook-calendar",
+        "slack",
+        "n8n",
+        "hr-systems",
+        "hr-evidence"
+      ]
+    },
+    {
+      "label": "AI agents (MCP)",
+      "pages": ["agent-admin"]
+    },
+    {
+      "label": "Knowledge sources",
+      "pages": [
+        "knowledge-sources",
+        "knowledge-connectors",
+        "connector-sharepoint",
+        "connector-file-server",
+        "connector-confluence",
+        "connector-google-drive",
+        "connector-s3",
+        "knowledge-add-source",
+        "knowledge-uploads",
+        "knowledge-documents",
+        "knowledge-review",
+        "knowledge-topics",
+        "knowledge-access",
+        "knowledge-privacy"
+      ]
+    },
+    {
+      "label": "Sales and payments",
+      "pages": ["sales", "payments", "marketplace", "course-offers", "vouchers", "mentoring-packages"]
+    },
+    {
+      "label": "Support, content and data",
+      "pages": [
+        "tickets-handle",
+        "material-catalog",
+        "retention",
+        "impact-assessment",
+        "organisation-trash",
+        "reported-content",
+        "lab-images"
+      ]
+    }
+  ],
+  "operate": [
+    {
+      "label": "Getting started",
+      "pages": ["", "planning"]
+    },
+    {
+      "label": "Installing",
+      "pages": ["console-install", "install", "lab-nodes", "lab-node", "media-servers", "rtc-servers"]
+    },
+    {
+      "label": "Running",
+      "pages": ["updates", "backups", "monitoring", "host-probe", "moving", "answers-by-email"]
+    },
+    {
+      "label": "Troubleshooting",
+      "pages": ["troubleshooting"]
+    },
+    {
+      "label": "Reference",
+      "pages": ["deploy", "configuration", "console-configuration", "relay-nodes", "retention", "mascot"]
+    }
+  ],
+  "develop": [
+    {
+      "label": "Getting started",
+      "pages": ["", "quickstart", "authentication", "api-conventions"]
+    },
+    {
+      "label": "Automation",
+      "pages": ["automation-api", "@api", "automation-flows", "n8n", "webhooks"]
+    },
+    {
+      "label": "AI assistants",
+      "pages": ["mcp", "mcp-tools", "learning-app"]
+    },
+    {
+      "label": "Standards and sign-in",
+      "pages": ["learning-standards", "sso-scim"]
+    },
+    {
+      "label": "Workplace and knowledge",
+      "pages": ["workplace", "knowledge-and-data", "connector-sdk", "connector-protocol"]
+    },
+    {
+      "label": "Running and contributing",
+      "pages": [
+        "open-source",
+        "self-hosting",
+        "architecture",
+        "development",
+        "contributing",
+        "security",
+        "security-and-support",
+        "changelog"
+      ]
+    },
+    {
+      "label": "The admin console's contracts",
+      "pages": ["platform-jobs", "database-consumers"]
+    }
+  ],
+  "administer": [
+    {
+      "label": "Getting started",
+      "pages": ["", "overview"]
+    },
+    {
+      "label": "Watching the platform",
+      "pages": ["watch", "logs"]
+    },
+    {
+      "label": "Running the platform",
+      "pages": ["operations", "operations-services", "lab", "runbooks"]
+    },
+    {
+      "label": "Support",
+      "pages": ["support", "moderation"]
+    },
+    {
+      "label": "Courses and the course factory",
+      "pages": ["kits", "courses", "lab-courses"]
+    },
+    {
+      "label": "AI",
+      "pages": ["ai"]
+    },
+    {
+      "label": "Finance",
+      "pages": ["finance", "marketplace"]
+    },
+    {
+      "label": "The team",
+      "pages": ["team"]
+    }
+  ]
+}

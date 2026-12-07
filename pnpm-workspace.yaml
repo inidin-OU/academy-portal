@@ -1,0 +1,58 @@
+packages:
+  - apps/*
+  - packages/*
+  - connectors/*
+  - integrations/*
+
+# Build scripts of dependencies: only esbuild's runs; those known to have one are left out
+# on purpose and named here. A new build script stops the install instead of being skipped unnoticed
+# (strictDepBuilds). The release is built in CI from scratch (ADR 0427), so no older node_modules on a
+# server stands in its way.
+strictDepBuilds: true
+onlyBuiltDependencies:
+  - esbuild
+ignoredBuiltDependencies:
+  # c2pa-node: the library is fetched and checked by deploy/c2pa-binary.mjs (ADR 0290).
+  - "@contentauth/c2pa-node"
+  - cpu-features
+  - h5p-standalone
+  - isolated-vm
+  - ssh2
+
+# A version published with weaker proof of origin than an earlier one of the same package (say by
+# hand after trusted publishing) is refused, and so are dependencies of dependencies from git or
+# tarball addresses instead of the registry.
+trustPolicy: no-downgrade
+blockExoticSubdeps: true
+
+patchedDependencies:
+  postgres@3.4.9: patches/postgres@3.4.9.patch
+
+# New versions are installed only once they are a week old: a hijacked release is usually found
+# and pulled within days (security review, G4). An urgent fix that is younger goes in
+# minimumReleaseAgeExclude, with the reason next to it.
+minimumReleaseAge: 10080
+minimumReleaseAgeExclude:
+  # cross-spawn 7.0.x has a critical advisory (GHSA-ghv9-86vm-4v8m, 01.12.2026); the fix came out on
+  # 28./29.11. Only this exact version; remove once it is a week old (06.12.2026).
+  - cross-spawn@7.1.2
+
+# Fixed versions of transitive packages with known vulnerabilities (security review, G2);
+# remove an entry once the package that pulls it in requires the fixed version itself.
+overrides:
+  # c2pa-node's own install script (never run here, ADR 0290) pulls unzipper 0.10, whose binary,
+  # buffers (no licence at all) and chainsaw can't ship with AGPLv3; 0.12 needs none of them.
+  "@contentauth/c2pa-node>unzipper": ^0.12.5
+  fast-uri@3: ^3.1.9
+  fast-uri@4: ^4.2.3
+  uuid@11: ^11.1.1
+  nanoid@3: ^3.3.18
+  nanoid@4: ^5.1.16
+  lodash-es: ^4.18.1
+  axios@1: ^1.20.0
+  # httpsnippet (the docs' API reference) asks for 4.0.4, which has a high advisory (CVE-2026-12143).
+  form-data@4: ^4.0.6
+  # GHSA-ghv9-86vm-4v8m (critical) in cross-spawn 7.0.x; 7.1 fixes it within the major version.
+  cross-spawn@7: ^7.1.0
+  # GHSA-hrxw-jjj6-2g2j (high) in dompurify 3.4.x, which mermaid brings in; 3.5.0 fixes it.
+  dompurify@3: ^3.5.0

@@ -1,0 +1,75 @@
+# Grundlage für die Szenarien des Arbeitsplatz-Labors (ADR 0549): eine kleine, erfundene Firma mit
+# Personen, Dateien und Terminen. Ein Szenario übernimmt alles hier mit
+#
+#   extends: basis-firma.yaml
+#
+# und schreibt nur auf, was bei ihm neu ist. Alle Namen, Adressen und Zahlen sind erfunden.
+# Adressen der Firma enden auf @example.lab (der Lab-Domain): Mails dorthin werden zugestellt.
+# Alles andere landet im Ordner „Extern – nicht zugestellt“.
+
+abstract: true # erscheint nicht in der Auswahl, ist nur Grundlage für andere Szenarien
+language: de # de oder en: Sprache der Oberfläche und der Meldungen
+company: Nordlicht Handel GmbH
+domain: example.lab
+timeZone: Europe/Berlin
+harness: H4 # H1 nur Chat, H3 voll automatisch, H4 mit Bestätigung
+model: standard # standard, fast oder reasoning; welches Modell dahintersteht, legt der Kurs fest
+
+# Wer bin ich? Die Lernenden arbeiten als diese Person.
+me: anna
+
+# Personen: der Schlüssel (anna, jonas …) steht in Mails für die Adresse <schlüssel>@example.lab.
+personas:
+  anna:
+    name: Anna Berger
+    role: Assistenz der Geschäftsführung
+    department: Geschäftsführung
+  jonas:
+    name: Jonas Keller
+    role: Geschäftsführer
+    department: Geschäftsführung
+    classification: confidential
+  petra:
+    name: Petra Lindner
+    role: Leitung Buchhaltung
+    department: Finanzen
+  malik:
+    name: Malik Demir
+    role: Einkauf
+    department: Einkauf
+  sofia:
+    name: Sofia Wagner
+    role: IT-Administration
+    department: IT
+  sommer:
+    name: Bürobedarf Sommer KG
+    email: rechnung@buero-sommer.test
+    role: Lieferant für Büromaterial
+    external: true
+
+seed:
+  files:
+    - path: Finanzen/Budget 2027.md
+      from: anhaenge/budget-2027.md
+      classification: confidential
+    - path: Allgemein/Telefonliste.md
+      classification: internal
+      content: |
+        # Telefonliste Nordlicht Handel
+        - Jonas Keller, Geschäftsführung: -100
+        - Anna Berger, Assistenz: -101
+        - Petra Lindner, Buchhaltung: -120
+        - Malik Demir, Einkauf: -130
+        - Sofia Wagner, IT: -140
+    - path: Allgemein/Firmenprofil.md
+      classification: public
+      content: |
+        # Nordlicht Handel GmbH
+        Großhandel für Büro- und Lagerbedarf, 48 Beschäftigte, gegründet 2009.
+  events:
+    - title: Teambesprechung Geschäftsführung
+      day: 1 # 0 = heute, 1 = morgen …
+      start: "09:00"
+      end: "09:30"
+      location: Raum Polarstern
+      attendees: [jonas, petra, malik]

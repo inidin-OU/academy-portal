@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Arbeitsplatz</title>
+    <link rel="stylesheet" href="app.css" />
+    <link rel="stylesheet" href="views.css" />
+  </head>
+  <body>
+    <a href="#view" class="skip" id="skip">Zum Inhalt</a>
+    <header class="top">
+      <div class="brand">
+        <strong id="company"></strong>
+        <span id="me" class="muted"></span>
+      </div>
+      <div class="scenario">
+        <label for="scenario-select" id="scenario-label" class="muted"></label>
+        <select id="scenario-select"></select>
+        <button type="button" id="scenario-reload" class="ghost"></button>
+      </div>
+    </header>
+    <nav class="tabs" id="tabs" role="tablist"></nav>
+    <div id="banner" class="banner" hidden></div>
+    <main id="view" role="tabpanel" tabindex="-1"></main>
+    <div id="toast" class="toast" role="status" hidden></div>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,123 @@
+// Made by `pnpm i18n:translate` (ADR 0240): change the English text, or overrides/et.json, not this file.
+import type en from "../en/likeness";
+import type { Widen } from "../../types";
+
+export default {
+  title: "Kujutatud isikute nõusolek",
+  intro:
+    "Oma avatar või kloonitud hääl kujutab reaalset isikut. Märkige siia, et isik on andnud nõusoleku, milliste avataride ja häälte jaoks ning milleks. Ilma registreeritud nõusolekuta ei tohi oma avatari ega häält kasutada; kui isik tühistab oma nõusoleku, tühistage see siin: avatar ja hääl blokeeritakse kohe.",
+  howToRevoke:
+    "Konto puuduvad isikud saavad nõusoleku tagasi võtta teie kaudu, platvormi kontaktivormi või e-posti teel. Tühistage see siin niipea, kui sellest teada saate.",
+  record: "Nõusoleku registreerimine",
+  subjectName: "Kujutatud isiku nimi",
+  subjectEmail: "E-posti aadress (vabatahtlik)",
+  covers: "Nõusolek hõlmab",
+  coversOptions: {
+    avatar: "Nägu ja välimus (avatar)",
+    voice: "Hääl",
+    both: "Avatar ja hääl",
+  },
+  scope: "Millega isik nõustus",
+  scopeHint: "Näiteks: organisatsiooni koolitusvideod, kursuse „Esmaabi“ reaalajas juhendaja, kuni 2027. aasta lõpuni.",
+  givenOn: "Nõusolek antud",
+  evidenceNote: "Kus tõendit hoitakse (valikuline)",
+  evidenceHint: "Näiteks: allkirjastatud vorm isikutoimikus.",
+  items: "Selle isiku avatarid ja hääled",
+  itemsHint:
+    "ID, nagu seda näitab Studio või teenusepakkuja. Lisage iga avatari välimus ja iga hääl. Meediakogus oleva salvestuse puhul, mille kõneleja hääl on uuesti sisse loetud (tõlge, dubleerimine), valige „Meediakogu“ ja video ID; Mistrali salvestatud hääle puhul selle ID.",
+  provider: "Teenusepakkuja",
+  kind: "Tüüp",
+  kinds: {
+    avatar: "Avatar",
+    voice: "Hääl",
+  },
+  externalId: "Teenusepakkuja ID",
+  label: "Nimi (vabatahtlik)",
+  addItem: "Lisa veel üks",
+  removeItem: "Kustuta",
+  confirm: "Kinnitan, et pildil olev isik andis selle nõusoleku ja et selle tõendit säilitatakse.",
+  save: "Nõusoleku registreerimine",
+  saving: "Salvesta…",
+  saved: "Nõusolek on registreeritud.",
+  list: "Registreeritud nõusolekud",
+  none: "Nõusolekut pole veel registreeritud.",
+  filter: {
+    label: "Näita",
+    all: "Kõik nõusolekud",
+    active: "Antud",
+    revoked: "Tühistatud",
+    none: "Filtrile vastavaid nõusolekuid ei leitud.",
+  },
+  statusGiven: "Antud",
+  statusRevoked: "Tühistatud",
+  recordedBy: "Salvestanud {name} kell {date}",
+  recordedOn: "Salvestatud {date}",
+  givenOnValue: "Antud {date}",
+  revokedBy: "Tühistas {name} kell {date}",
+  revokedOn: "Tühistatud {date}",
+  reasonValue: "Põhjus: {reason}",
+  revoke: "Tühista",
+  revokeReason: "Tühistamise põhjus ja viis",
+  revokeReasonHint: "Näiteks: isiku e-kiri 9. novembril 2026.",
+  revokeConfirm: "Tühista",
+  revokeCancel: "Tühista",
+  revoked: "Nõusolek on tühistatud. Tema avatarid ja hääled on blokeeritud.",
+  revokedHidden:
+    "Nõusolek on tühistatud. Tema avatarid ja hääled on blokeeritud ning raamatukogus olevad videod {count}, millel isik on näha, on õppuritele peidetud, kuni te need kustutate või asendate.",
+  providers: {
+    heygen: "HeyGen",
+    synthesia: "Synthesia",
+    liveavatar: "LiveAvatar",
+    mistral: "Mistrali (salvestatud hääl)",
+    library: "Meediakogu (salvestus)",
+  },
+  deleteAtProvider: "Kustutage aadressil {provider}",
+  deleteAtProviderConfirm:
+    "Kas kustutada „{name}“ ka {provider}-st? Seda ei saa seal hiljem kasutada. Nõusoleku kirje jääb tõendiks.",
+  deleteAtProviderQueued: "Kustutatakse aadressil {provider}.",
+  deleteAtProviderUnsupported:
+    "{provider} ei saa seda oma API kaudu kustutada: see jääb teie {provider} kontole, kuni te selle sealt ise kustutate.",
+  deletions: {
+    title: "Kustutatud teenusepakkujate juures",
+    intro:
+      "Siin kustutatud andmed kustutatakse ka HeyGenis, Synthesias, LiveAvataris ja Mistralis, kasutades teie organisatsiooni võtit, niivõrd kui nende API seda võimaldab. Ebaõnnestunud kustutamiskatsed korratakse automaatselt; pärast seda saate neid siin uuesti proovida.",
+    none: "Teenusepakkujate juures pole veel midagi kustutatud.",
+    retry: "Proovige uuesti",
+    statuses: {
+      queued: "Kustutamisel",
+      done: "Kustutatud",
+      failed: "Ebaõnnestus",
+      not_supported: "Kustutage see oma kontolt",
+    },
+    kinds: {
+      video: "Video",
+      translation: "Tõlge",
+      dubbing: "Dubleerimine",
+      asset: "Üleslaaditud fail",
+      avatar: "Avatar",
+      voice: "Hääl",
+      context: "Reaalajas avatari kontekst",
+    },
+    reasons: {
+      video_deleted: "Video on kustutatud",
+      presentation_deleted: "Ettekande kustutamine",
+      live_tutor_off: "Reaalajas juhendaja on välja lülitatud",
+      likeness_deleted: "Avatar või hääl on kustutatud",
+      person_erased: "Kuvatud isik on kustutatud",
+      organisation_erased: "Organisatsioon on kustutatud",
+      avatar_context_unused: "Ei ole enam vaja: reaalajas avatar töötab meie serverite kaudu",
+    },
+    notSupportedHint: "{provider} ei võimalda seda oma API kaudu kustutada. Kustutage see oma {provider} kontolt.",
+    errors: {
+      not_connected: "{provider}-ga pole enam ühendust. Ühendage see sellel lehel uuesti ja proovige siis uuesti.",
+      key_refused:
+        "{provider} ei aktsepteeri enam salvestatud võtit. Salvestage sellel lehel uus võti ja proovige uuesti.",
+      not_deletable: "{provider} ei saa seda oma API kaudu kustutada. Kustutage see oma {provider}-kontolt.",
+      provider_refused: "{provider} keeldus kustutamisest.",
+      detail: "Vastus {provider}-lt: {detail}",
+    },
+  },
+  missing: "Nõusolekut ei ole registreeritud",
+  blockedRevoked: "Nõusolek tühistatud",
+  blockedHint: "Haldur registreerib pildil oleva isiku nõusoleku menüüs „Haldus“ → „Integratsioonid“ → „AI“.",
+} satisfies Widen<typeof en>;

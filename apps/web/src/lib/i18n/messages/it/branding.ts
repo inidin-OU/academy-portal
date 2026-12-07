@@ -1,0 +1,96 @@
+// Made by `pnpm i18n:translate` (ADR 0240): change the English text, or overrides/it.json, not this file.
+import type en from "../en/branding";
+import type { Widen } from "../../types";
+
+export default {
+  txt: "TXT",
+  cname: "CNAME",
+  title: "Design del portale",
+  hint: "Mostra il logo e i colori della Sua organizzazione a tutti i membri mentre lavorano nel portale e nelle e-mail.",
+  stateOn: "Attivo: le persone della Sua organizzazione vedono questo design.",
+  stateOff: "Disattivato: il portale mostra il design della piattaforma.",
+  enabled: "Applica questo tema alla nostra organizzazione",
+  enabledHint:
+    "Le modifiche si applicano a tutti gli utenti una volta salvate. All’accesso, le aree di piattaforma e le note legali mantengono il design dell’operatore.",
+  name: "Nome del portale",
+  logoTitle: "Logo nel portale",
+  logoHint:
+    "Viene visualizzato nella parte superiore del menu al posto del logo della piattaforma. È preferibile un logo orizzontale; formati JPEG, PNG o WebP fino a 2 MB.",
+  logoSource: {
+    own: "Viene visualizzato il logo del portale.",
+    page: "È in uso il logo della Sua pagina pubblica. Carichi qui un altro logo per visualizzarne uno diverso nel portale.",
+    none: "Se non hai ancora caricato un logo, verrà mostrato quello della piattaforma.",
+  },
+  logoUpload: "Carica logo",
+  logoReplace: "Sostituisci il logo",
+  logoRemove: "Rimuovi logo portale",
+  logoUploading: "Caricamento in corso…",
+  logoSaved: "Logo salvato.",
+  logoRemoved: "Logo del portale rimosso.",
+  colours: "Colori",
+  coloursHint:
+    "Se lasciate un colore predefinito, quella sezione manterrà l’aspetto originale della piattaforma. I colori del testo vengono calcolati in base alle vostre scelte, per garantire sempre la leggibilità.",
+  color: "Colore principale",
+  colorHint: "Pulsanti, link e titoli. È richiesto un contrasto di almeno 4,5:1 rispetto al bianco.",
+  accent: "Colore di risalto",
+  accentHint:
+    "Viene usato per gli indicatori di avanzamento, gli elementi in evidenza e i simboli distintivi, in sostituzione del turchese della piattaforma. Da questo colore derivano le tonalità più scure utilizzate per il testo.",
+  nav: "Colore del menu",
+  navHint: "Sfondo del menu. Il testo viene visualizzato in bianco o scuro in base al contrasto.",
+  header: "Colore dell’intestazione",
+  headerHint: "Sfondo della barra superiore con ricerca e account.",
+  hex: "Valore esadecimale",
+  platformColour: "Usa i colori della piattaforma",
+  usesPlatform: "Colori della piattaforma",
+  resetColours: "Ripristina tutti i colori di default della piattaforma",
+  primaryInvalid: "Scegli un colore scuro: è richiesto un contrasto di almeno 4,5:1 rispetto al bianco.",
+  surfaceInvalid: "Il testo non è abbastanza leggibile su questo colore. Scegli un colore più chiaro o più scuro.",
+  hexInvalid: "Inserisci il codice colore nel formato # seguito da sei cifre esadecimali (es. #1a3865).",
+  welcome: "Testo di benvenuto",
+  emailFooter: "Piè di pagina delle email",
+  mailHint:
+    "Vale per inviti, link di accesso dell’organizzazione, promemoria formativi ed email degli eventi. Mittente e note legali della piattaforma restano visibili.",
+  preview: "Anteprima",
+  previewItems: {
+    home: "Panoramica",
+    learning: "Il mio percorso di apprendimento",
+    calendar: "Calendario",
+  },
+  previewHeading: "È un piacere rivederla",
+  previewProgress: "Stato di avanzamento del corso",
+  previewLink: "Tutti i corsi",
+  exampleAction: "Apri corso",
+  saved: "Salvato.",
+  domainTitle: "Dominio personalizzato",
+  domainHint:
+    "Colleghi un nome host che controlla. L’accesso avviene tramite il login centrale sicuro, che La riporta poi a questo portale.",
+  dnsInstructions: "Crei questi record DNS, poi verifichi la proprietà.",
+  dnsHint:
+    "Usi un sottodominio senza proxy/CDN oppure record A/AAAA che puntano al server del portale. Mantenga il record TXT. HTTPS viene configurato automaticamente; i controlli avvengono ogni due minuti. Se la configurazione non riesce, viene ritentata dopo un’ora o dopo una nuova verifica.",
+  hostname: "Nome host",
+  addDomain: "Aggiungi dominio",
+  setDomain: "Imposta dominio",
+  domainNone: "Nessun dominio personalizzato impostato. Il Suo portale è ospitato all’indirizzo Academy.",
+  removeConfirm:
+    "Rimuovere il dominio {host}? In tal caso, il Suo portale sarà accessibile solo all’indirizzo dell’Academy.",
+  verify: "Verifica DNS e attiva",
+  refresh: "Aggiorna stato",
+  remove: "Rimuovi dominio",
+  open: "Apri portale",
+  lastCheck: "Ultimo controllo",
+  retryLogin: "Accedi di nuovo",
+  loginFailed: "Impossibile avviare l’accesso. Consenta l’archiviazione nel browser e riprovi.",
+  states: {
+    pending: "Prova DNS in attesa",
+    verified: "Preparazione HTTPS",
+    ready: "Attivo",
+    error: "Da verificare",
+    paused: "In pausa",
+  },
+  checkErrors: {
+    dns: "La prova DNS manca o non è stato possibile verificarla.",
+    target: "Il dominio deve puntare solo agli IP pubblici di questo server.",
+    claimed: "Un’altra organizzazione ha già verificato questo dominio.",
+    https: "Impossibile confermare HTTPS o la risposta del portale. Controlli DNS e configurazione dei certificati.",
+  },
+} satisfies Widen<typeof en>;

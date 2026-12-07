@@ -1,0 +1,142 @@
+// Made by `pnpm i18n:translate` (ADR 0240): change the English text, or overrides/es.json, not this file.
+import type en from "../en/trainer";
+import type { Widen } from "../../types";
+
+export default {
+  tab: "Idiomas",
+  intro:
+    "Sus idiomas: su nivel en cada destreza, si se conoce, una prueba de nivel en forma de conversación para determinarlo y conversaciones con el interlocutor a su nivel.",
+  back: "Atrás",
+  placement: "Prueba de nivel",
+  talk: "Conversar",
+  finishPlacement: "Terminar la prueba de nivel",
+  placementIntro:
+    "Responda a las preguntas del interlocutor lo mejor que pueda; no se corrige nada. Después, termine para ver la estimación.",
+  estimate: "Una estimación de la IA a partir de la prueba de nivel, no una nota.",
+  placementStart: {
+    title: "Evaluación de nivel en {language}",
+    what: "El asistente de IA te hará algunas preguntas, de más fáciles a más difíciles. No se corrige nada. Al terminar, la IA evaluará tu nivel por habilidad según tus respuestas.",
+    use: "Su resultado solo sirve para fijar el nivel de práctica, que puede cambiar en cualquier momento. Es información privada. No afecta a accesos, calificaciones ni asuntos laborales, y nadie más lo ve. Nada se inicia hasta que pulse el botón.",
+    start: "Iniciar la prueba de nivel",
+  },
+  evidence: {
+    title: "Evidencia de aprendizaje",
+    switch: "Registrar pruebas de aprendizaje",
+    hint: "Tras cada sesión, la IA registra tus logros. Cuando acumulas suficiente, tu nivel sube. Solo tú lo ves; no es una nota. Desactivado: las sesiones terminan solo con un resumen y nuevas palabras. Puedes desactivarlo en cualquier momento.",
+    organisationOff:
+      "Su organización no ha activado las pruebas de aprendizaje. Las sesiones finalizan con un resumen y nuevas palabras.",
+    rightsOff:
+      "Ha rechazado la evaluación de su aprendizaje o la ha restringido, por lo que no se registra ninguna evidencia de aprendizaje. Puede modificarlo en «Mi cuenta» → «Datos».",
+  },
+  remove: "Quitar",
+  add: "Añadir un idioma",
+  language: "Idioma",
+  myLevel: "Mi nivel",
+  myLevelHint: "Su propia estimación; una prueba de nivel la afina.",
+  addButton: "Añadir",
+  levels: {
+    unknown: "desconocido",
+    preA1: "Antes de A1",
+  },
+  source: {
+    none: "sin evaluar",
+    self: "su estimación",
+    placement: "estimado",
+    evidence: "según sus sesiones",
+  },
+  skills: {
+    listening: "Comprensión auditiva",
+    reading: "Lectura",
+    speaking: "Expresión oral",
+    writing: "Escritura",
+    interaction: "Conversación",
+    pronunciation: "Pronunciación",
+    vocabulary: "Vocabulario",
+    grammar: "Gramática",
+  },
+  practise: "Practicar ahora",
+  situationButton: "Practicar una situación",
+  pause: "Pausa",
+  finish: "Terminar",
+  resume: "Continuar",
+  correction: "Correcciones",
+  goal: "Objetivo: {goal}",
+  situationShown: "Situación: {scenario} · Interlocutor: {aiRole} · Objetivo: {goal}",
+  modes: {
+    guided: "Práctica guiada",
+    situation: "Situación",
+    free: "Conversación",
+    focus: "Enfoque",
+  },
+  corrections: {
+    immediate: "en el momento",
+    after_turn: "en la respuesta",
+    after_activity: "al final",
+    on_request: "solo si lo pido",
+  },
+  situation: {
+    scenario: "La situación, p. ej. un café en Madrid",
+    aiRole: "El papel del interlocutor, p. ej. el camarero",
+    goal: "Mi objetivo, p. ej. pedir y pagar",
+    start: "Empezar",
+    ideas: {
+      cafe: {
+        label: "Café",
+        scenario: "Una cafetería",
+        aiRole: "La camarera",
+        goal: "Pedir y pagar",
+      },
+      hotel: {
+        label: "Hotel",
+        scenario: "La recepción de un hotel",
+        aiRole: "El recepcionista",
+        goal: "Hacer el check-in y preguntar por el desayuno",
+      },
+      doctor: {
+        label: "Médico",
+        scenario: "Una consulta médica",
+        aiRole: "La médica",
+        goal: "Describir los síntomas y entender el consejo",
+      },
+      directions: {
+        label: "Pedir el camino",
+        scenario: "Una calle de la ciudad",
+        aiRole: "Un transeúnte",
+        goal: "Preguntar el camino y entenderlo",
+      },
+      phone: {
+        label: "Llamada",
+        scenario: "Una llamada a una empresa",
+        aiRole: "La empleada al teléfono",
+        goal: "Concertar una cita",
+      },
+    },
+  },
+  actions: {
+    slower: "Más despacio",
+    example: "Un ejemplo",
+    explain: "Explicar en mi idioma",
+    repeat: "Repetir",
+    slowerSay: "Por favor, habla más despacio y con palabras más sencillas.",
+    exampleSay: "¿Me das un ejemplo?",
+    explainSay: "Explícamelo en mi idioma, por favor.",
+    repeatSay: "Repítelo, más despacio, por favor.",
+  },
+  due: "Para repasar",
+  review: "Repasar",
+  stages: {
+    met: "visto",
+    helped: "con ayuda",
+    alone: "sin ayuda",
+    again: "otra vez sin ayuda",
+  },
+  learned: {
+    title: "Aprendido hoy: {language}",
+    words: "Palabras nuevas",
+    save: "Guardar como tarjetas",
+    saved: "Guardado como tarjetas.",
+    proOnly: "Guardar tarjetas está incluido en Pro.",
+    shown: "Lo que ha mostrado",
+    forYou: "Solo para usted: la visión de una IA sobre esta sesión, nunca una nota.",
+  },
+} satisfies Widen<typeof en>;

@@ -1,0 +1,1517 @@
+{
+  "version": 1,
+  "promise": "Only ever added to: tools, fields of their input and output, scopes and routes stay; a breaking change comes as a new tool beside the old one, announced 12 months ahead (ADR 0347).",
+  "tools": {
+    "whoami": {
+      "method": "GET",
+      "path": "/v1/me/account",
+      "scope": "learn:read",
+      "input": {
+        "properties": {},
+        "required": []
+      },
+      "output": {
+        "$": [
+          "object"
+        ],
+        "$.connected": [
+          "array"
+        ],
+        "$.deletion": [
+          "object"
+        ],
+        "$.deletion.allowed": [
+          "boolean"
+        ],
+        "$.deletion.reason": [
+          "string"
+        ],
+        "$.emailChange": [
+          "object"
+        ],
+        "$.emailChange.allowed": [
+          "boolean"
+        ],
+        "$.emailChange.pending": [
+          "null"
+        ],
+        "$.emailChange.reason": [
+          "string"
+        ],
+        "$.hasPassword": [
+          "boolean"
+        ],
+        "$.identityManagement": [
+          "object"
+        ],
+        "$.identityManagement.fieldSources": [
+          "object"
+        ],
+        "$.identityManagement.managedFields": [
+          "array"
+        ],
+        "$.learner": [
+          "object"
+        ],
+        "$.learner.ageGroup": [
+          "null"
+        ],
+        "$.learner.aiAllowed": [
+          "boolean"
+        ],
+        "$.learner.contentCheck": [
+          "boolean"
+        ],
+        "$.learner.minor": [
+          "boolean"
+        ],
+        "$.organisation": [
+          "object"
+        ],
+        "$.organisation.name": [
+          "string"
+        ],
+        "$.organisation.slug": [
+          "string"
+        ],
+        "$.passkeys": [
+          "array"
+        ],
+        "$.profile": [
+          "object"
+        ],
+        "$.profile.background": [
+          "string"
+        ],
+        "$.profile.firstName": [
+          "string"
+        ],
+        "$.profile.interests": [
+          "string"
+        ],
+        "$.profile.lastName": [
+          "string"
+        ],
+        "$.profile.level": [
+          "null"
+        ],
+        "$.publicProfile": [
+          "object"
+        ],
+        "$.publicProfile.avatarPublic": [
+          "boolean"
+        ],
+        "$.publicProfile.avatarUrl": [
+          "null"
+        ],
+        "$.publicProfile.bio": [
+          "string"
+        ],
+        "$.publicProfile.canList": [
+          "boolean"
+        ],
+        "$.publicProfile.headline": [
+          "string"
+        ],
+        "$.publicProfile.listed": [
+          "boolean"
+        ],
+        "$.twoFactor": [
+          "object"
+        ],
+        "$.twoFactor.recoveryCodesLeft": [
+          "number"
+        ],
+        "$.twoFactor.totp": [
+          "boolean"
+        ],
+        "$.user": [
+          "object"
+        ],
+        "$.user.avatarUrl": [
+          "null"
+        ],
+        "$.user.email": [
+          "string"
+        ],
+        "$.user.id": [
+          "string"
+        ],
+        "$.user.locale": [
+          "null"
+        ],
+        "$.user.name": [
+          "string"
+        ],
+        "$.user.roles": [
+          "array"
+        ],
+        "$.user.roles[]": [
+          "string"
+        ],
+        "$.user.tenantId": [
+          "string"
+        ]
+      }
+    },
+    "my_session": {
+      "method": "GET",
+      "path": "/v1/me",
+      "scope": "learn:read",
+      "input": {
+        "properties": {},
+        "required": []
+      },
+      "output": {
+        "$": [
+          "object"
+        ],
+        "$.tenant": [
+          "object"
+        ],
+        "$.tenant.cellId": [
+          "string"
+        ],
+        "$.tenant.id": [
+          "string"
+        ],
+        "$.tenant.name": [
+          "string"
+        ],
+        "$.tenant.region": [
+          "string"
+        ],
+        "$.tenant.slug": [
+          "string"
+        ],
+        "$.user": [
+          "object"
+        ],
+        "$.user.avatarUrl": [
+          "null"
+        ],
+        "$.user.email": [
+          "string"
+        ],
+        "$.user.id": [
+          "string"
+        ],
+        "$.user.locale": [
+          "null"
+        ],
+        "$.user.name": [
+          "string"
+        ],
+        "$.user.roles": [
+          "array"
+        ],
+        "$.user.roles[]": [
+          "string"
+        ],
+        "$.user.tenantId": [
+          "string"
+        ]
+      }
+    },
+    "my_courses": {
+      "method": "GET",
+      "path": "/v1/me/courses",
+      "scope": "learn:read",
+      "input": {
+        "properties": {},
+        "required": []
+      },
+      "output": {
+        "$": [
+          "object"
+        ],
+        "$.courses": [
+          "array"
+        ],
+        "$.courses[]": [
+          "object"
+        ],
+        "$.courses[].completedAt": [
+          "null"
+        ],
+        "$.courses[].course": [
+          "object"
+        ],
+        "$.courses[].course.access": [
+          "string"
+        ],
+        "$.courses[].course.aiGenerated": [
+          "boolean"
+        ],
+        "$.courses[].course.coverCredit": [
+          "null"
+        ],
+        "$.courses[].course.coverUrl": [
+          "null"
+        ],
+        "$.courses[].course.createdAt": [
+          "string"
+        ],
+        "$.courses[].course.currency": [
+          "string"
+        ],
+        "$.courses[].course.dueAt": [
+          "null"
+        ],
+        "$.courses[].course.id": [
+          "string"
+        ],
+        "$.courses[].course.kind": [
+          "string"
+        ],
+        "$.courses[].course.language": [
+          "null"
+        ],
+        "$.courses[].course.listedPublicly": [
+          "boolean"
+        ],
+        "$.courses[].course.previewVideoId": [
+          "null"
+        ],
+        "$.courses[].course.priceCents": [
+          "null"
+        ],
+        "$.courses[].course.publishedAt": [
+          "string"
+        ],
+        "$.courses[].course.ratingAverage": [
+          "null"
+        ],
+        "$.courses[].course.ratingCount": [
+          "number"
+        ],
+        "$.courses[].course.slug": [
+          "string"
+        ],
+        "$.courses[].course.status": [
+          "string"
+        ],
+        "$.courses[].course.summary": [
+          "string"
+        ],
+        "$.courses[].course.title": [
+          "string"
+        ],
+        "$.courses[].lastActivityAt": [
+          "null"
+        ],
+        "$.courses[].nextLearningObjectId": [
+          "string"
+        ],
+        "$.courses[].notes": [
+          "number"
+        ],
+        "$.courses[].percent": [
+          "number"
+        ],
+        "$.courses[].state": [
+          "string"
+        ]
+      }
+    },
+    "get_course": {
+      "method": "GET",
+      "path": "/v1/courses/{courseId}",
+      "scope": "learn:read",
+      "input": {
+        "properties": {
+          "courseId": [
+            "string"
+          ]
+        },
+        "required": [
+          "courseId"
+        ]
+      },
+      "output": {
+        "$": [
+          "object"
+        ],
+        "$.course": [
+          "object"
+        ],
+        "$.course.access": [
+          "string"
+        ],
+        "$.course.aiGenerated": [
+          "boolean"
+        ],
+        "$.course.branchPoints": [
+          "array"
+        ],
+        "$.course.coverCredit": [
+          "null"
+        ],
+        "$.course.coverUrl": [
+          "null"
+        ],
+        "$.course.createdAt": [
+          "string"
+        ],
+        "$.course.currency": [
+          "string"
+        ],
+        "$.course.id": [
+          "string"
+        ],
+        "$.course.kind": [
+          "string"
+        ],
+        "$.course.language": [
+          "null"
+        ],
+        "$.course.listedPublicly": [
+          "boolean"
+        ],
+        "$.course.modules": [
+          "array"
+        ],
+        "$.course.modules[]": [
+          "object"
+        ],
+        "$.course.modules[].courseId": [
+          "string"
+        ],
+        "$.course.modules[].id": [
+          "string"
+        ],
+        "$.course.modules[].learningObjects": [
+          "array"
+        ],
+        "$.course.modules[].learningObjects[]": [
+          "object"
+        ],
+        "$.course.modules[].learningObjects[].content": [
+          "object"
+        ],
+        "$.course.modules[].learningObjects[].content.body": [
+          "string"
+        ],
+        "$.course.modules[].learningObjects[].content.checkpoints": [
+          "array"
+        ],
+        "$.course.modules[].learningObjects[].durationSeconds": [
+          "number"
+        ],
+        "$.course.modules[].learningObjects[].id": [
+          "string"
+        ],
+        "$.course.modules[].learningObjects[].moduleId": [
+          "string"
+        ],
+        "$.course.modules[].learningObjects[].position": [
+          "number"
+        ],
+        "$.course.modules[].learningObjects[].skillTags": [
+          "array"
+        ],
+        "$.course.modules[].learningObjects[].skillTags[]": [
+          "string"
+        ],
+        "$.course.modules[].learningObjects[].title": [
+          "string"
+        ],
+        "$.course.modules[].learningObjects[].type": [
+          "string"
+        ],
+        "$.course.modules[].position": [
+          "number"
+        ],
+        "$.course.modules[].title": [
+          "string"
+        ],
+        "$.course.previewVideoId": [
+          "null"
+        ],
+        "$.course.priceCents": [
+          "null"
+        ],
+        "$.course.publishedAt": [
+          "string"
+        ],
+        "$.course.ratingAverage": [
+          "null"
+        ],
+        "$.course.ratingCount": [
+          "number"
+        ],
+        "$.course.slug": [
+          "string"
+        ],
+        "$.course.status": [
+          "string"
+        ],
+        "$.course.summary": [
+          "string"
+        ],
+        "$.course.title": [
+          "string"
+        ]
+      }
+    },
+    "my_course_progress": {
+      "method": "GET",
+      "path": "/v1/courses/{courseId}/progress",
+      "scope": "learn:read",
+      "input": {
+        "properties": {
+          "courseId": [
+            "string"
+          ]
+        },
+        "required": [
+          "courseId"
+        ]
+      },
+      "output": {
+        "$": [
+          "object"
+        ],
+        "$.progress": [
+          "object"
+        ],
+        "$.progress.completedLearningObjectIds": [
+          "array"
+        ],
+        "$.progress.courseId": [
+          "string"
+        ],
+        "$.progress.nextLearningObjectId": [
+          "string"
+        ],
+        "$.progress.percentComplete": [
+          "number"
+        ],
+        "$.progress.positions": [
+          "object"
+        ]
+      }
+    },
+    "get_course_package": {
+      "method": "GET",
+      "path": "/v1/courses/{courseId}/package",
+      "scope": "learn:read",
+      "input": {
+        "properties": {
+          "branches": [
+            "string"
+          ],
+          "courseId": [
+            "string"
+          ],
+          "cursor": [
+            "number"
+          ],
+          "since": [
+            "string"
+          ]
+        },
+        "required": [
+          "courseId"
+        ]
+      },
+      "output": {
+        "$": [
+          "object"
+        ],
+        "$.course": [
+          "object"
+        ],
+        "$.course.access": [
+          "string"
+        ],
+        "$.course.aiGenerated": [
+          "boolean"
+        ],
+        "$.course.branchPoints": [
+          "array"
+        ],
+        "$.course.coverCredit": [
+          "null"
+        ],
+        "$.course.coverUrl": [
+          "null"
+        ],
+        "$.course.createdAt": [
+          "string"
+        ],
+        "$.course.currency": [
+          "string"
+        ],
+        "$.course.id": [
+          "string"
+        ],
+        "$.course.kind": [
+          "string"
+        ],
+        "$.course.language": [
+          "null"
+        ],
+        "$.course.listedPublicly": [
+          "boolean"
+        ],
+        "$.course.modules": [
+          "array"
+        ],
+        "$.course.modules[]": [
+          "object"
+        ],
+        "$.course.modules[].courseId": [
+          "string"
+        ],
+        "$.course.modules[].id": [
+          "string"
+        ],
+        "$.course.modules[].learningObjects": [
+          "array"
+        ],
+        "$.course.modules[].learningObjects[]": [
+          "object"
+        ],
+        "$.course.modules[].learningObjects[].durationSeconds": [
+          "number"
+        ],
+        "$.course.modules[].learningObjects[].id": [
+          "string"
+        ],
+        "$.course.modules[].learningObjects[].moduleId": [
+          "string"
+        ],
+        "$.course.modules[].learningObjects[].offline": [
+          "boolean"
+        ],
+        "$.course.modules[].learningObjects[].position": [
+          "number"
+        ],
+        "$.course.modules[].learningObjects[].skillTags": [
+          "array"
+        ],
+        "$.course.modules[].learningObjects[].skillTags[]": [
+          "string"
+        ],
+        "$.course.modules[].learningObjects[].title": [
+          "string"
+        ],
+        "$.course.modules[].learningObjects[].type": [
+          "string"
+        ],
+        "$.course.modules[].position": [
+          "number"
+        ],
+        "$.course.modules[].title": [
+          "string"
+        ],
+        "$.course.previewVideoId": [
+          "null"
+        ],
+        "$.course.priceCents": [
+          "null"
+        ],
+        "$.course.publishedAt": [
+          "string"
+        ],
+        "$.course.ratingAverage": [
+          "null"
+        ],
+        "$.course.ratingCount": [
+          "number"
+        ],
+        "$.course.slug": [
+          "string"
+        ],
+        "$.course.status": [
+          "string"
+        ],
+        "$.course.summary": [
+          "string"
+        ],
+        "$.course.title": [
+          "string"
+        ],
+        "$.courseId": [
+          "string"
+        ],
+        "$.downloads": [
+          "array"
+        ],
+        "$.etag": [
+          "string"
+        ],
+        "$.lessons": [
+          "array"
+        ],
+        "$.lessons[]": [
+          "object"
+        ],
+        "$.lessons[].learningObject": [
+          "object"
+        ],
+        "$.lessons[].learningObject.content": [
+          "object"
+        ],
+        "$.lessons[].learningObject.content.body": [
+          "string"
+        ],
+        "$.lessons[].learningObject.content.checkpoints": [
+          "array"
+        ],
+        "$.lessons[].learningObject.durationSeconds": [
+          "number"
+        ],
+        "$.lessons[].learningObject.id": [
+          "string"
+        ],
+        "$.lessons[].learningObject.moduleId": [
+          "string"
+        ],
+        "$.lessons[].learningObject.position": [
+          "number"
+        ],
+        "$.lessons[].learningObject.skillTags": [
+          "array"
+        ],
+        "$.lessons[].learningObject.skillTags[]": [
+          "string"
+        ],
+        "$.lessons[].learningObject.title": [
+          "string"
+        ],
+        "$.lessons[].learningObject.type": [
+          "string"
+        ],
+        "$.lessons[].moduleId": [
+          "string"
+        ],
+        "$.nextCursor": [
+          "null"
+        ],
+        "$.path": [
+          "object"
+        ],
+        "$.path.path": [
+          "object"
+        ],
+        "$.path.path.courseId": [
+          "string"
+        ],
+        "$.path.path.items": [
+          "array"
+        ],
+        "$.path.path.items[]": [
+          "object"
+        ],
+        "$.path.path.items[].detail": [
+          "string"
+        ],
+        "$.path.path.items[].learningObjectId": [
+          "string"
+        ],
+        "$.path.path.items[].reason": [
+          "string"
+        ],
+        "$.path.path.items[].skillKeys": [
+          "array"
+        ],
+        "$.path.path.items[].skillKeys[]": [
+          "string"
+        ],
+        "$.path.path.items[].title": [
+          "string"
+        ],
+        "$.path.path.items[].type": [
+          "string"
+        ],
+        "$.path.path.items[].why": [
+          "object"
+        ],
+        "$.path.path.items[].why.code": [
+          "string"
+        ],
+        "$.path.path.items[].why.percent": [
+          "number"
+        ],
+        "$.path.path.items[].why.skill": [
+          "string"
+        ],
+        "$.path.path.mastery": [
+          "array"
+        ],
+        "$.path.path.mastery[]": [
+          "object"
+        ],
+        "$.path.path.mastery[].dueAt": [
+          "null"
+        ],
+        "$.path.path.mastery[].evidenceCount": [
+          "number"
+        ],
+        "$.path.path.mastery[].key": [
+          "string"
+        ],
+        "$.path.path.mastery[].mastered": [
+          "boolean"
+        ],
+        "$.path.path.mastery[].name": [
+          "string"
+        ],
+        "$.path.path.mastery[].pMastery": [
+          "number"
+        ],
+        "$.path.path.mastery[].skillId": [
+          "string"
+        ],
+        "$.progress": [
+          "object"
+        ],
+        "$.progress.progress": [
+          "object"
+        ],
+        "$.progress.progress.completedLearningObjectIds": [
+          "array"
+        ],
+        "$.progress.progress.courseId": [
+          "string"
+        ],
+        "$.progress.progress.nextLearningObjectId": [
+          "string"
+        ],
+        "$.progress.progress.percentComplete": [
+          "number"
+        ],
+        "$.progress.progress.positions": [
+          "object"
+        ]
+      }
+    },
+    "update_lesson_progress": {
+      "method": "PUT",
+      "path": "/v1/learning-objects/{id}/progress",
+      "scope": "learn:write",
+      "input": {
+        "properties": {
+          "positionMs": [
+            "number"
+          ],
+          "completed": [
+            "boolean"
+          ],
+          "id": [
+            "string"
+          ]
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$": [
+          "object"
+        ],
+        "$.ok": [
+          "boolean"
+        ]
+      }
+    },
+    "add_note": {
+      "method": "POST",
+      "path": "/v1/notes",
+      "scope": "learn:write",
+      "input": {
+        "properties": {
+          "learningObjectId": [
+            "string"
+          ],
+          "text": [
+            "string"
+          ],
+          "slide": [
+            "number"
+          ],
+          "positionMs": [
+            "number"
+          ]
+        },
+        "required": [
+          "learningObjectId",
+          "text"
+        ]
+      },
+      "output": {
+        "$": [
+          "object"
+        ],
+        "$.note": [
+          "object"
+        ],
+        "$.note.courseId": [
+          "string"
+        ],
+        "$.note.createdAt": [
+          "string"
+        ],
+        "$.note.doc": [
+          "object"
+        ],
+        "$.note.doc.content": [
+          "array"
+        ],
+        "$.note.doc.content[]": [
+          "object"
+        ],
+        "$.note.doc.content[].content": [
+          "array"
+        ],
+        "$.note.doc.content[].content[]": [
+          "object"
+        ],
+        "$.note.doc.content[].content[].text": [
+          "string"
+        ],
+        "$.note.doc.content[].content[].type": [
+          "string"
+        ],
+        "$.note.doc.content[].type": [
+          "string"
+        ],
+        "$.note.doc.type": [
+          "string"
+        ],
+        "$.note.id": [
+          "string"
+        ],
+        "$.note.learningObjectId": [
+          "string"
+        ],
+        "$.note.learningObjectTitle": [
+          "string"
+        ],
+        "$.note.positionMs": [
+          "null"
+        ],
+        "$.note.slide": [
+          "null"
+        ],
+        "$.note.updatedAt": [
+          "string"
+        ]
+      }
+    },
+    "my_notes": {
+      "method": "GET",
+      "path": "/v1/me/notes",
+      "scope": "learn:read",
+      "input": {
+        "properties": {},
+        "required": []
+      },
+      "output": {
+        "$": [
+          "object"
+        ],
+        "$.notes": [
+          "array"
+        ],
+        "$.notes[]": [
+          "object"
+        ],
+        "$.notes[].courseId": [
+          "string"
+        ],
+        "$.notes[].courseTitle": [
+          "string"
+        ],
+        "$.notes[].createdAt": [
+          "string"
+        ],
+        "$.notes[].doc": [
+          "object"
+        ],
+        "$.notes[].doc.content": [
+          "array"
+        ],
+        "$.notes[].doc.content[]": [
+          "object"
+        ],
+        "$.notes[].doc.content[].content": [
+          "array"
+        ],
+        "$.notes[].doc.content[].content[]": [
+          "object"
+        ],
+        "$.notes[].doc.content[].content[].text": [
+          "string"
+        ],
+        "$.notes[].doc.content[].content[].type": [
+          "string"
+        ],
+        "$.notes[].doc.content[].type": [
+          "string"
+        ],
+        "$.notes[].doc.type": [
+          "string"
+        ],
+        "$.notes[].id": [
+          "string"
+        ],
+        "$.notes[].learningObjectId": [
+          "string"
+        ],
+        "$.notes[].learningObjectTitle": [
+          "string"
+        ],
+        "$.notes[].positionMs": [
+          "null"
+        ],
+        "$.notes[].slide": [
+          "null"
+        ],
+        "$.notes[].updatedAt": [
+          "string"
+        ]
+      }
+    },
+    "my_calendar": {
+      "method": "GET",
+      "path": "/v1/me/calendar",
+      "scope": "learn:read",
+      "input": {
+        "properties": {},
+        "required": []
+      },
+      "output": {
+        "$": [
+          "object"
+        ],
+        "$.calendar": [
+          "object"
+        ],
+        "$.calendar.feed": [
+          "null"
+        ],
+        "$.calendar.outlook": [
+          "boolean"
+        ]
+      }
+    },
+    "list_messages": {
+      "method": "GET",
+      "path": "/v1/inbox",
+      "scope": "messages",
+      "input": {
+        "properties": {},
+        "required": []
+      },
+      "output": {
+        "$": [
+          "object"
+        ],
+        "$.conversations": [
+          "array"
+        ],
+        "$.conversations[]": [
+          "object"
+        ],
+        "$.conversations[].canReply": [
+          "boolean"
+        ],
+        "$.conversations[].context": [
+          "object"
+        ],
+        "$.conversations[].id": [
+          "string"
+        ],
+        "$.conversations[].kind": [
+          "string"
+        ],
+        "$.conversations[].lastMessage": [
+          "object"
+        ],
+        "$.conversations[].lastMessage.author": [
+          "string"
+        ],
+        "$.conversations[].lastMessage.createdAt": [
+          "string"
+        ],
+        "$.conversations[].lastMessage.preview": [
+          "string"
+        ],
+        "$.conversations[].lastMessageAt": [
+          "string"
+        ],
+        "$.conversations[].members": [
+          "array"
+        ],
+        "$.conversations[].members[]": [
+          "object"
+        ],
+        "$.conversations[].members[].id": [
+          "string"
+        ],
+        "$.conversations[].members[].name": [
+          "string"
+        ],
+        "$.conversations[].members[].roles": [
+          "array"
+        ],
+        "$.conversations[].members[].roles[]": [
+          "string"
+        ],
+        "$.conversations[].subject": [
+          "string"
+        ],
+        "$.conversations[].unread": [
+          "number"
+        ],
+        "$.unread": [
+          "number"
+        ]
+      }
+    },
+    "my_plan": {
+      "method": "GET",
+      "path": "/v1/me/plan",
+      "scope": "learn:read",
+      "input": {
+        "properties": {},
+        "required": []
+      },
+      "output": {
+        "$": [
+          "object"
+        ],
+        "$.plan": [
+          "object"
+        ],
+        "$.plan.items": [
+          "array"
+        ],
+        "$.plan.items[]": [
+          "object"
+        ],
+        "$.plan.items[].courseId": [
+          "string"
+        ],
+        "$.plan.items[].courseTitle": [
+          "string"
+        ],
+        "$.plan.items[].detail": [
+          "string"
+        ],
+        "$.plan.items[].learningObjectId": [
+          "string"
+        ],
+        "$.plan.items[].reason": [
+          "string"
+        ],
+        "$.plan.items[].skillKeys": [
+          "array"
+        ],
+        "$.plan.items[].skillKeys[]": [
+          "string"
+        ],
+        "$.plan.items[].title": [
+          "string"
+        ],
+        "$.plan.items[].type": [
+          "string"
+        ],
+        "$.plan.items[].why": [
+          "object"
+        ],
+        "$.plan.items[].why.code": [
+          "string"
+        ],
+        "$.plan.items[].why.percent": [
+          "number"
+        ],
+        "$.plan.items[].why.skill": [
+          "string"
+        ]
+      }
+    },
+    "read_conversation": {
+      "method": "GET",
+      "path": "/v1/inbox/{conversationId}",
+      "scope": "messages",
+      "input": {
+        "properties": {
+          "conversationId": [
+            "string"
+          ]
+        },
+        "required": [
+          "conversationId"
+        ]
+      },
+      "output": {
+        "$": [
+          "object"
+        ],
+        "$.blocked": [
+          "array"
+        ],
+        "$.canReply": [
+          "boolean"
+        ],
+        "$.context": [
+          "object"
+        ],
+        "$.id": [
+          "string"
+        ],
+        "$.kind": [
+          "string"
+        ],
+        "$.lastMessage": [
+          "object"
+        ],
+        "$.lastMessage.author": [
+          "string"
+        ],
+        "$.lastMessage.createdAt": [
+          "string"
+        ],
+        "$.lastMessage.preview": [
+          "string"
+        ],
+        "$.lastMessageAt": [
+          "string"
+        ],
+        "$.members": [
+          "array"
+        ],
+        "$.members[]": [
+          "object"
+        ],
+        "$.members[].id": [
+          "string"
+        ],
+        "$.members[].name": [
+          "string"
+        ],
+        "$.members[].roles": [
+          "array"
+        ],
+        "$.members[].roles[]": [
+          "string"
+        ],
+        "$.messages": [
+          "array"
+        ],
+        "$.messages[]": [
+          "object"
+        ],
+        "$.messages[].author": [
+          "object"
+        ],
+        "$.messages[].author.id": [
+          "string"
+        ],
+        "$.messages[].author.name": [
+          "string"
+        ],
+        "$.messages[].author.roles": [
+          "array"
+        ],
+        "$.messages[].author.roles[]": [
+          "string"
+        ],
+        "$.messages[].body": [
+          "string"
+        ],
+        "$.messages[].createdAt": [
+          "string"
+        ],
+        "$.messages[].id": [
+          "string"
+        ],
+        "$.readBy": [
+          "array"
+        ],
+        "$.readBy[]": [
+          "object"
+        ],
+        "$.readBy[].at": [
+          "string"
+        ],
+        "$.readBy[].userId": [
+          "string"
+        ],
+        "$.subject": [
+          "string"
+        ],
+        "$.unread": [
+          "number"
+        ]
+      }
+    },
+    "reply_in_conversation": {
+      "method": "POST",
+      "path": "/v1/inbox/{conversationId}/messages",
+      "scope": "messages",
+      "input": {
+        "properties": {
+          "conversationId": [
+            "string"
+          ],
+          "body": [
+            "string"
+          ],
+          "idempotencyKey": [
+            "string"
+          ]
+        },
+        "required": [
+          "body",
+          "conversationId"
+        ]
+      },
+      "output": {
+        "$": [
+          "object"
+        ],
+        "$.id": [
+          "string"
+        ]
+      }
+    },
+    "unread_messages_count": {
+      "method": "GET",
+      "path": "/v1/inbox/unread",
+      "scope": "messages",
+      "input": {
+        "properties": {},
+        "required": []
+      },
+      "output": {
+        "$": [
+          "object"
+        ],
+        "$.unread": [
+          "number"
+        ]
+      }
+    },
+    "register_for_live_session": {
+      "method": "POST",
+      "path": "/v1/live-sessions/{id}/register",
+      "scope": "learn:write",
+      "input": {
+        "properties": {
+          "invite": [
+            "string"
+          ],
+          "timeZone": [
+            "string"
+          ],
+          "id": [
+            "string"
+          ]
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$": [
+          "object"
+        ],
+        "$.registered": [
+          "boolean"
+        ]
+      }
+    },
+    "unregister_from_live_session": {
+      "method": "DELETE",
+      "path": "/v1/live-sessions/{id}/register",
+      "scope": "learn:write",
+      "input": {
+        "properties": {
+          "id": [
+            "string"
+          ]
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$": [
+          "object"
+        ],
+        "$.registered": [
+          "boolean"
+        ]
+      }
+    }
+  },
+  "routes": {
+    "GET /v1/me/dictation": {
+      "method": "GET",
+      "path": "/v1/me/dictation",
+      "scope": "voice",
+      "input": {
+        "properties": {},
+        "required": []
+      },
+      "output": {
+        "$": [
+          "object"
+        ],
+        "$.agent": [
+          "boolean"
+        ],
+        "$.agentBlocked": [
+          "null"
+        ],
+        "$.autoSend": [
+          "boolean"
+        ],
+        "$.available": [
+          "boolean"
+        ],
+        "$.minutes": [
+          "object"
+        ],
+        "$.minutes.limit": [
+          "null"
+        ],
+        "$.minutes.used": [
+          "number"
+        ],
+        "$.realtime": [
+          "boolean"
+        ],
+        "$.reason": [
+          "string"
+        ],
+        "$.vendors": [
+          "array"
+        ],
+        "$.whose": [
+          "string"
+        ]
+      }
+    },
+    "POST /v1/me/dictation": {
+      "method": "POST",
+      "path": "/v1/me/dictation",
+      "scope": "voice",
+      "input": {
+        "properties": {
+          "language": [
+            "string"
+          ],
+          "purpose": [
+            "string"
+          ]
+        },
+        "required": []
+      },
+      "output": {}
+    },
+    "GET /v1/me/read-aloud": {
+      "method": "GET",
+      "path": "/v1/me/read-aloud",
+      "scope": "voice",
+      "input": {
+        "properties": {},
+        "required": []
+      },
+      "output": {
+        "$": [
+          "object"
+        ],
+        "$.available": [
+          "boolean"
+        ],
+        "$.reason": [
+          "string"
+        ],
+        "$.whose": [
+          "string"
+        ]
+      }
+    },
+    "POST /v1/me/read-aloud": {
+      "method": "POST",
+      "path": "/v1/me/read-aloud",
+      "scope": "voice",
+      "input": {
+        "properties": {
+          "text": [
+            "string"
+          ],
+          "language": [
+            "string"
+          ]
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "output": {}
+    },
+    "GET /v1/me/voice-notice": {
+      "method": "GET",
+      "path": "/v1/me/voice-notice",
+      "scope": "voice",
+      "input": {
+        "properties": {},
+        "required": []
+      },
+      "output": {
+        "$": [
+          "object"
+        ],
+        "$.available": [
+          "boolean"
+        ],
+        "$.whose": [
+          "string"
+        ],
+        "$.noticeVersion": [
+          "string"
+        ],
+        "$.vendors": [
+          "array"
+        ],
+        "$.limits": [
+          "object"
+        ],
+        "$.limits.dictationMinBytes": [
+          "number"
+        ],
+        "$.limits.dictationMaxBytes": [
+          "number"
+        ],
+        "$.limits.dictationMaxSeconds": [
+          "number"
+        ],
+        "$.limits.dictationsPerMinute": [
+          "number"
+        ],
+        "$.limits.realtimeMaxSeconds": [
+          "number"
+        ],
+        "$.limits.readAloudMaxChars": [
+          "number"
+        ],
+        "$.limits.minutes": [
+          "object"
+        ],
+        "$.limits.minutes.limit": [
+          "null"
+        ],
+        "$.limits.minutes.used": [
+          "number"
+        ]
+      }
+    }
+  }
+}

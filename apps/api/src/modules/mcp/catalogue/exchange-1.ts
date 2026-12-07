@@ -1,0 +1,425 @@
+/** The exchange tools, part 1 of 3, in the catalogue's order. */
+import { z } from "zod";
+import {
+  AssignMentoringCourseRequest,
+  BookInWorkspaceRequest,
+  CheckoutVoucherRequest,
+  CommunityTopicsQuery,
+  CreateDiagramRequest,
+  CreateMentoringDocRequest,
+  CreateMentoringMilestoneRequest,
+  CreateMentoringTaskRequest,
+  CreateWhiteboardRequest,
+  InvoicePaymentRequest,
+  MentoringPackageRequest,
+  UpdateDiagramRequest,
+  UpdateMentoringCourseRequest,
+  UpdateMentoringMilestoneRequest,
+  UpdateMentoringWorkspaceRequest,
+  UpdateWhiteboardRequest,
+} from "@academy/contracts";
+import type { ToolSpec } from "../tools.js";
+import { id, confirm, paid, empty, learn, mentor, workspace } from "./exchange-fields.js";
+
+export const exchangeTools1: ToolSpec[] = [
+  // ── Mentoring workspaces ───────────────────────────────────────────────────
+  {
+    name: "get_mentoring_workspace",
+    title: "A mentoring workspace",
+    permission: learn,
+    method: "GET",
+    path: "/v1/mentoring/workspaces/{id}",
+    input: workspace,
+    description:
+      "One of my mentoring workspaces: the goal, appointments (with notes), the mentor's free slots, packages and bought appointments, and a call running now.",
+  },
+  {
+    name: "update_mentoring_workspace",
+    title: "Change a mentoring workspace",
+    permission: learn,
+    method: "PATCH",
+    path: "/v1/mentoring/workspaces/{id}",
+    input: UpdateMentoringWorkspaceRequest.extend({ id: id("Mentoring workspace") }),
+    description:
+      "Change the workspace's title or goal (either of the two); the mentor alone archives it or opens it again with status.",
+  },
+  {
+    name: "book_in_mentoring_workspace",
+    title: "Book the next mentoring appointment",
+    permission: learn,
+    method: "POST",
+    path: "/v1/mentoring/workspaces/{id}/bookings",
+    input: BookInWorkspaceRequest.extend({ id: id("Mentoring workspace") }),
+    description:
+      "Book one of the mentor's free slots (from get_mentoring_workspace) with a topic. Where the mentor sells packages, it uses one of the workspace's bought appointments. The other person is told.",
+  },
+  {
+    name: "mark_mentoring_chat_read",
+    title: "Mark the mentoring chat read",
+    permission: learn,
+    method: "POST",
+    path: "/v1/mentoring/workspaces/{id}/read",
+    input: workspace,
+    description: "Mark the workspace's chat read up to now; the other person sees that I read it.",
+  },
+  {
+    name: "delete_mentoring_message",
+    title: "Take back a mentoring chat message",
+    permission: learn,
+    method: "DELETE",
+    path: "/v1/mentoring/workspaces/{id}/messages/{messageId}",
+    input: workspace.extend({ messageId: id("Message"), confirm }),
+    dangerous: true,
+    description: "Take back one of my own chat messages: its text and file go, a note that it was deleted stays.",
+  },
+
+  // ── Mentoring plan ─────────────────────────────────────────────────────────
+  {
+    name: "add_mentoring_task",
+    title: "Add a mentoring task",
+    permission: learn,
+    method: "POST",
+    path: "/v1/mentoring/workspaces/{id}/tasks",
+    input: CreateMentoringTaskRequest.extend({ id: id("Mentoring workspace") }),
+    description:
+      "Add a task for myself or the other person (assigneeId: the mentor's or mentee's id), optionally under a milestone and with a due date.",
+  },
+  {
+    name: "delete_mentoring_task",
+    title: "Delete a mentoring task",
+    permission: learn,
+    method: "DELETE",
+    path: "/v1/mentoring/workspaces/{id}/tasks/{taskId}",
+    input: workspace.extend({ taskId: id("Task"), confirm }),
+    dangerous: true,
+    description: "Delete a task I added (the mentor deletes any).",
+  },
+  {
+    name: "add_mentoring_milestone",
+    title: "Add a mentoring milestone",
+    permission: mentor,
+    method: "POST",
+    path: "/v1/mentoring/workspaces/{id}/milestones",
+    input: CreateMentoringMilestoneRequest.extend({ id: id("Mentoring workspace") }),
+    description: "The mentor sets a milestone with a description and an optional due date.",
+  },
+  {
+    name: "update_mentoring_milestone",
+    title: "Change a mentoring milestone",
+    permission: mentor,
+    method: "PATCH",
+    path: "/v1/mentoring/workspaces/{id}/milestones/{milestoneId}",
+    input: UpdateMentoringMilestoneRequest.extend({ id: id("Mentoring workspace"), milestoneId: id("Milestone") }),
+    description:
+      "The mentor changes a milestone: title, description, due date, reached by hand (done), or moves it before (-1) or after (+1) its neighbour.",
+  },
+  {
+    name: "delete_mentoring_milestone",
+    title: "Delete a mentoring milestone",
+    permission: mentor,
+    method: "DELETE",
+    path: "/v1/mentoring/workspaces/{id}/milestones/{milestoneId}",
+    input: workspace.extend({ milestoneId: id("Milestone"), confirm }),
+    dangerous: true,
+    description: "The mentor deletes a milestone; its tasks stay, without a milestone.",
+  },
+
+  // ── Mentoring courses ──────────────────────────────────────────────────────
+  {
+    name: "mentoring_courses",
+    title: "Courses in a mentoring workspace",
+    permission: learn,
+    method: "GET",
+    path: "/v1/mentoring/workspaces/{id}/courses",
+    input: workspace,
+    description:
+      "The courses the mentor assigned or the mentee suggested, for whom, by when, and how far each person is.",
+  },
+  {
+    name: "mentoring_course_options",
+    title: "Courses to add to mentoring",
+    permission: learn,
+    method: "GET",
+    path: "/v1/mentoring/workspaces/{id}/course-options",
+    input: workspace.extend({ q: z.string().trim().max(100).optional().describe("Part of the title") }),
+    query: ["q"],
+    description: "The organisation's published courses to pick from, searched by title.",
+  },
+  {
+    name: "add_mentoring_course",
+    title: "Add a course to mentoring",
+    permission: learn,
+    method: "POST",
+    path: "/v1/mentoring/workspaces/{id}/courses",
+    input: AssignMentoringCourseRequest.extend({ id: id("Mentoring workspace") }),
+    description:
+      "The mentor assigns a course to the mentee or themselves (and enrols them); the mentee suggests one, which counts once the mentor assigns it.",
+  },
+  {
+    name: "update_mentoring_course",
+    title: "Change a course in mentoring",
+    permission: mentor,
+    method: "PATCH",
+    path: "/v1/mentoring/workspaces/{id}/courses/{assignmentId}",
+    input: UpdateMentoringCourseRequest.extend({
+      id: id("Mentoring workspace"),
+      assignmentId: id("Course assignment"),
+    }),
+    description:
+      "The mentor sets a course's milestone or due date, or assigns a suggested course (assign: true), which enrols the person.",
+  },
+  {
+    name: "remove_mentoring_course",
+    title: "Remove a course from mentoring",
+    permission: learn,
+    method: "DELETE",
+    path: "/v1/mentoring/workspaces/{id}/courses/{assignmentId}",
+    input: workspace.extend({ assignmentId: id("Course assignment") }),
+    description:
+      "The mentor takes a course out of the workspace (the person keeps access to it); the mentee withdraws their own suggestion.",
+  },
+
+  // ── Mentoring documents, whiteboards and diagrams ──────────────────────────
+  {
+    name: "mentoring_library",
+    title: "Documents and boards of mentoring",
+    permission: learn,
+    method: "GET",
+    path: "/v1/mentoring/workspaces/{id}/library",
+    input: workspace,
+    description: "The shared documents, whiteboards and diagrams of a mentoring workspace.",
+  },
+  {
+    name: "create_mentoring_doc",
+    title: "Create a shared mentoring document",
+    permission: learn,
+    method: "POST",
+    path: "/v1/mentoring/workspaces/{id}/docs",
+    input: CreateMentoringDocRequest.extend({ id: id("Mentoring workspace") }),
+    description: "Create an empty document the two write together live in the portal.",
+  },
+  {
+    name: "get_mentoring_doc",
+    title: "A shared mentoring document",
+    permission: learn,
+    method: "GET",
+    path: "/v1/mentoring/workspaces/{id}/docs/{itemId}",
+    input: workspace.extend({ itemId: id("Document") }),
+    description: "A shared document's title and when it last changed; its text is written live in the portal.",
+  },
+  {
+    name: "rename_mentoring_doc",
+    title: "Rename a shared mentoring document",
+    permission: learn,
+    method: "PATCH",
+    path: "/v1/mentoring/workspaces/{id}/docs/{itemId}",
+    input: CreateMentoringDocRequest.extend({ id: id("Mentoring workspace"), itemId: id("Document") }),
+    description: "Give a shared document a new title.",
+  },
+  {
+    name: "delete_mentoring_doc",
+    title: "Delete a shared mentoring document",
+    permission: learn,
+    method: "DELETE",
+    path: "/v1/mentoring/workspaces/{id}/docs/{itemId}",
+    input: workspace.extend({ itemId: id("Document"), confirm }),
+    dangerous: true,
+    description:
+      "Move a document I made (the mentor: any) to the trash: whoever made it and whoever deleted it restore it in the portal for 30 days.",
+  },
+  {
+    name: "create_mentoring_whiteboard",
+    title: "Create a mentoring whiteboard",
+    permission: learn,
+    method: "POST",
+    path: "/v1/mentoring/workspaces/{id}/whiteboards",
+    input: CreateWhiteboardRequest.extend({ id: id("Mentoring workspace") }),
+    description: "Create an empty whiteboard in the workspace.",
+  },
+  {
+    name: "get_mentoring_whiteboard",
+    title: "A mentoring whiteboard",
+    permission: learn,
+    method: "GET",
+    path: "/v1/mentoring/workspaces/{id}/whiteboards/{itemId}",
+    input: workspace.extend({ itemId: id("Whiteboard") }),
+    description:
+      "A workspace whiteboard's drawing (Excalidraw scene) and whether it is read-only (archived workspace).",
+  },
+  {
+    name: "update_mentoring_whiteboard",
+    title: "Change a mentoring whiteboard",
+    permission: learn,
+    method: "PATCH",
+    path: "/v1/mentoring/workspaces/{id}/whiteboards/{itemId}",
+    input: UpdateWhiteboardRequest.extend({ id: id("Mentoring workspace"), itemId: id("Whiteboard") }),
+    description:
+      "Rename a workspace whiteboard or replace its scene (the whole scene from get_mentoring_whiteboard, edited); the last save wins.",
+  },
+  {
+    name: "delete_mentoring_whiteboard",
+    title: "Delete a mentoring whiteboard",
+    permission: learn,
+    method: "DELETE",
+    path: "/v1/mentoring/workspaces/{id}/whiteboards/{itemId}",
+    input: workspace.extend({ itemId: id("Whiteboard"), confirm }),
+    dangerous: true,
+    description:
+      "Move a whiteboard I made (the mentor: any) to the trash: whoever made it and whoever deleted it restore it in the portal for 30 days.",
+  },
+  {
+    name: "create_mentoring_diagram",
+    title: "Create a mentoring diagram",
+    permission: learn,
+    method: "POST",
+    path: "/v1/mentoring/workspaces/{id}/diagrams",
+    input: CreateDiagramRequest.extend({ id: id("Mentoring workspace") }),
+    description:
+      "Create a diagram or mind map of a type in the workspace, optionally with its document (nodes and edges).",
+  },
+  {
+    name: "get_mentoring_diagram",
+    title: "A mentoring diagram",
+    permission: learn,
+    method: "GET",
+    path: "/v1/mentoring/workspaces/{id}/diagrams/{itemId}",
+    input: workspace.extend({ itemId: id("Diagram") }),
+    description: "A workspace diagram's document and whether it is read-only (archived workspace).",
+  },
+  {
+    name: "update_mentoring_diagram",
+    title: "Change a mentoring diagram",
+    permission: learn,
+    method: "PATCH",
+    path: "/v1/mentoring/workspaces/{id}/diagrams/{itemId}",
+    input: UpdateDiagramRequest.extend({ id: id("Mentoring workspace"), itemId: id("Diagram") }),
+    description:
+      "Rename a workspace diagram or replace its document (the whole document from get_mentoring_diagram, edited); the last save wins.",
+  },
+  {
+    name: "delete_mentoring_diagram",
+    title: "Delete a mentoring diagram",
+    permission: learn,
+    method: "DELETE",
+    path: "/v1/mentoring/workspaces/{id}/diagrams/{itemId}",
+    input: workspace.extend({ itemId: id("Diagram"), confirm }),
+    dangerous: true,
+    description:
+      "Move a diagram I made (the mentor: any) to the trash: whoever made it and whoever deleted it restore it in the portal for 30 days.",
+  },
+
+  // ── Mentoring packages ─────────────────────────────────────────────────────
+  {
+    name: "my_mentoring_packages",
+    title: "My mentoring packages",
+    permission: mentor,
+    method: "GET",
+    path: "/v1/mentors/me/packages",
+    input: empty,
+    description:
+      "The packages of appointments I offer as a mentor: sessions, price (set by accounting), how long they are valid, whether on offer.",
+  },
+  {
+    name: "create_mentoring_package",
+    title: "Offer a mentoring package",
+    permission: mentor,
+    method: "POST",
+    path: "/v1/mentors/me/packages",
+    input: MentoringPackageRequest,
+    description: "Offer a package of appointments. Leave priceCents null (free): only accounting sets prices.",
+  },
+  {
+    name: "update_mentoring_package",
+    title: "Change a mentoring package",
+    permission: [mentor, "manageFinance"],
+    method: "PUT",
+    path: "/v1/mentoring/packages/{id}",
+    input: MentoringPackageRequest.extend({ id: id("Mentoring package") }),
+    description:
+      "Replace a package's details (send all fields). Mentors change their own but keep the price; accounting changes any and sets prices.",
+  },
+  {
+    name: "delete_mentoring_package",
+    title: "Delete a mentoring package",
+    permission: [mentor, "manageFinance"],
+    method: "DELETE",
+    path: "/v1/mentoring/packages/{id}",
+    input: z.object({ id: id("Mentoring package"), confirm }),
+    dangerous: true,
+    description:
+      "Delete a package nobody took yet; one already taken can only be switched off (active: false with update_mentoring_package).",
+  },
+  {
+    name: "take_free_mentoring_package",
+    title: "Take a free mentoring package",
+    permission: learn,
+    method: "POST",
+    path: "/v1/mentoring/packages/{id}/take",
+    input: z.object({ id: id("Mentoring package") }),
+    description:
+      "Take a free package of a mentor (from list_mentors): its appointments go to a workspace with that mentor at once. Only on the person's wish.",
+  },
+  {
+    name: "buy_mentoring_package",
+    title: "Buy a mentoring package",
+    permission: learn,
+    method: "POST",
+    path: "/v1/mentoring/packages/{id}/checkout",
+    input: CheckoutVoucherRequest.extend({ id: id("Mentoring package"), confirm: paid }),
+    dangerous: true,
+    description:
+      "Start buying a paid package (optional voucher code). Returns the payment page link for the person to open and pay themselves; follow it with mentoring_order_status. waiver: true only when the person has asked for the mentoring to start within the 14-day withdrawal period: a withdrawal then costs what was provided. Show the price and ask before calling.",
+  },
+  {
+    name: "book_mentoring_package_on_invoice",
+    title: "Book a mentoring package on invoice",
+    permission: learn,
+    method: "POST",
+    path: "/v1/mentoring/packages/{id}/invoice",
+    input: InvoicePaymentRequest.extend({ id: id("Mentoring package"), confirm: paid }),
+    dangerous: true,
+    description:
+      "Book a paid package to be paid by bank transfer: an invoice goes to the billing address given. Only where payment_options offers invoices. waiver: true only when the person has asked for the mentoring to start within the 14-day withdrawal period: a withdrawal then costs what was provided. Show the price and ask before calling.",
+  },
+  {
+    name: "mentoring_order_status",
+    title: "A mentoring package order",
+    permission: learn,
+    method: "GET",
+    path: "/v1/mentoring/orders/{id}",
+    input: z.object({ id: id("Order") }),
+    description: "Whether my package order is paid yet, and the workspace its appointments went to.",
+  },
+
+  // ── Community board ────────────────────────────────────────────────────────
+  {
+    name: "community_board",
+    title: "The community board",
+    permission: learn,
+    method: "GET",
+    path: "/v1/community",
+    input: empty,
+    description:
+      "The board's areas I see (public, my organisation's, my classes' and class rooms'), with unread topics, whether I may post or moderate, and open reports for moderators.",
+  },
+  {
+    name: "list_community_topics",
+    title: "Community topics",
+    permission: learn,
+    method: "GET",
+    path: "/v1/community/topics",
+    input: CommunityTopicsQuery,
+    query: ["area", "q", "before"],
+    description:
+      "Topics of one area or all, newest activity first (50), searched in titles and posts; before = the last topic's lastPostAt for more.",
+  },
+  {
+    name: "read_community_topic",
+    title: "Read a community topic",
+    permission: learn,
+    method: "GET",
+    path: "/v1/community/topics/{id}",
+    input: z.object({ id: id("Topic") }),
+    description: "A topic with its posts (likes, replies, files, the solution). Reading it marks it read.",
+  },
+];

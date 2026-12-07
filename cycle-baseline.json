@@ -1,0 +1,173 @@
+{
+  "apps/api/src/auth/platform.ts": {
+    "import/no-cycle": [
+      "./two-factor.js"
+    ]
+  },
+  "apps/api/src/auth/two-factor.ts": {
+    "import/no-cycle": [
+      "./platform.js"
+    ]
+  },
+  "apps/api/src/billing/plans.ts": {
+    "import/no-cycle": [
+      "./runs.js"
+    ]
+  },
+  "apps/api/src/billing/runs.ts": {
+    "import/no-cycle": [
+      "./plans.js"
+    ]
+  },
+  "apps/api/src/kits/given.ts": {
+    "import/no-cycle": [
+      "./research.js",
+      "./sources.js"
+    ]
+  },
+  "apps/api/src/kits/research.ts": {
+    "import/no-cycle": [
+      "./given.js",
+      "./scout.js",
+      "./sources.js"
+    ]
+  },
+  "apps/api/src/kits/scout.ts": {
+    "import/no-cycle": [
+      "./sources.js"
+    ]
+  },
+  "apps/api/src/kits/sources.ts": {
+    "import/no-cycle": [
+      "./given.js"
+    ]
+  },
+  "apps/api/src/labs/environments/catalog-db.ts": {
+    "import/no-cycle": [
+      "./catalog.js"
+    ]
+  },
+  "apps/api/src/labs/environments/catalog.ts": {
+    "import/no-cycle": [
+      "./catalog-db.js"
+    ]
+  },
+  "apps/api/src/modules/knowledge/copy-protected-route.ts": {
+    "import/no-cycle": [
+      "./documents.js"
+    ]
+  },
+  "apps/api/src/modules/knowledge/documents.ts": {
+    "import/no-cycle": [
+      "./copy-protected-route.js"
+    ]
+  },
+  "apps/api/src/modules/organisation/audience.ts": {
+    "import/no-cycle": [
+      "./repo.js"
+    ]
+  },
+  "apps/api/src/modules/organisation/repo.ts": {
+    "import/no-cycle": [
+      "./audience.js"
+    ]
+  },
+  "apps/web/src/components/catalog.tsx": {
+    "import/no-cycle": [
+      "./live-events"
+    ]
+  },
+  "apps/web/src/components/community/board.tsx": {
+    "import/no-cycle": [
+      "./topic-view",
+      "./topics"
+    ]
+  },
+  "apps/web/src/components/community/topic-view.tsx": {
+    "import/no-cycle": [
+      "./topics"
+    ]
+  },
+  "apps/web/src/components/community/topics.tsx": {
+    "import/no-cycle": [
+      "./board"
+    ]
+  },
+  "apps/web/src/components/companion-overlay.tsx": {
+    "import/no-cycle": [
+      "./language-trainer",
+      "./mentor-panel"
+    ]
+  },
+  "apps/web/src/components/creative/canvas-doc.tsx": {
+    "import/no-cycle": [
+      "./version-content"
+    ]
+  },
+  "apps/web/src/components/creative/version-content.tsx": {
+    "import/no-cycle": [
+      "./canvas-doc"
+    ]
+  },
+  "apps/web/src/components/diagram/look.tsx": {
+    "import/no-cycle": [
+      "./starters/starters-a",
+      "./starters/starters-b"
+    ]
+  },
+  "apps/web/src/components/diagram/starters/common.ts": {
+    "import/no-cycle": [
+      "../look"
+    ]
+  },
+  "apps/web/src/components/diagram/starters/starters-a.ts": {
+    "import/no-cycle": [
+      "./common"
+    ]
+  },
+  "apps/web/src/components/diagram/starters/starters-b.ts": {
+    "import/no-cycle": [
+      "./common"
+    ]
+  },
+  "apps/web/src/components/kits/job-parts.tsx": {
+    "import/no-cycle": [
+      "./jobs"
+    ]
+  },
+  "apps/web/src/components/kits/jobs.tsx": {
+    "import/no-cycle": [
+      "./job-parts"
+    ]
+  },
+  "apps/web/src/components/language-trainer.tsx": {
+    "import/no-cycle": [
+      "./language-trainer/views"
+    ]
+  },
+  "apps/web/src/components/language-trainer/views.tsx": {
+    "import/no-cycle": [
+      "../mentor-panel"
+    ]
+  },
+  "apps/web/src/components/live-events.tsx": {
+    "import/no-cycle": [
+      "./catalog"
+    ]
+  },
+  "apps/web/src/components/mentor-panel.tsx": {
+    "import/no-cycle": [
+      "./companion-overlay"
+    ]
+  },
+  "infra/lab-images/workplace/app/invitations.mjs": {
+    "import/no-cycle": [
+      "./office.mjs"
+    ]
+  },
+  "infra/lab-images/workplace/app/office.mjs": {
+    "import/no-cycle": [
+      "./invitations.mjs"
+    ]
+  }
+}

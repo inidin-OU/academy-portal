@@ -1,0 +1,435 @@
+// Admin: HR evidence, Outlook, Microsoft Teams, delivery, Slack and the HR sync.
+
+export default {
+  hrEvidence: {
+    title: "Evidence back to the HR system",
+    intro: {
+      personio:
+        "Completed trainings go back to Personio: the certificate as a PDF in the person's file, in the document category you choose.",
+      factorial:
+        "Completed trainings go back to Factorial: each course as an external training with the person's completion day; with an author chosen, the certificate in their documents too.",
+      hibob:
+        "Completed trainings go back to Bob: one entry per training in the custom table you choose (create it in Bob first, for example with course, completion date and valid until).",
+      odoo: "Completed trainings go back to Odoo: a line in the employee's résumé (type Training where it exists) and the certificate as an attachment.",
+      frappe:
+        "Completed trainings go back to Frappe HRMS: a comment on the employee record and the certificate as a private attachment.",
+    },
+    saved: "Saved.",
+    enabled: "Send completed trainings of people from the HR system",
+    pdf: "Include the certificate as PDF",
+    mandatoryOnly: "Only required trainings",
+    category: "Document category in Personio",
+    choose: "Choose …",
+    none: "Not used",
+    table: "Custom table in Bob",
+    columns: {
+      course: "Column for the course",
+      completedAt: "Column for the completion date",
+      validUntil: "Column for valid until",
+      score: "Column for the score (%)",
+    },
+    author: "Author of certificates in Factorial (email)",
+    authorHint:
+      "Factorial needs a person as author of uploaded documents. Leave empty to send completions without the PDF.",
+    sent: "{n} sent",
+    pending: "{n} waiting",
+    failed: "{n} failed",
+    since: "Trainings completed since {date}.",
+    status: {
+      pending: "Waiting",
+      sent: "Sent",
+      failed: "Failed",
+    },
+    retry: "Try again",
+  },
+  outlook: {
+    title: "Outlook calendar",
+    intro:
+      "Booked live sessions and mentoring appointments go straight into people's Outlook calendars, and changes and cancellations follow. It uses the Entra app of your Microsoft sign-in. People outside it get the calendar invitation by email as before.",
+    needsMicrosoft: "Set up the Microsoft sign-in (Entra ID) under Sign-in first; Outlook uses its app registration.",
+    step1:
+      "In Microsoft Entra ID, open the app registration → API permissions → Microsoft Graph → Application permissions → {permission}, and grant admin consent.",
+    step2:
+      "Recommended: limit the app to the mailboxes of the people who learn, with an application access policy or RBAC for Applications in Exchange Online.",
+    step3: "Choose the sign-in here, switch it on and send yourself a test.",
+    connection: "Microsoft sign-in",
+    enable: "Switch on",
+    saved: "Saved.",
+    ready: "On",
+    problem: "Problem",
+    lastUsed: "Last written {date}.",
+    notUsed: "Nothing written yet.",
+    test: "Test with my calendar",
+    tested: "Outlook accepted a test entry and it has been removed again.",
+    remove: "Switch off",
+    removeConfirm: "Stop writing to Outlook? Entries already there stay; later changes go out as invitations by email.",
+  },
+  msteams: {
+    intro:
+      "The academy as an app in Teams: people see their required trainings (and their team's) in a tab, signed in with Teams, and can get notices in their activity feed. It uses your organisation's own Entra app, the one of your Microsoft sign-in.",
+    needsMicrosoft:
+      "Set up the Microsoft sign-in (Entra ID) under Sign-in first; the Teams app uses its app registration.",
+    connection: "Microsoft sign-in to use",
+    connectionHint: "The app registration whose client id the Teams app signs in with.",
+    activity: "Notices in the Teams activity feed (needs the Graph permission {permission})",
+    saved: "Saved.",
+    ready: "Set up",
+    version: "Package version 1.0.{version}",
+    moved:
+      "The academy has moved to a new address. Download the package again and upload it in the Teams admin centre as an update (Manage apps → the app → Update), so that Teams keeps opening it.",
+    revised:
+      "The app package has new texts: the knowledge bot now says it is an AI assistant. Download the package again and upload it in the Teams admin centre as an update (Manage apps → the app → Update).",
+    step1: "In Microsoft Entra ID, open this app registration → Expose an API, and set the Application ID URI to:",
+    step2: "Add the scope access_as_user (admins and users can consent):",
+    step3: "Add Teams as authorised client applications of this scope:",
+    step4:
+      "Under API permissions, add Microsoft Graph → Application permissions → {permission}, and grant admin consent.",
+    step5:
+      "Download the app package and upload it in the Teams admin centre (Teams apps → Manage apps → Upload new app), then make it available to your people. After changes here, upload the new package.",
+    download: "Download the app package",
+    test: "Send me a test notice",
+    tested: "Sent. Look in your Teams activity feed.",
+    bot: "Knowledge bot: people ask their organisation's documents in a personal chat with the app",
+    botHint:
+      "Answers only from what each person may read, with links to the sources. Needs the knowledge sources and the AI companion; the chat also shows in the companion in the browser.",
+    botStep1:
+      "In the Azure portal, create an Azure Bot (pricing tier F0 is free): type Single Tenant, “Use existing app registration” with this app registration's client ID and directory.",
+    botStep2: "Under Configuration, set the messaging endpoint to:",
+    botStep3: "Under Channels, add Microsoft Teams. Then download the new package and upload it.",
+    remove: "Remove the Teams app",
+    removeConfirm: "Remove the Teams app? Tabs stop signing in and notices go by email again.",
+  },
+  delivery: {
+    title: "Notifications",
+    default: "How people hear about trainings",
+    hint: "Each person can choose otherwise under My account. Without a set-up channel, it is email.",
+    saved: "Saved.",
+  },
+  slack: {
+    intro:
+      "Install the platform's Slack app in your workspace: people then see their trainings in the app's Home tab and can choose to get reminders as a direct message. People are found by their email address.",
+    install: "Install in Slack",
+    installed: "Installed",
+    installedNow: "Slack is installed.",
+    cancelled: "The installation was cancelled in Slack.",
+    failed: "Slack could not be installed. Try again, or check that this workspace isn't used by another organisation.",
+    defaultHint: "Everyone can choose for themselves under My account.",
+    saved: "Saved.",
+    test: "Send me a test message",
+    tested: "Sent. Look in Slack.",
+    remove: "Remove from Slack",
+    removeConfirm: "Remove the Slack app? Its access is revoked at once; reminders go by email again.",
+  },
+  hr: {
+    identityPending: "{count} sign-in directory updates are pending. They will be retried automatically.",
+    identityHint:
+      "Names and email are optional HR-owned fields. Email changes require a verified organisation domain and sign the person out.",
+    statusHint: "A custom status must contain ACTIVE or INACTIVE.",
+    mappingTitle: "Source fields",
+    mappingHint:
+      "Standard fields stay in use unless you select a custom attribute. Load the available IDs after connecting. Empty attribute values clear a field; unavailable attributes stop the run.",
+    loadFields: "Load source attributes",
+    endDate: "Last employment day",
+    managerMappingHint: "The attribute must contain the manager’s person ID in {system}.",
+    managerMappingHintGeneric:
+      "The value must name the manager the same way as the people themselves: the email address or the staff number, as chosen under “Match people by”.",
+    attributeKind: "Attribute reference",
+    notMapped: "No source selected",
+    standardField: "Standard field",
+    attributeId: "Attribute ID",
+    globalId: "Global ID",
+    timeZone: "Organisation time zone",
+    timeZoneHint:
+      "Daily runs and employment dates use this local time; left empty, your organisation’s time zone. Missed runs are caught up later that day.",
+    title: "HR system",
+    intro:
+      "Take your people from your HR system: new employees are added, job title, department, location, entry date and manager follow it, and people who left are suspended (never deleted). Each run is listed with what it changed.",
+    connect: "Connect HR system",
+    steps: { access: "System and access", fields: "Fields and mapping", schedule: "Matching people and schedule" },
+    runsMore: "Show more ({count} more)",
+    system: "HR system",
+    hookDocsFor: "{system} webhook documentation",
+    baseUrl: "Address of your instance",
+    baseUrlHint:
+      "https and reachable from the internet. Instances only on your internal network connect through the local connector.",
+    database: "Odoo database",
+    mappingHintFields: "Optional: take a field from your HR system by its technical field name.",
+    fieldName: "Field name",
+    authorizeHint:
+      "OrangeHRM allows access only after an administrator agrees once. Register this redirect address with the OAuth client in OrangeHRM (Admin → Configuration → Register OAuth Client), then allow access.",
+    authorize: "Allow access in OrangeHRM",
+    authorized: "Access to OrangeHRM allowed. Now create a preview.",
+    authorizationFailed: "OrangeHRM did not allow access. Check the client, the redirect address and try again.",
+    webhookHintFrappe:
+      "In Frappe, create a webhook for the Employee document (after insert, after save) with this address, enable security, and enter its secret here. Changes then start a run.",
+    howTo: {
+      personio:
+        "In Personio, create API credentials under Settings → Integrations → API credentials with read access to persons, employments, org units and workplaces, and enter them here.",
+      frappe:
+        "In Frappe HRMS, open the user that reads employees (read rights on Employee and Department), generate keys under Settings → API Access, and enter the API key and secret here.",
+      orangehrm:
+        "In OrangeHRM 5, register an OAuth client under Admin → Configuration → Register OAuth Client with the redirect address shown after saving, then enter its client ID and secret here.",
+      odoo: "In Odoo, create an API key for a user with read access to Employees (Preferences → Account Security → New API Key). Enter the user's login, the key and the database. Odoo 18 and 19 are supported.",
+      horilla:
+        "In Horilla, use an account allowed to view all employees. Enter its user name and password; the platform signs in through Horilla's API.",
+      file: "An export file, for example a Workday report, a DATEV, SAP or Excel export, saved as CSV where the platform can fetch it on schedule: over HTTPS, or on an SFTP server. The first row names the columns; the id is the email address or the staff number, as chosen under “Match people by”. Dates as 2025-03-31 or 31.03.2025.",
+      datev:
+        "A master-data export from DATEV Lohn und Gehalt or LODAS (Daten-Analyse-System, for example the evaluation “Stammdatenexport”), saved as CSV with a header row where the platform fetches it on schedule: over HTTPS or on an SFTP server. If DATEV runs only inside your network or at your tax adviser, use the local connector with the DATEV column names. German field names such as Personalnummer, Vorname, Familienname, E-Mail, Tätigkeit, Abteilung, Betriebsstätte, Eintrittsdatum and Austrittsdatum are recognised; choose other columns below. Match people by staff number if the export has no email addresses for everyone.",
+      rest: "Any HR system with an API that lists people as JSON. Describe it: the list's address, the sign-in, how pages follow each other, and where the id and each field are in a person's entry. The preview then shows what a run would change.",
+      connector:
+        "For HR sources the internet can't reach: a local DATEV, Active Directory or LDAP, an HR database. A connector runs inside your network, reads the source with its own credentials, which never leave it, and answers the platform over an outgoing connection. Knowledge sources need not be switched on for this.",
+      factorial: "In Factorial, create an API key under Settings → API Keys (company-wide access) and enter it here.",
+      hibob:
+        "In Bob, create a service user (Settings → Integrations → Service users) with read access to the employees' basic, work and lifecycle fields, and enter its ID and token here.",
+      workday:
+        "In Workday, create an Integration System User (ISU) with its own security group and Get access to worker data, organisations and locations. Build an advanced custom report of all workers, terminated ones included, with these column aliases: Employee_ID, Email, First_Name, Last_Name, Business_Title, Department, Location, Hire_Date, Termination_Date, Active and Manager_ID (the manager's Employee_ID). Enable it as a web service, share it with the ISU, and enter the report's address (Actions → Web Service → View URLs, JSON) with the ISU's name and password here.",
+      successfactors:
+        "In SuccessFactors, create a technical user with read permissions (Role-Based Permissions) on users and their job information. Generate a key pair, register the X.509 certificate under Admin Center → Manage OAuth2 Client Applications, and enter the API server of your data centre, the company ID, the technical user's ID, the client's API key and the private key here. The platform signs its own SAML assertion; Basic authentication, which SAP is retiring, is not used.",
+    },
+    credentials: {
+      personio: {
+        id: "Client ID",
+        secret: "Client secret",
+      },
+      frappe: {
+        id: "API key",
+        secret: "API secret",
+      },
+      orangehrm: {
+        id: "Client ID",
+        secret: "Client secret",
+      },
+      odoo: {
+        id: "Login",
+        secret: "API key",
+      },
+      horilla: {
+        id: "User name",
+        secret: "Password",
+      },
+      sftp: {
+        id: "User name",
+        secret: "Password",
+      },
+      basic: {
+        id: "User name",
+        secret: "Password",
+      },
+      bearer: {
+        id: "Token",
+        secret: "Token",
+      },
+      rest_header: {
+        id: "API key",
+        secret: "API key",
+      },
+      oauth2: {
+        id: "Client ID",
+        secret: "Client secret",
+      },
+      factorial: {
+        id: "API key",
+        secret: "API key",
+      },
+      hibob: {
+        id: "Service user ID",
+        secret: "Token",
+      },
+      workday: {
+        id: "Integration System User",
+        secret: "Password",
+      },
+      successfactors: {
+        id: "Technical user (user ID)",
+        secret: "API key of the OAuth client",
+      },
+    },
+    fileKind: "CSV file (HTTPS or SFTP)",
+    datevKind: "DATEV Lohn und Gehalt / LODAS (export file)",
+    workday: {
+      reportUrl: "Address of the report (web service)",
+      reportUrlHint:
+        "Workday's JSON address of the custom report, …/ccx/service/customreport2/…; https and reachable from the internet.",
+    },
+    successfactors: {
+      apiServer: "API server",
+      apiServerHint: "Your data centre's API address, such as https://api55.sapsf.eu (see SAP's list of API servers).",
+      companyId: "Company ID",
+      privateKey: "Private key (PEM)",
+      privateKeyHint: "The unencrypted RSA key whose certificate is registered with the OAuth client.",
+      privateKeyKeep: "Leave empty to keep the stored key.",
+    },
+    mappingHintColumns:
+      "Columns are read by their standard names (see the sample file); choose another column for a field here.",
+    columnName: "Column",
+    file: {
+      transport: "Fetched over",
+      encoding: "Encoding",
+      delimiter: "Separator",
+      auto: "Detect",
+      tab: "Tab",
+      url: "Address of the file",
+      auth: "Sign-in",
+      authNone: "None",
+      authBasic: "User name and password",
+      authBearer: "Token",
+      host: "SFTP server",
+      port: "Port",
+      path: "Path of the file",
+      trusted: "Trusted host key: {fingerprint}",
+      sample: "Download sample file",
+      hostUnknown:
+        "The SFTP server shows this host key. Compare it with the key your server's administrator gives you, then trust it.",
+      hostChanged:
+        "The SFTP server's host key changed. That can mean the server was replaced, or that someone is in between. Trust the new key only once its administrator confirms it.",
+      trustKey: "Trust this key and save",
+      privateKey: "Private key (instead of a password)",
+      privateKeyHint: "OpenSSH or PEM. With a passphrase, enter it as the password.",
+    },
+    restKind: "Other HR API (REST, JSON)",
+    mappingHintPaths:
+      "Where each field is in a person's entry, as a path such as work.email; “Load fields” lists the paths of the first person.",
+    jsonPath: "JSON path",
+    rest: {
+      url: "Address of the list of people",
+      urlHint: "With any fixed query parameters. Must be https and reachable from the internet.",
+      auth: "Sign-in",
+      auths: {
+        none: "None",
+        header: "API key in a header",
+        bearer: "Bearer token",
+        basic: "User name and password",
+        oauth2: "OAuth 2.0 client credentials",
+      },
+      headerName: "Header name",
+      tokenUrl: "Token address",
+      scope: "Scope (optional)",
+      itemsPath: "Path of the list in the answer",
+      itemsPathHint: "Empty when the answer itself is the list.",
+      idPath: "Path of the person's id",
+      pagination: "Pages",
+      modes: {
+        none: "All in one answer",
+        page: "Page number",
+        offset: "Offset",
+        cursor: "Cursor",
+        next_url: "Address of the next page",
+      },
+      param: "Parameter",
+      cursorPath: "Path of the next cursor",
+      nextPath: "Path of the next page's address",
+      size: "Page size",
+      sizeHint: "Parameter name (optional) and number per page.",
+      sizeParam: "Parameter",
+      start: "First page",
+    },
+    connectorKind: "Local connector (behind your firewall)",
+    connector: {
+      type: "Connector",
+      typeHint:
+        "academy.people-ldap for Active Directory or LDAP, academy.people-csv for an export file on a local server, or the id of your own connector.",
+      create: "Create connector",
+      defaultName: "HR connector",
+      made: "Connector {type}",
+      online: "Connected",
+      offline: "Not connected",
+      tokenOnce: "Copy these values now; the token is shown only once. Set them where the connector runs.",
+      start: "Then start the connector (see “Local HR connectors” in the documentation) and click “Save and check”.",
+    },
+    webhookHintFactorial:
+      "In Factorial, subscribe a webhook to employee creations, updates and terminations with this address and a challenge of your choice (at least 16 characters), and enter the same challenge here. Changes then start a run.",
+    webhookHintHibob:
+      "In Bob, add a webhook (v2) for the employee events (created, updated, joined, left) with this address, copy its secret here. Bob signs every call; changes then start a run.",
+    clientId: "Client ID",
+    clientSecret: "Client secret",
+    keepSecret: "Leave empty to keep {hint}.",
+    ownedFields: "Fields the HR system leads",
+    ownedFieldsHint: "These can no longer be changed here by hand, by CSV, SCIM or Entra.",
+    fields: {
+      firstName: "First name",
+      lastName: "Last name",
+      email: "Email",
+      status: "Employment status",
+      jobTitle: "Job title",
+      department: "Department",
+      location: "Location",
+      employeeNumber: "Employee number",
+      entryDate: "Entry date",
+      managerId: "Manager",
+    },
+    matchBy: "Find people by",
+    matchEmail: "Email address",
+    matchNumber: "Employee number",
+    teamsFrom: "Teams from",
+    noTeams: "No teams",
+    syncHour: "Daily run at",
+    createPeople: "Add new employees (only addresses of your proven domains)",
+    deactivate: "Suspend people who left, or who are missing from the HR system in two runs",
+    enabled: "Run daily",
+    saveAndCheck: "Save and check",
+    saved: "Saved and checked.",
+    running: "Runs daily",
+    notConfirmed: "Not confirmed yet",
+    off: "Off",
+    lastSuccess: "last run {when}",
+    confirmHint: "Check the preview first. The first run confirms the connection; after that it runs every day.",
+    preview: "Preview",
+    runNow: "Run now",
+    confirmAndRun: "Confirm and run",
+    confirmRun: "Take the changes of the preview over now? People are added, changed and suspended as listed.",
+    settings: "Settings",
+    webhook: "Webhook address",
+    webhookHint:
+      "Create a Personio webhook using this address for person and employment changes. Create its signing secret in Personio, then enter that secret and the company ID here. Changes are queued until the HR connection is enabled and confirmed.",
+    suppressed: "{count} erased source identities were excluded from this run.",
+    hookCompany: "Personio company ID",
+    hookSecret: "Signing secret",
+    hookRotationHint:
+      "The secret is never shown again. When rotating, update both systems together; the previous secret is accepted for seven days.",
+    hookConfigured: "Signed delivery configured",
+    hookNotConfigured: "Signing not configured",
+    hookPending: "Changes waiting for synchronisation",
+    hookReceived: "last received {when}",
+    hookRemove: "Disable webhook",
+    hookSetupRequired:
+      "Set up signed Personio delivery to restore immediate updates. The daily synchronisation continues.",
+    disconnect: "Disconnect",
+    disconnectConfirm: "Disconnect the HR system? People and their data stay; nothing is synced any more.",
+    failed: "The run failed.",
+    nothingToDo: "No changes.",
+    counts: "{people} people · {create} new · {update} changed · {deactivate} suspended · {error} errors",
+    modes: {
+      preview: "Preview",
+      apply: "Run",
+    },
+    triggers: {
+      schedule: "daily",
+      manual: "by hand",
+      webhook: "webhook",
+    },
+    actions: {
+      create: "New",
+      update: "Changed",
+      deactivate: "Suspended",
+      reactivate: "Reactivated",
+      unchanged: "Unchanged",
+      skip: "Skipped",
+      error: "Error",
+    },
+    messages: {
+      hr_identity_scope: "The person needs an internal account in this organisation.",
+      user_exists: "This email is already used by another account in the organisation.",
+      left: "(left)",
+      not_here: "(not here; adding is off)",
+      no_email: "(no email address)",
+      employee_number_missing: "(employee number missing)",
+      employee_number_ambiguous: "(employee number matches several people)",
+      domain_not_proven: "(domain not proven)",
+      manager_not_found: "(manager not found)",
+      missing: "(missing from the HR system)",
+      too_few_people: "(the HR system returned far too few people; nobody was suspended)",
+      invalid_manager: "(manager not valid)",
+      manager_cycle: "(reporting line would be circular)",
+    },
+  },
+};

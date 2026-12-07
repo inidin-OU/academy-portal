@@ -1,0 +1,82 @@
+---
+// Starlight's choice of light, dark or auto (its ThemeSelect), changed in one point (ADR 0274): the
+// choice is kept in the browser's localStorage ("starlight-theme") only when the reader picks light
+// or dark, and taken out again for auto. Starlight's own writes the key on every page view, before
+// anyone chose anything; a preference the reader set is what ePrivacy Art. 5(3) lets a site keep
+// without asking. Nothing else is kept, nothing leaves the browser.
+import Select from "@astrojs/starlight/components/Select.astro";
+---
+
+<starlight-theme-select>
+  <Select
+    icon="laptop"
+    label={Astro.locals.t("themeSelect.accessibleLabel")}
+    options={[
+      { label: Astro.locals.t("themeSelect.dark"), selected: false, value: "dark" },
+      { label: Astro.locals.t("themeSelect.light"), selected: false, value: "light" },
+      { label: Astro.locals.t("themeSelect.auto"), selected: true, value: "auto" },
+    ]}
+    width="6.25em"
+  />
+</starlight-theme-select>
+
+{/* Inlined to avoid a flash of the wrong colours; StarlightThemeProvider is Starlight's (ThemeProvider.astro). */}
+<script is:inline>
+  StarlightThemeProvider.updatePickers();
+</script>
+
+<script>
+  type Theme = "auto" | "dark" | "light";
+  const storageKey = "starlight-theme";
+  const provider = (window as unknown as { StarlightThemeProvider: { updatePickers(theme?: Theme): void } }).StarlightThemeProvider;
+
+  const parseTheme = (theme: unknown): Theme => (theme === "auto" || theme === "dark" || theme === "light" ? theme : "auto");
+
+  /** The reader's choice, when they made one; blocked storage is no choice. */
+  function loadTheme(): Theme {
+    try {
+      const stored = localStorage.getItem(storageKey);
+      // The empty value Starlight's own select left behind: no choice, so not kept either.
+      if (stored === "") localStorage.removeItem(storageKey);
+      return parseTheme(stored);
+    } catch {
+      return "auto";
+    }
+  }
+
+  /** Keeps light or dark; auto is no choice to keep. Only ever called when the reader picks one. */
+  function storeTheme(theme: Theme): void {
+    try {
+      if (theme === "auto") localStorage.removeItem(storageKey);
+      else localStorage.setItem(storageKey, theme);
+    } catch {
+      // Without storage the choice holds for this page.
+    }
+  }
+
+  const preferred = (): Theme => (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+
+  function applyTheme(theme: Theme): void {
+    provider.updatePickers(theme);
+    document.documentElement.dataset.theme = theme === "auto" ? preferred() : theme;
+  }
+
+  // Auto follows the system's colours when they change.
+  matchMedia("(prefers-color-scheme: light)").addEventListener("change", () => {
+    if (loadTheme() === "auto") applyTheme("auto");
+  });
+
+  class AcademyThemeSelect extends HTMLElement {
+    constructor() {
+      super();
+      applyTheme(loadTheme());
+      this.querySelector("select")?.addEventListener("change", (e) => {
+        if (!(e.currentTarget instanceof HTMLSelectElement)) return;
+        const theme = parseTheme(e.currentTarget.value);
+        applyTheme(theme);
+        storeTheme(theme);
+      });
+    }
+  }
+  customElements.define("starlight-theme-select", AcademyThemeSelect);
+</script>

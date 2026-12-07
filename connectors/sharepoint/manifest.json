@@ -1,0 +1,143 @@
+{
+  "id": "academy.sharepoint",
+  "name": {
+    "en": "SharePoint and OneDrive",
+    "de": "SharePoint und OneDrive",
+    "fr": "SharePoint et OneDrive",
+    "es": "SharePoint y OneDrive",
+    "it": "SharePoint e OneDrive"
+  },
+  "description": {
+    "en": "Reads document libraries of SharePoint sites and OneDrive folders through Microsoft Graph, with your organisation's own app registration. Only changes are fetched after the first run.",
+    "de": "Liest Dokumentbibliotheken von SharePoint-Sites und OneDrive-Ordner über Microsoft Graph, mit der eigenen App-Registrierung Ihrer Organisation. Nach dem ersten Lauf werden nur Änderungen geholt.",
+    "fr": "Lit les bibliothèques de documents des sites SharePoint et les dossiers OneDrive via Microsoft Graph, avec l'inscription d'application de votre organisation. Après la première exécution, seules les modifications sont récupérées.",
+    "es": "Lee bibliotecas de documentos de sitios de SharePoint y carpetas de OneDrive mediante Microsoft Graph, con el registro de aplicación de su organización. Tras la primera ejecución solo se obtienen los cambios.",
+    "it": "Legge le raccolte documenti dei siti SharePoint e le cartelle di OneDrive tramite Microsoft Graph, con la registrazione dell'app della vostra organizzazione. Dopo la prima esecuzione vengono recuperate solo le modifiche."
+  },
+  "version": "1.0.0",
+  "protocol": 1,
+  "publisher": "Academy",
+  "homepage": "https://learn.microsoft.com/graph/api/driveitem-delta",
+  "contentTypes": ["document"],
+  "capabilities": {
+    "sync": true,
+    "delta": true,
+    "browse": true,
+    "fetch": true,
+    "query": true,
+    "permissions": true,
+    "notifications": true
+  },
+  "settings": [
+    {
+      "key": "directoryId",
+      "type": "string",
+      "label": {
+        "en": "Directory (tenant) ID",
+        "de": "Verzeichnis-ID (Mandant)",
+        "fr": "ID de l'annuaire (locataire)",
+        "es": "ID del directorio (inquilino)",
+        "it": "ID directory (tenant)"
+      },
+      "help": {
+        "en": "From the app registration's overview in Microsoft Entra.",
+        "de": "Aus der Übersicht der App-Registrierung in Microsoft Entra."
+      },
+      "placeholder": "00000000-0000-0000-0000-000000000000",
+      "required": true,
+      "scope": "portal"
+    },
+    {
+      "key": "clientId",
+      "type": "string",
+      "label": {
+        "en": "Application (client) ID",
+        "de": "Anwendungs-ID (Client)",
+        "fr": "ID d'application (client)",
+        "es": "ID de aplicación (cliente)",
+        "it": "ID applicazione (client)"
+      },
+      "required": true,
+      "scope": "portal"
+    },
+    {
+      "key": "clientSecret",
+      "type": "secret",
+      "label": {
+        "en": "Client secret",
+        "de": "Geheimer Clientschlüssel",
+        "fr": "Secret client",
+        "es": "Secreto de cliente",
+        "it": "Segreto client"
+      },
+      "help": {
+        "en": "The app needs the Microsoft Graph application permission Sites.Selected (with read access granted per site) or Files.Read.All. A connector at your organisation reads it from CONNECTOR_CLIENT_SECRET.",
+        "de": "Die App braucht die Microsoft-Graph-Anwendungsberechtigung Sites.Selected (mit Lesezugriff pro Site freigegeben) oder Files.Read.All. Ein Connector bei Ihnen liest ihn aus CONNECTOR_CLIENT_SECRET."
+      },
+      "required": true,
+      "scope": "local"
+    }
+  ],
+  "sourceSettings": [
+    {
+      "key": "siteUrl",
+      "type": "url",
+      "label": {
+        "en": "SharePoint site",
+        "de": "SharePoint-Site",
+        "fr": "Site SharePoint",
+        "es": "Sitio de SharePoint",
+        "it": "Sito SharePoint"
+      },
+      "help": {
+        "en": "The site's address, e.g. https://contoso.sharepoint.com/sites/HR. Leave empty for a OneDrive.",
+        "de": "Die Adresse der Site, z. B. https://contoso.sharepoint.com/sites/HR. Leer lassen für ein OneDrive."
+      },
+      "placeholder": "https://contoso.sharepoint.com/sites/Handbook"
+    },
+    {
+      "key": "user",
+      "type": "string",
+      "label": {
+        "en": "OneDrive of",
+        "de": "OneDrive von",
+        "fr": "OneDrive de",
+        "es": "OneDrive de",
+        "it": "OneDrive di"
+      },
+      "help": {
+        "en": "The sign-in address of the person whose OneDrive is read, instead of a site.",
+        "de": "Die Anmeldeadresse der Person, deren OneDrive gelesen wird, statt einer Site."
+      }
+    },
+    {
+      "key": "folder",
+      "type": "path",
+      "label": {
+        "en": "Library and folder",
+        "de": "Bibliothek und Ordner",
+        "fr": "Bibliothèque et dossier",
+        "es": "Biblioteca y carpeta",
+        "it": "Raccolta e cartella"
+      },
+      "help": {
+        "en": "Pick the document library and, if you like, a folder in it.",
+        "de": "Wählen Sie die Dokumentbibliothek und, wenn gewünscht, einen Ordner darin."
+      },
+      "required": true,
+      "browse": true
+    },
+    {
+      "key": "include",
+      "type": "list",
+      "label": { "en": "Include", "de": "Einschließen", "fr": "Inclure", "es": "Incluir", "it": "Includi" },
+      "default": ["**/*.{pdf,docx,pptx,xlsx,md,txt,html,htm}"]
+    },
+    {
+      "key": "exclude",
+      "type": "list",
+      "label": { "en": "Leave out", "de": "Auslassen", "fr": "Exclure", "es": "Excluir", "it": "Escludi" },
+      "default": ["**/~$*"]
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "name": "@academy/connector-people-csv",
+  "version": "1.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "main": "./src/connector.ts",
+  "exports": {
+    ".": "./src/connector.ts",
+    "./manifest.json": "./manifest.json"
+  },
+  "scripts": {
+    "build": "tsup",
+    "start": "node dist/main.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@academy/connector-protocol": "workspace:*",
+    "@academy/connector-sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.4",
+    "tsup": "^8.5.1",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.3"
+  }
+}

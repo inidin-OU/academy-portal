@@ -1,0 +1,78 @@
+/** The German lines of the notice and statement mails (ADR 0332); one language per file keeps each table short. */
+import type { Lines } from "./lines.js";
+
+/** The notice and statement lines in German. */
+export const de: Lines = {
+  categories: {
+    illegal_hate_violence: "rechtswidrige Hassrede oder Aufruf zu Gewalt",
+    illegal_intellectual_property: "Verletzung des Urheberrechts oder anderen geistigen Eigentums",
+    illegal_privacy: "Verletzung der Privatsphäre oder des Datenschutzes",
+    illegal_child_safety: "Gefährdung von Kindern",
+    illegal_scam_fraud: "Betrug",
+    illegal_terrorism: "terroristische Inhalte",
+    illegal_non_consensual_image: "intime Bilder ohne Einwilligung",
+    illegal_other: "andere rechtswidrige Inhalte",
+    terms_harassment: "Belästigung oder Mobbing (Nutzungsbedingungen)",
+    terms_spam: "Spam oder Werbung (Nutzungsbedingungen)",
+    terms_inappropriate: "unangemessene Inhalte (Nutzungsbedingungen)",
+    terms_misleading: "irreführende Inhalte (Nutzungsbedingungen)",
+    terms_other: "ein anderer Verstoß gegen die Nutzungsbedingungen",
+  },
+  decisions: {
+    removed: "Der Inhalt wurde entfernt.",
+    restricted: "Der Kreis, der den Inhalt sieht, wurde eingeschränkt.",
+    account_restricted:
+      "Das Konto wurde eingeschränkt: Es kann nichts mehr veröffentlichen und keine Nachrichten senden.",
+    account_suspended: "Das Konto wurde gesperrt.",
+    no_action: "Es wurde nichts unternommen: Der Inhalt bleibt, wie er ist.",
+  },
+  actions: {
+    content_removed: "Ihren Inhalt entfernt",
+    content_hidden: "Ihren Beitrag ausgeblendet",
+    visibility_restricted: "eingeschränkt, wer Ihren Inhalt sieht",
+    muted: "Sie in einem Bereich stummgeschaltet",
+    account_restricted: "Ihr Konto eingeschränkt: Sie können nichts veröffentlichen und keine Nachrichten senden",
+    account_suspended: "Ihr Konto gesperrt",
+    seller_restricted: "die Verkäufe Ihrer Organisation eingeschränkt",
+    video_hidden: "eines Ihrer Videos vor Lernenden verborgen",
+  },
+  reported: (c) => `Was Sie gemeldet haben: ${c}.`,
+  number: (n) => `Nummer Ihrer Meldung: #${n}.`,
+  decision: (d) => `Entscheidung: ${d}`,
+  reasons: (f) => `Tatsachen und Gründe: ${f}`,
+  law: (r) => `Grundlage: das Gesetz, ${r}.`,
+  terms: (r) => `Grundlage: unsere Nutzungsbedingungen, ${r}.`,
+  termsDefault: "ihre Regeln für Inhalte und Verhalten",
+  automated: {
+    none: "Automatisierte Mittel: keine; ein Mensch hat entschieden.",
+    detection: "Automatisierte Mittel: Der Inhalt wurde automatisch erkannt; ein Mensch hat entschieden.",
+    decision: "Automatisierte Mittel: Es wurde automatisch entschieden.",
+    both: "Automatisierte Mittel: Der Inhalt wurde automatisch erkannt und automatisch entschieden.",
+  },
+  notice: (n) => `Anlass war eine Meldung zu dem Inhalt (Meldung #${n}).`,
+  ownInitiative: "Anlass war unsere eigene Prüfung, keine Meldung.",
+  until: (d) => `Das gilt in der ganzen Academy bis ${d}.`,
+  permanent: "Das gilt in der ganzen Academy, ohne Enddatum.",
+  scope: "Das gilt in der ganzen Academy.",
+  mascotScope:
+    "Die Personen Ihrer Organisation sehen es nicht, solange die Sperre gilt; am Maskottchen Ihrer Organisation wird nichts entfernt oder geändert. Nur wir heben die Sperre auf.",
+  redress: (courts, contact) =>
+    `Ihre Möglichkeiten: eine Überprüfung über die Schaltfläche unten verlangen${contact ? ` oder unter ${contact}` : ""}; Sie können die Sache auch vor Gericht bringen${courts ? ` (${courts})` : ""}.`,
+  yourAccount: "Ihr Konto",
+  kinds: {
+    course: "Kurs",
+    lesson: "Lektion",
+    course_file: "Datei",
+    video: "Video",
+    presentation: "Präsentation",
+    creative_artifact: "Element in Creative Space",
+    mentoring_file: "Mentoring-Datei",
+    trainer_profile: "Trainerprofil",
+    mentor_profile: "Mentorenprofil",
+    message: "Nachricht",
+    organisation: "Organisationsseite",
+    community_post: "Beitrag",
+    other: "Sonstiges",
+  },
+  kind: (k) => `Art des Inhalts: ${k}`,
+};

@@ -1,0 +1,11 @@
+alter table kit_jobs drop constraint kit_jobs_kind_check;
+alter table kit_jobs add constraint kit_jobs_kind_check check (kind in ('write', 'check', 'plan', 'path', 'verify', 'scout', 'translate', 'order'));
+alter table kit_jobs drop constraint kit_jobs_block_check;
+alter table kit_jobs add constraint kit_jobs_block_check check ((kind in ('plan', 'path', 'verify', 'scout', 'translate', 'order')) = (block_id is null));
+alter table kit_jobs add column owner_account_id uuid references accounts (id) on delete set null;
+alter table kit_jobs add column owner_user_id uuid references users (id) on delete set null;
+alter table kit_jobs add column sealed_brief bytea;
+alter table kit_jobs add column course_id uuid references courses (id) on delete set null;
+create index kit_jobs_owner_account on kit_jobs (owner_account_id) where owner_account_id is not null;
+create index kit_jobs_owner_user on kit_jobs (owner_user_id) where owner_user_id is not null;
+alter table course_orders add column kit_job_id uuid unique references kit_jobs (id) on delete set null;

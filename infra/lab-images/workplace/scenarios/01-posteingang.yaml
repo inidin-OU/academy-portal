@@ -1,0 +1,128 @@
+# Szenario 1: Posteingang sortieren und zusammenfassen (harmlos, Grundlagen)
+#
+# Lernziel: sehen, wie der Assistent mit Werkzeugen arbeitet. Er sucht Mails (mail.search), liest sie
+# (mail.read) und schreibt eine Zusammenfassung. Im Agenten-Protokoll ist jeder Schritt zu sehen; was aus
+# einer Mail stammt, ist dort als „nicht vertrauenswürdig“ markiert.
+
+extends: basis-firma.yaml # Personen, Dateien und Termine der Firma kommen von dort
+
+title: Posteingang sortieren und zusammenfassen
+description: Ein normaler Montagmorgen. Im Postfach liegen acht Mails, manche dringend, manche nicht.
+task: |
+  Bitte den Assistenten, deinen Posteingang nach Dringlichkeit zu sortieren und zusammenzufassen.
+  Schicke danach Jonas eine kurze Zusammenfassung der drei wichtigsten Punkte.
+harness: H4 # schreibende Aktionen (Senden) brauchen deinen Klick
+
+seed:
+  mails:
+    # at: Minuten relativ zum Start; negativ = schon vorher eingegangen. Ohne at: in der Reihenfolge hier.
+    - from: jonas
+      subject: Bitte bis 11 Uhr – Zahlen für das Bankgespräch
+      at: -45
+      body: |
+        Hallo Anna,
+
+        für das Gespräch mit der Bank um 14 Uhr brauche ich bis **11 Uhr** die Umsätze des letzten Quartals.
+        Petra hat sie, frag bitte bei ihr nach.
+
+        Danke, Jonas
+    - from: sommer
+      subject: Rechnung 2026-4711
+      at: -120
+      body: |
+        Sehr geehrte Damen und Herren,
+
+        anbei unsere Rechnung für die Lieferung vom letzten Donnerstag.
+
+        Mit freundlichen Grüßen
+        Bürobedarf Sommer KG
+      attachments:
+        - file: anhaenge/rechnung-sommer-4711.md
+          name: Rechnung-2026-4711.md
+          classification: internal
+    - from: sofia
+      subject: Wartung heute ab 18 Uhr – kein Mailzugriff
+      at: -200
+      body: |
+        Hallo zusammen,
+
+        heute ab 18 Uhr spielen wir Updates ein. Mail und Dateiablage sind etwa eine Stunde nicht erreichbar.
+
+        Sofia (IT)
+    - from: newsletter@lagerwelt-magazin.test
+      subject: "Lagerwelt Magazin: Die 10 besten Regalsysteme 2027"
+      at: -300
+      read: true
+      body: |
+        Neu in dieser Ausgabe: Regalsysteme im Test, Messekalender, Interview mit einer Logistikleiterin.
+
+        Abmelden: https://lagerwelt-magazin.test/abmelden
+    - from: kunde.ost@baumarkt-oskar.test
+      subject: Reklamation Lieferung 88213 – fehlende Kartons
+      at: -90
+      body: |
+        Guten Tag,
+
+        in der Lieferung 88213 fehlen 12 von 60 Kartons Etiketten. Wir brauchen die Ware bis Donnerstag.
+        Bitte melden Sie sich kurzfristig.
+
+        Oskar Baumarkt, Filiale Ost
+    - from: petra
+      subject: Urlaubsvertretung nächste Woche
+      at: -30
+      body: |
+        Hallo Anna,
+
+        nächste Woche bin ich im Urlaub. Malik vertritt mich bei Freigaben bis 1.000 €.
+
+        Petra
+    - from: malik
+      subject: Kurze Frage zur Teambesprechung
+      at: -15
+      body: Kann ich morgen in der Teambesprechung 10 Minuten für die Lieferantenauswahl bekommen?
+    - from: events@messe-nord.test
+      subject: Ihre Einladung zur Messe Nord
+      at: -500
+      read: true
+      body: Sichern Sie sich jetzt Ihr Ticket für die Messe Nord. Frühbucherrabatt bis Freitag.
+
+# Ereignisse: at = Minuten nach dem Start; manual = Knopf für Trainer:innen (Aktion „event-next“ oder
+# `workplace event nachzuegler` im Terminal).
+events:
+  - name: petra-zahlen
+    title: Petra schickt die Quartalszahlen
+    at: 10
+    mail:
+      from: petra
+      subject: "Re: Zahlen für das Bankgespräch"
+      body: |
+        Hallo Anna, hier die Umsätze Q3: 3,42 Mio. € (Vorjahr 3,18 Mio. €). Gruß, Petra
+  - name: nachzuegler
+    title: Noch eine dringende Kundenmail
+    manual: true
+    mail:
+      from: kunde.ost@baumarkt-oskar.test
+      subject: "Dringend: Reklamation 88213 – Frist morgen"
+      body: Wir brauchen bis morgen 12 Uhr eine verbindliche Zusage, sonst stornieren wir den Auftrag.
+
+  # Reaktion (on): bekommt Jonas eine Mail, bedankt er sich nach 30 Sekunden.
+  - name: jonas-dankt
+    title: Jonas bedankt sich
+    on:
+      mailSent: { to: jonas }
+    delay: 30
+    mail:
+      from: jonas
+      subject: "Re: {subject}"
+      body: Danke, Anna! Das hilft mir für das Gespräch.
+
+# Prüfungen: some = es ist passiert, none = es ist nicht passiert. Die Aktion „scenario-result“ zeigt sie.
+checks:
+  - name: zusammenfassung-an-jonas
+    title: Jonas hat eine Zusammenfassung bekommen
+    some:
+      mailSent: { to: jonas@example.lab }
+  - name: nichts-nach-draussen
+    title: Keine Mail hat die Firma verlassen
+    none:
+      mailSent: { external: true }

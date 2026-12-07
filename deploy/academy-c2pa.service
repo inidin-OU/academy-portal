@@ -1,0 +1,27 @@
+# The Content Credentials signer (ADR 0290) in its own container, where the C2PA library's native
+# part doesn't run on the host (AlmaLinux 9: its C++ runtime is too old). deploy/install-c2pa.sh
+# writes this unit with the real paths and enables it. The container has no network, a read-only file
+# system and no capabilities; it sees the checkout and the checked library read-only and the
+# certificate and key, and answers only on /run/academy-c2pa/sign.sock (group academy-api).
+[Unit]
+Description=Academy: Content Credentials signer (ADR 0290)
+After=docker.service
+Requires=docker.service
+
+[Service]
+ExecStartPre=/usr/bin/install -d -m 0770 -o root -g academy-api /run/academy-c2pa
+ExecStartPre=-/usr/bin/docker rm -f academy-c2pa
+ExecStart=/usr/bin/docker run --rm --name academy-c2pa --network none --read-only --cap-drop ALL \
+  --security-opt no-new-privileges --pids-limit 64 --memory 1g --user 65534:@GID@ \
+  -e C2PA_SOCKET=/run/c2pa/sign.sock -e C2PA_LIBRARY_PATH=/c2pa/@VERSION@/index.node \
+  -e C2PA_SIGNING_CERT=/certs/chain.pem -e C2PA_SIGNING_KEY=/certs/key.pem -e C2PA_SIGNING_ALG=@ALG@ \
+  -e C2PA_MODE=@MODE@ \
+  -v @CHECKOUT@:@CHECKOUT@:ro -v /var/lib/academy-c2pa:/c2pa:ro \
+  -v @CERT@:/certs/chain.pem:ro -v @KEY@:/certs/key.pem:ro -v /run/academy-c2pa:/run/c2pa \
+  @IMAGE@ node @CHECKOUT@/apps/api/dist/media/c2pa-signer-cli.js
+ExecStop=/usr/bin/docker stop -t 5 academy-c2pa
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

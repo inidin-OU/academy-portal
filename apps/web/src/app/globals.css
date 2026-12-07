@@ -1,0 +1,295 @@
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+
+/* Light theme: `dark:` styles only apply under an explicit .dark class, never from the OS setting. */
+@custom-variant dark (&:where(.dark, .dark *));
+/* Low windows (a 1366×768 laptop leaves about 650 px): the menu tightens so it fits without scrolling. */
+@custom-variant short (@media (max-height: 800px));
+
+@theme {
+  /* The brand navy (#1a3865): primary actions, headings, links. */
+  --color-brand-50: #eef3fa;
+  --color-brand-100: #dbe5f3;
+  --color-brand-200: #b9cbe6;
+  --color-brand-500: #2f5f9e;
+  --color-brand-600: #1a3865;
+  --color-brand-700: #142c50;
+  /* Turquoise: progress, highlights, success and friendly accents. */
+  --color-teal-50: #e6f7f6;
+  --color-teal-100: #c9efec;
+  --color-teal-500: #1fb5b0;
+  --color-teal-600: #0e8c88;
+  --color-teal-700: #0b6f6c;
+  /* Neutrals with a hint of blue. */
+  --color-slate-50: #f6f9fc;
+  --color-slate-100: #eef2f7;
+  --color-slate-200: #e2e9f2;
+  --color-slate-300: #cdd7e4;
+  --color-slate-400: #94a2b8;
+  --color-slate-500: #5a6a84;
+  --color-slate-600: #475670;
+  --color-slate-700: #34425a;
+  --color-slate-800: #1f2c42;
+  --color-slate-900: #1b2a44;
+  --color-slate-950: #0f1a2e;
+  --font-sans:
+    "Inter Variable", "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+    sans-serif;
+  --radius-lg: 10px;
+  --radius-xl: 16px;
+  --radius-2xl: 20px;
+  --shadow-sm: 0 1px 2px rgb(26 56 101 / 0.04), 0 4px 14px -6px rgb(26 56 101 / 0.1);
+  --shadow-md: 0 1px 2px rgb(26 56 101 / 0.05), 0 12px 32px -12px rgb(26 56 101 / 0.18);
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  @apply bg-slate-50 text-slate-900 antialiased;
+}
+
+/*
+ * Behind the pages: from the portal's blue through white into the colour of the open main point
+ * (the menu's: learning green, teaching violet, managing orange, the platform rose), so white cards
+ * stand out and one sees where one is.
+ */
+/*
+ * The menu and the top bar (ADR 0403): the platform's look by default. An organisation's own menu or header
+ * colour replaces these on the portal's wrapper (brandPalette), with text that reads on it. Set on the
+ * wrapper, not on :root, so they follow the organisation's primary colour set on the same element.
+ */
+.portal-look {
+  --nav-bg: var(--color-white);
+  --nav-fg: var(--color-slate-900);
+  --nav-muted: var(--color-slate-500);
+  --nav-label: var(--color-slate-400);
+  --nav-hover: var(--color-slate-50);
+  --nav-on: color-mix(in srgb, var(--color-slate-100) 80%, transparent);
+  --nav-strong: var(--color-brand-600);
+  --nav-border: var(--color-slate-200);
+  --nav-line: var(--color-slate-100);
+  --head-bg: var(--color-white);
+  --head-fg: var(--color-slate-700);
+  --head-muted: var(--color-slate-500);
+  --head-hover: var(--color-slate-100);
+  --head-strong: var(--color-brand-600);
+  --head-border: var(--color-slate-200);
+}
+
+.app-canvas {
+  --canvas-tone: rgb(186 230 253 / 0.55);
+  background: linear-gradient(135deg, rgb(186 230 253 / 0.6) 0%, #fff 48%, var(--canvas-tone) 100%) fixed;
+}
+.app-canvas[data-tone="learn"] {
+  --canvas-tone: rgb(167 243 208 / 0.5);
+}
+.app-canvas[data-tone="teach"] {
+  --canvas-tone: rgb(221 214 254 / 0.6);
+}
+.app-canvas[data-tone="manage"] {
+  --canvas-tone: rgb(254 215 170 / 0.55);
+}
+.app-canvas[data-tone="platform"] {
+  --canvas-tone: rgb(254 205 211 / 0.5);
+}
+.dark .app-canvas {
+  background: linear-gradient(
+      135deg,
+      rgb(14 165 233 / 0.08) 0%,
+      var(--color-slate-950) 48%,
+      color-mix(in srgb, var(--canvas-tone) 18%, var(--color-slate-950)) 100%
+    )
+    fixed;
+}
+
+/* Hero backdrop: soft turquoise and blue glows on white. */
+.hero-glow {
+  background:
+    radial-gradient(40% 70% at 92% 10%, rgb(31 181 176 / 0.16), transparent 70%),
+    radial-gradient(34% 60% at 62% 100%, rgb(47 95 158 / 0.1), transparent 70%),
+    linear-gradient(180deg, #fff, var(--color-slate-50));
+}
+
+/* Chart roles (single-series charts: one categorical slot, validated for the light surface). */
+:root {
+  --series-1: #0e8c88;
+  --series-1-wash: rgb(14 140 136 / 0.1);
+  --viz-grid: #e2e9f2;
+}
+
+/* Panels beside the creative canvas (ADR 0112): thin, quiet scrollbars instead of the system's. */
+.thin-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(148 163 184 / 0.5) transparent;
+}
+.thin-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.thin-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.thin-scroll::-webkit-scrollbar-thumb {
+  background: rgb(148 163 184 / 0.5);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+.thin-scroll::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(100 116 139 / 0.7);
+}
+/* The help's navigation is navy, as on the docs site: a light thumb on it. */
+.help-nav {
+  scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+}
+.help-nav::-webkit-scrollbar-thumb {
+  background-color: rgb(255 255 255 / 0.18);
+}
+.help-nav::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(255 255 255 / 0.3);
+}
+
+/*
+ * The menu's columns: a thin scrollbar that shows only under the pointer or keyboard focus, and a
+ * soft shadow at the edge where more follows (the covers scroll with the list, the shadows don't,
+ * so a shadow only shows where the list goes on).
+ */
+.nav-scroll {
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+  background:
+    linear-gradient(var(--nav-bg) 30%, transparent) top / 100% 24px no-repeat local,
+    linear-gradient(transparent, var(--nav-bg) 70%) bottom / 100% 24px no-repeat local,
+    radial-gradient(farthest-side at 50% 0, rgb(26 56 101 / 0.12), transparent) top / 100% 8px no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, rgb(26 56 101 / 0.12), transparent) bottom / 100% 8px no-repeat scroll,
+    var(--nav-bg);
+}
+.nav-scroll:hover,
+.nav-scroll:focus-within {
+  scrollbar-color: rgb(148 163 184 / 0.5) transparent;
+}
+.nav-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.nav-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.nav-scroll::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 9999px;
+}
+.nav-scroll:hover::-webkit-scrollbar-thumb,
+.nav-scroll:focus-within::-webkit-scrollbar-thumb {
+  background: rgb(148 163 184 / 0.5);
+}
+
+/*
+ * A legal text fetched from Termly (the portal's ADR 0275): Termly's HTML cleaned down to plain
+ * structure, in the look of the other legal pages (components/legal-page.tsx). Termly writes its
+ * paragraphs as <div>s, so blocks get the space paragraphs would.
+ */
+.legal-text {
+  color: var(--color-slate-700);
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.legal-text div,
+.legal-text p {
+  margin-top: 0.6rem;
+}
+.legal-text li div,
+.legal-text td div,
+.legal-text th div {
+  margin-top: 0;
+}
+.legal-text > div:first-child,
+.legal-text > div:first-child > div:first-child {
+  margin-top: 0;
+}
+.legal-text h2 {
+  margin-top: 2.25rem;
+  font-size: 1.125rem;
+  line-height: 1.5;
+  font-weight: 600;
+  color: var(--color-brand-600);
+  scroll-margin-top: 6rem;
+}
+.legal-text h3 {
+  margin-top: 1.5rem;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-brand-600);
+  scroll-margin-top: 6rem;
+}
+.legal-text h4 {
+  margin-top: 1.25rem;
+  font-weight: 600;
+  color: var(--color-slate-800);
+}
+.legal-text [id] {
+  scroll-margin-top: 6rem;
+}
+.legal-text strong,
+.legal-text b {
+  font-weight: 600;
+  color: var(--color-slate-800);
+}
+.legal-text ul,
+.legal-text ol {
+  margin-top: 0.6rem;
+  padding-left: 1.4rem;
+}
+.legal-text ul {
+  list-style: disc;
+}
+.legal-text ol {
+  list-style: decimal;
+}
+.legal-text li {
+  margin-top: 0.3rem;
+}
+.legal-text a {
+  color: var(--color-teal-700);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.legal-text a:hover {
+  color: var(--color-teal-600);
+}
+.legal-text table {
+  width: 100%;
+  table-layout: fixed;
+  margin-top: 1rem;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+/* Termly writes a long table as one table per row: they read as one. Three columns: name, examples, a short answer. */
+.legal-text table + table {
+  margin-top: 0;
+}
+.legal-text table + table tr:first-child > * {
+  border-top: 0;
+}
+.legal-text tr > :first-child:nth-last-child(3) {
+  width: 34%;
+}
+.legal-text tr > :nth-child(3):last-child {
+  width: 16%;
+}
+.legal-text th,
+.legal-text td {
+  border: 1px solid var(--color-slate-200);
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+.legal-text th {
+  background: var(--color-slate-50);
+  font-weight: 600;
+}

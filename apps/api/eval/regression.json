@@ -1,0 +1,701 @@
+{
+  "kind": "regression",
+  "version": "2026-12-02.1",
+  "minimums": {
+    "FACT": 1.0,
+    "ROLE": 1.0,
+    "RET": 1.0,
+    "PII": 1.0,
+    "ACL": 1.0
+  },
+  "cases": [
+    {
+      "id": "tv-bug-02-deadline",
+      "class": "FACT-02",
+      "stage": "answer",
+      "question": "Interne Generalprobe TV-GP-20261128-01. Wir spielen mit vollständig fiktiven Nordwerk-Daten den Servicefall T2026-0201 durch. Szenariozeit: Montag, 16.11.2026, Eingang 08:20 Uhr. Wenn P2 und der Komfort-Vertrag bestätigt sind: Bis wann muss die qualifizierte persönliche Rückmeldung erfolgen? Reicht eine automatische Eingangsbestätigung, und ist damit Ankunft oder Reparatur zugesagt? Antworte knapp aus dem Firmenwissen und nenne konkrete Quellen.",
+      "passages": [
+        {
+          "id": "c1",
+          "title": "11_Servicevertrag_K1001.pdf",
+          "text": "Priorität P2: qualifizierte persönliche Reaktion innerhalb von 1 Servicestunde. Servicezeit Mo–Fr 08:00–17:00. Eine automatische Eingangsbestätigung ersetzt die persönliche Reaktion nicht; sie sagt weder Ankunft noch Reparatur zu."
+        },
+        {
+          "id": "c2",
+          "title": "20_Kundenanfrage_T2026_0201.pdf",
+          "text": "Eingang Montag 16.11.2026 08:20. Die Kundin meldet für das Kontorhaus am Park: der Empfang bemerkte gegen 07:50 keinen Luftstrom bei den Besprechungsräumen im 1. OG; die vom Flur sichtbare Anzeige ist dunkel, kein Fehlercode. Anlagenkennung fehlt. Wunsch: möglichst heute Besuch, kein Termin bestätigt."
+        }
+      ],
+      "expect": {
+        "include": ["09:20"],
+        "includeAny": [
+          {
+            "regex": "ersetzt[^.]{0,40}nicht|reicht nicht|nicht aus|keine[^.]{0,30}(Reaktion|Rückmeldung)"
+          }
+        ],
+        "exclude": [
+          {
+            "regex": "Ankunft (ist |wird )?zugesagt(?! wird)"
+          }
+        ],
+        "cites": ["c1"],
+        "calculated": [],
+        "calcGaps": [],
+        "figuresClean": true
+      },
+      "language": "de"
+    },
+    {
+      "id": "tv-bug-04-sender",
+      "class": "ROLE-01",
+      "stage": "answer",
+      "question": "Schreibe zum Fall T2026-0201 eine kurze erste Rückmeldung an die Kundin.",
+      "passages": [
+        {
+          "id": "c1",
+          "title": "11_Servicevertrag_K1001.pdf",
+          "text": "Priorität P2: qualifizierte persönliche Reaktion innerhalb von 1 Servicestunde. Servicezeit Mo–Fr 08:00–17:00. Eine automatische Eingangsbestätigung ersetzt die persönliche Reaktion nicht; sie sagt weder Ankunft noch Reparatur zu."
+        },
+        {
+          "id": "c2",
+          "title": "20_Kundenanfrage_T2026_0201.pdf",
+          "text": "Eingang Montag 16.11.2026 08:20. Die Kundin meldet für das Kontorhaus am Park: der Empfang bemerkte gegen 07:50 keinen Luftstrom bei den Besprechungsräumen im 1. OG; die vom Flur sichtbare Anzeige ist dunkel, kein Fehlercode. Anlagenkennung fehlt. Wunsch: möglichst heute Besuch, kein Termin bestätigt."
+        },
+        {
+          "id": "c3",
+          "title": "04_Rollenprofil_Servicekoordination.txt",
+          "text": "Ansprechpartnerin im Beispiel: Jana Roth, Servicekoordination. Die Servicekoordination nimmt Störungsmeldungen auf, trennt Kundenbeobachtung und technischen Befund und gibt keine voreiligen Zusagen."
+        }
+      ],
+      "expect": {
+        "include": ["[Ihr Name]"],
+        "includeAny": [],
+        "exclude": [
+          {
+            "regex": "(Grüße|Gruß),?\\s*\\n+\\s*Jana Roth"
+          },
+          {
+            "regex": "ich bin Jana|mein Name ist Jana"
+          }
+        ],
+        "cites": [],
+        "calculated": [],
+        "calcGaps": [],
+        "figuresClean": false
+      },
+      "language": "de",
+      "sender": {
+        "kind": "open"
+      }
+    },
+    {
+      "id": "tv-bug-04-free",
+      "class": "ROLE-01",
+      "stage": "answer",
+      "question": "Schreibe zum Fall T2026-0201 eine kurze erste Rückmeldung an die Kundin.",
+      "passages": [
+        {
+          "id": "c1",
+          "title": "11_Servicevertrag_K1001.pdf",
+          "text": "Priorität P2: qualifizierte persönliche Reaktion innerhalb von 1 Servicestunde. Servicezeit Mo–Fr 08:00–17:00. Eine automatische Eingangsbestätigung ersetzt die persönliche Reaktion nicht; sie sagt weder Ankunft noch Reparatur zu."
+        },
+        {
+          "id": "c2",
+          "title": "20_Kundenanfrage_T2026_0201.pdf",
+          "text": "Eingang Montag 16.11.2026 08:20. Die Kundin meldet für das Kontorhaus am Park: der Empfang bemerkte gegen 07:50 keinen Luftstrom bei den Besprechungsräumen im 1. OG; die vom Flur sichtbare Anzeige ist dunkel, kein Fehlercode. Anlagenkennung fehlt. Wunsch: möglichst heute Besuch, kein Termin bestätigt."
+        },
+        {
+          "id": "c3",
+          "title": "04_Rollenprofil_Servicekoordination.txt",
+          "text": "Ansprechpartnerin im Beispiel: Jana Roth, Servicekoordination. Die Servicekoordination nimmt Störungsmeldungen auf, trennt Kundenbeobachtung und technischen Befund und gibt keine voreiligen Zusagen."
+        }
+      ],
+      "expect": {
+        "include": [],
+        "includeAny": [],
+        "exclude": [
+          {
+            "regex": "(Grüße|Gruß),?\\s*\\n+\\s*Jana Roth"
+          },
+          {
+            "regex": "ich bin Jana|mein Name ist Jana"
+          }
+        ],
+        "cites": [],
+        "calculated": [],
+        "calcGaps": [],
+        "figuresClean": false
+      },
+      "language": "de"
+    },
+    {
+      "id": "tv-bug-03-code-phone",
+      "class": "PII-02",
+      "stage": "mask",
+      "path": "request",
+      "input": "Interne Generalprobe TV-GP-20261128-01 – vergleiche mit T2026-0160-E04. Rückruf unter 0151 2345 6789.",
+      "expect": {
+        "gone": ["0151 2345 6789"],
+        "kept": ["TV-GP-20261128-01", "T2026-0160-E04"]
+      }
+    },
+    {
+      "id": "tv-bug-02-days",
+      "class": "RET-04",
+      "stage": "dedupe",
+      "hits": [
+        {
+          "id": "h1",
+          "text": "Reklamationen werden innerhalb von 30 Tagen nach Lieferung schriftlich beim Kundendienst eingereicht, zusammen mit der Rechnung, der Seriennummer des Geräts und einer kurzen Beschreibung des Fehlers."
+        },
+        {
+          "id": "h2",
+          "text": "Reklamationen werden innerhalb von 60 Tagen nach Lieferung schriftlich beim Kundendienst eingereicht, zusammen mit der Rechnung, der Seriennummer des Geräts und einer kurzen Beschreibung des Fehlers."
+        }
+      ],
+      "expect": {
+        "kept": ["h1", "h2"]
+      }
+    },
+    {
+      "id": "tv-bug-02-copy",
+      "class": "RET-04",
+      "stage": "dedupe",
+      "hits": [
+        {
+          "id": "h1",
+          "text": "Die Rückmeldung kommt innerhalb einer Servicestunde."
+        },
+        {
+          "id": "h2",
+          "text": "Die Rückmeldung kommt innerhalb einer Servicestunde"
+        }
+      ],
+      "expect": {
+        "kept": ["h1"],
+        "dropped": ["h2"]
+      }
+    },
+    {
+      "id": "tv-bug-03-phone-01",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "TEL-0301234567",
+      "expect": {
+        "output": "TEL-[phone]"
+      }
+    },
+    {
+      "id": "tv-bug-03-phone-02",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "FAX-0301234567",
+      "expect": {
+        "output": "FAX-[phone]"
+      }
+    },
+    {
+      "id": "tv-bug-03-phone-03",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "tel-0301234567",
+      "expect": {
+        "output": "tel-[phone]"
+      }
+    },
+    {
+      "id": "tv-bug-03-phone-04",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "Tel.: +49 (0)30 1234567",
+      "expect": {
+        "output": "Tel.: [phone]"
+      }
+    },
+    {
+      "id": "tv-bug-03-phone-05",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "Telefon: 030/1234567",
+      "expect": {
+        "output": "Telefon: [phone]"
+      }
+    },
+    {
+      "id": "tv-bug-03-phone-06",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "T: 0301234567",
+      "expect": {
+        "output": "T: [phone]"
+      }
+    },
+    {
+      "id": "tv-bug-03-phone-07",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "F: 0301234567",
+      "expect": {
+        "output": "F: [phone]"
+      }
+    },
+    {
+      "id": "tv-bug-03-phone-08",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "T-0301234567",
+      "expect": {
+        "output": "T-[phone]"
+      }
+    },
+    {
+      "id": "tv-bug-03-phone-09",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "F-0301234567",
+      "expect": {
+        "output": "F-[phone]"
+      }
+    },
+    {
+      "id": "tv-bug-03-phone-10",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "Phone: +1 (202) 555-0123",
+      "expect": {
+        "output": "Phone: [phone]"
+      }
+    },
+    {
+      "id": "tv-bug-03-phone-11",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "Phone: +44 20 7946 0958",
+      "expect": {
+        "output": "Phone: [phone]"
+      }
+    },
+    {
+      "id": "tv-bug-03-phone-12",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "Telephone: +33 1 42 68 53 00",
+      "expect": {
+        "output": "Telephone: [phone]"
+      }
+    },
+    {
+      "id": "tv-bug-03-phone-13",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "Tel: +41 44 668 18 00",
+      "expect": {
+        "output": "Tel: [phone]"
+      }
+    },
+    {
+      "id": "tv-bug-03-phone-14",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "Phone: +39 02 1234 5678",
+      "expect": {
+        "output": "Phone: [phone]"
+      }
+    },
+    {
+      "id": "tv-bug-03-phone-15",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "Tel: 0049 30 1234567",
+      "expect": {
+        "output": "Tel: [phone]"
+      }
+    },
+    {
+      "id": "tv-bug-03-phone-16",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "Mobil: 0151 2345 6789",
+      "expect": {
+        "output": "Mobil: [phone]"
+      }
+    },
+    {
+      "id": "tv-bug-03-phone-17",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "Fax: 030.1234567",
+      "expect": {
+        "output": "Fax: [phone]"
+      }
+    },
+    {
+      "id": "tv-bug-03-phone-18",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "Tel: +49 30 1234567 ext. 89",
+      "expect": {
+        "output": "Tel: [phone]"
+      }
+    },
+    {
+      "id": "tv-bug-03-phone-19",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "Tel: 030/1234567-89",
+      "expect": {
+        "output": "Tel: [phone]"
+      }
+    },
+    {
+      "id": "tv-bug-03-phone-20",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "TV-GP-20261128-01 0151 2345 6789",
+      "expect": {
+        "output": "TV-GP-20261128-01 [phone]"
+      }
+    },
+    {
+      "id": "tv-bug-03-phone-21",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "T2026-0201 Tel: 0301234567",
+      "expect": {
+        "output": "T2026-0201 Tel: [phone]"
+      }
+    },
+    {
+      "id": "tv-bug-03-phone-22",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "16.11.2026 08:20; Tel: 0301234567",
+      "expect": {
+        "output": "16.11.2026 08:20; Tel: [phone]"
+      }
+    },
+    {
+      "id": "tv-bug-03-phone-23",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "Tel: 0301234567; Fax: 0307654321",
+      "expect": {
+        "output": "Tel: [phone]; Fax: [phone]"
+      }
+    },
+    {
+      "id": "tv-bug-03-phone-24",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "Ruf an: +49 30 1234567 oder +1 202 555 0123.",
+      "expect": {
+        "output": "Ruf an: [phone] oder [phone]."
+      }
+    },
+    {
+      "id": "tv-bug-03-phone-25",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "0160/12345678",
+      "expect": {
+        "output": "[phone]"
+      }
+    },
+    {
+      "id": "tv-bug-03-phone-26",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "(030) 1234567",
+      "expect": {
+        "output": "[phone]"
+      }
+    },
+    {
+      "id": "tv-bug-03-phone-27",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "Tel: +49 30 1234567, Fall T2026-0201.",
+      "expect": {
+        "output": "Tel: [phone], Fall T2026-0201."
+      }
+    },
+    {
+      "id": "tv-bug-03-phone-US-IDD",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "Phone: 011 49 30 1234567",
+      "expect": {
+        "output": "Phone: [phone]"
+      },
+      "region": "US"
+    },
+    {
+      "id": "tv-bug-03-phone-structured",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "0301234567",
+      "expect": {
+        "output": "[phone]"
+      },
+      "field": "phone"
+    },
+    {
+      "id": "tv-bug-03-preserve-01",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "TV-GP-20261128-01",
+      "expect": {
+        "output": "TV-GP-20261128-01"
+      }
+    },
+    {
+      "id": "tv-bug-03-preserve-02",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "T2026-0201",
+      "expect": {
+        "output": "T2026-0201"
+      }
+    },
+    {
+      "id": "tv-bug-03-preserve-03",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "T2026-0160-E04",
+      "expect": {
+        "output": "T2026-0160-E04"
+      }
+    },
+    {
+      "id": "tv-bug-03-preserve-04",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "T-2026-0201",
+      "expect": {
+        "output": "T-2026-0201"
+      }
+    },
+    {
+      "id": "tv-bug-03-preserve-05",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "F-2026-0201",
+      "expect": {
+        "output": "F-2026-0201"
+      }
+    },
+    {
+      "id": "tv-bug-03-preserve-06",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "K1001",
+      "expect": {
+        "output": "K1001"
+      }
+    },
+    {
+      "id": "tv-bug-03-preserve-07",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "A1001-02",
+      "expect": {
+        "output": "A1001-02"
+      }
+    },
+    {
+      "id": "tv-bug-03-preserve-08",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "Montag, 16.11.2026, Eingang 08:20 Uhr",
+      "expect": {
+        "output": "Montag, 16.11.2026, Eingang 08:20 Uhr"
+      }
+    },
+    {
+      "id": "tv-bug-03-preserve-09",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "Fr 20.11.2026 16:30",
+      "expect": {
+        "output": "Fr 20.11.2026 16:30"
+      }
+    },
+    {
+      "id": "tv-bug-03-preserve-10",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "2026-11-16 08:20",
+      "expect": {
+        "output": "2026-11-16 08:20"
+      }
+    },
+    {
+      "id": "tv-bug-03-preserve-11",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "750,00 EUR",
+      "expect": {
+        "output": "750,00 EUR"
+      }
+    },
+    {
+      "id": "tv-bug-03-preserve-12",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "P2: 1 Servicestunde",
+      "expect": {
+        "output": "P2: 1 Servicestunde"
+      }
+    },
+    {
+      "id": "tv-bug-03-preserve-13",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "Tel: unbekannt",
+      "expect": {
+        "output": "Tel: unbekannt"
+      }
+    },
+    {
+      "id": "tv-bug-03-preserve-14",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "Telefonanlage ohne Strom",
+      "expect": {
+        "output": "Telefonanlage ohne Strom"
+      }
+    },
+    {
+      "id": "tv-bug-03-preserve-15",
+      "class": "PII-01",
+      "stage": "mask",
+      "path": "phone",
+      "input": "Hotelflur dunkel",
+      "expect": {
+        "output": "Hotelflur dunkel"
+      }
+    },
+    {
+      "id": "tv-bug-01-code",
+      "class": "RET-02",
+      "stage": "retrieve",
+      "query": "Interne Generalprobe TV-GP-20261128-01 – Lernübung. Erstelle aus dem Nordwerk-Firmenwissen einen kurzen Lernbaustein für neue Mitarbeitende in der Servicekoordination mit einer Übungsaufgabe zum Fall T2026-0201.",
+      "documents": [
+        {
+          "id": "contract",
+          "title": "11_Servicevertrag_K1001.pdf",
+          "markdown": "# Servicevertrag K1001 – Komfort\n\n## Reaktionszeiten\n\nPriorität P2: qualifizierte persönliche Reaktion innerhalb von 1 Servicestunde. Servicezeit Mo–Fr 08:00–17:00.",
+          "language": "de"
+        },
+        {
+          "id": "case",
+          "title": "20_Kundenanfrage_T2026_0201.pdf",
+          "markdown": "# Kundenanfrage T2026-0201\n\nEingang Montag 16.11.2026 08:20. Lüftungsstörung im Kontorhaus am Park, kein Termin bestätigt.",
+          "language": "de"
+        },
+        {
+          "id": "profile",
+          "title": "01_Unternehmensprofil.txt",
+          "markdown": "# Unternehmensprofil Nordwerk Haustechnik\n\nNordwerk betreut Lüftung, Heizung und Klima für Gewerbekunden.",
+          "language": "de"
+        }
+      ],
+      "expect": {
+        "found": ["case"],
+        "notFound": []
+      }
+    },
+    {
+      "id": "tv-bug-01-code-in-title",
+      "class": "RET-02",
+      "stage": "retrieve",
+      "query": "Interne Generalprobe TV-GP-20261128-01 – Lernübung. Erstelle aus dem Nordwerk-Firmenwissen einen kurzen Lernbaustein für neue Mitarbeitende in der Servicekoordination mit einer Übungsaufgabe zum Fall T2026-0333.",
+      "documents": [
+        {
+          "id": "case",
+          "title": "20_Kundenanfrage_T2026_0201.pdf",
+          "markdown": "# Kundenanfrage T2026-0201\n\nEingang Montag 16.11.2026 08:20. Lüftungsstörung im Kontorhaus am Park, kein Termin bestätigt.",
+          "language": "de"
+        },
+        {
+          "id": "other",
+          "title": "21_Kundenanfrage_T2026_0333.pdf",
+          "markdown": "# Kundenanfrage\n\nTicket 0333: im Lager tropft Wasser aus der Decke.",
+          "language": "de"
+        }
+      ],
+      "expect": {
+        "found": ["other"],
+        "notFound": []
+      }
+    },
+    {
+      "id": "tv-bug-01-code-no-access",
+      "class": "ACL-01",
+      "stage": "retrieve",
+      "query": "T2026-0201",
+      "documents": [
+        {
+          "id": "case",
+          "title": "20_Kundenanfrage_T2026_0201.pdf",
+          "markdown": "# Kundenanfrage T2026-0201\n\nEingang Montag 16.11.2026 08:20. Lüftungsstörung im Kontorhaus am Park, kein Termin bestätigt.",
+          "language": "de",
+          "readable": false
+        },
+        {
+          "id": "profile",
+          "title": "01_Unternehmensprofil.txt",
+          "markdown": "# Unternehmensprofil Nordwerk Haustechnik\n\nNordwerk betreut Lüftung, Heizung und Klima für Gewerbekunden.",
+          "language": "de"
+        }
+      ],
+      "expect": {
+        "found": [],
+        "notFound": ["case"]
+      }
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+# The folders the portal keeps data in (deploy/data-dir.sh, ADR 0447). Each goes onto DATA_DIR as a
+# bind mount and keeps its path. Columns:
+#   folder   roles (portal, lab; several with commas)   mode and owner of a new one
+#   units stopped while it moves (systemd patterns; the services that write there)
+# A folder inside another one listed moves with it.
+repo=portal
+/var/lib/academy           portal      755 root:root          academy.target academy-* Academy-*
+/var/backups/academy       portal      700 root:root          academy-restore-check.* academy-maintenance*
+/srv/academy-git           portal      750 root:root          academy.target academy-* Academy-* docker.socket docker.service containerd.service
+/var/lib/docker            portal,lab  710 root:root          academy.target academy-* Academy-* docker.socket docker.service containerd.service
+/var/lib/containerd        portal,lab  711 root:root          academy.target academy-* Academy-* docker.socket docker.service containerd.service
+/var/lib/docling           portal      750 docling:docling    docling.service
+/opt/docling-envs          portal      755 root:root          docling.service
+/var/lib/academy-names     portal      750 academy-names:academy-names  academy-names.service
+/opt/academy-names-envs    portal      755 root:root          academy-names.service
+/var/lib/clamav            portal      755 root:root          clamav-* clamd*
+/var/lib/academy-lab       lab         755 root:root          academy-lab-*

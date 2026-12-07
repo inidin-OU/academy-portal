@@ -1,0 +1,8 @@
+[Unit]
+Description=Academy lab tunnel: the hub's peers from the joined lab nodes (ADR 0213)
+After=wg-quick@academy-lab.service Academy-api.service
+Requires=wg-quick@academy-lab.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/academy-lab-tunnel-sync

@@ -1,0 +1,126 @@
+{
+  "id": "academy.s3",
+  "name": {
+    "en": "S3 storage",
+    "de": "S3-Speicher",
+    "fr": "Stockage S3",
+    "es": "Almacenamiento S3",
+    "it": "Storage S3"
+  },
+  "description": {
+    "en": "Reads documents from an S3 bucket: Amazon S3 or a compatible store (MinIO, Hetzner, IONOS, Wasabi, …).",
+    "de": "Liest Dokumente aus einem S3-Bucket: Amazon S3 oder ein kompatibler Speicher (MinIO, Hetzner, IONOS, Wasabi, …).",
+    "fr": "Lit les documents d'un bucket S3 : Amazon S3 ou un stockage compatible (MinIO, Hetzner, IONOS, Wasabi, …).",
+    "es": "Lee documentos de un bucket S3: Amazon S3 o un almacenamiento compatible (MinIO, Hetzner, IONOS, Wasabi, …).",
+    "it": "Legge documenti da un bucket S3: Amazon S3 o uno storage compatibile (MinIO, Hetzner, IONOS, Wasabi, …)."
+  },
+  "version": "1.0.0",
+  "protocol": 1,
+  "publisher": "Academy",
+  "contentTypes": ["document"],
+  "capabilities": { "sync": true, "delta": false, "browse": true, "fetch": true, "query": false, "permissions": false },
+  "settings": [
+    {
+      "key": "endpoint",
+      "type": "url",
+      "label": {
+        "en": "Endpoint",
+        "de": "Endpunkt",
+        "fr": "Point de terminaison",
+        "es": "Punto de conexión",
+        "it": "Endpoint"
+      },
+      "help": {
+        "en": "Empty for Amazon S3; otherwise the store's address, e.g. https://fsn1.your-objectstorage.com.",
+        "de": "Leer für Amazon S3; sonst die Adresse des Speichers, z. B. https://fsn1.your-objectstorage.com."
+      },
+      "scope": "portal"
+    },
+    {
+      "key": "region",
+      "type": "string",
+      "label": { "en": "Region", "de": "Region", "fr": "Région", "es": "Región", "it": "Regione" },
+      "default": "eu-central-1",
+      "scope": "portal"
+    },
+    {
+      "key": "pathStyle",
+      "type": "boolean",
+      "label": {
+        "en": "Bucket in the path",
+        "de": "Bucket im Pfad",
+        "fr": "Bucket dans le chemin",
+        "es": "Bucket en la ruta",
+        "it": "Bucket nel percorso"
+      },
+      "help": {
+        "en": "On for stores that don't take the bucket as part of the host name (MinIO and many others).",
+        "de": "An für Speicher, die den Bucket nicht als Teil des Hostnamens nehmen (MinIO und viele andere)."
+      },
+      "default": false,
+      "scope": "portal"
+    },
+    {
+      "key": "accessKeyId",
+      "type": "string",
+      "label": {
+        "en": "Access key ID",
+        "de": "Zugriffsschlüssel-ID",
+        "fr": "ID de clé d'accès",
+        "es": "ID de clave de acceso",
+        "it": "ID chiave di accesso"
+      },
+      "help": {
+        "en": "A key that may only list and read (s3:ListBucket, s3:GetObject). A connector at your organisation reads it from CONNECTOR_ACCESS_KEY_ID.",
+        "de": "Ein Schlüssel, der nur auflisten und lesen darf (s3:ListBucket, s3:GetObject). Ein Connector bei Ihnen liest ihn aus CONNECTOR_ACCESS_KEY_ID."
+      },
+      "required": true,
+      "scope": "local"
+    },
+    {
+      "key": "secretAccessKey",
+      "type": "secret",
+      "label": {
+        "en": "Secret access key",
+        "de": "Geheimer Zugriffsschlüssel",
+        "fr": "Clé d'accès secrète",
+        "es": "Clave de acceso secreta",
+        "it": "Chiave di accesso segreta"
+      },
+      "required": true,
+      "scope": "local"
+    }
+  ],
+  "sourceSettings": [
+    {
+      "key": "bucket",
+      "type": "string",
+      "label": { "en": "Bucket", "de": "Bucket", "fr": "Bucket", "es": "Bucket", "it": "Bucket" },
+      "required": true
+    },
+    {
+      "key": "prefix",
+      "type": "path",
+      "label": {
+        "en": "Folder (prefix)",
+        "de": "Ordner (Präfix)",
+        "fr": "Dossier (préfixe)",
+        "es": "Carpeta (prefijo)",
+        "it": "Cartella (prefisso)"
+      },
+      "browse": true
+    },
+    {
+      "key": "include",
+      "type": "list",
+      "label": { "en": "Include", "de": "Einschließen", "fr": "Inclure", "es": "Incluir", "it": "Includi" },
+      "default": ["**/*.{pdf,docx,pptx,xlsx,md,txt,html,htm}"]
+    },
+    {
+      "key": "exclude",
+      "type": "list",
+      "label": { "en": "Leave out", "de": "Auslassen", "fr": "Exclure", "es": "Excluir", "it": "Escludi" },
+      "default": []
+    }
+  ]
+}

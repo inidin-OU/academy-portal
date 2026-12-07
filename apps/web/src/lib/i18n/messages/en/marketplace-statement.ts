@@ -1,0 +1,60 @@
+/** Finances → Sales & payments → Marktplatz-Abrechnung and the platform's balances of organisations (ADR 0205). */
+export default {
+  title: "Marketplace statement",
+  sellsThrough: "sells through the marketplace",
+  terms: {
+    agency: "Your organisation is the seller; the platform arranges the sale.",
+    resale: "The platform sells in its own name and pays your organisation its share.",
+    commission:
+      "Commission: {percent} % of the net price plus {fixed} per sale. A share can be paid out {days} days after payment, for a live session not before it.",
+  },
+  balance: {
+    held: "Held",
+    available: "Available",
+    total: "Total owed",
+  },
+  payoutsLater: "Payouts of available shares run as the platform has set them up.",
+  noEntries: "No marketplace sales yet.",
+  kinds: {
+    opening: "Opening balance",
+    sale: "Sale",
+    refund: "Refund",
+    dispute: "Dispute",
+    dispute_won: "Dispute won",
+    adjustment: "Adjustment",
+    payout: "Payout",
+  },
+  cols: {
+    date: "Date",
+    item: "What",
+    gross: "Gross",
+    tax: "Tax",
+    commission: "Commission",
+    share: "Share",
+    available: "Available from",
+  },
+  sellerMissing: "Seller data still missing: {fields}.",
+  selfBillingMissing: "Self-billing not yet agreed.",
+  negative:
+    "Your marketplace balance is {amount} below zero (a refund or dispute after a payout). It is set off against your next payouts; if they don't make it good within the platform's claim days, the platform claims it.",
+  commissionTitle: "Commission invoices",
+  commissionInvoice: "Invoice {number}",
+  commissionIssue: "Issue the invoice",
+  commissionCredit: "Credit note {number}",
+  commissionIssueCredit: "Issue the credit note",
+  commissionRunning: "month still running",
+  commissionFrom: "can be issued from {day}",
+  commissionCorrection: "Corrective invoice {number} for {corrects}",
+  commissionCorrectionPending: "Correction to {corrects}: issued within six hours",
+  report: {
+    title: "Yearly sellers' report",
+    year: "Year",
+    quarter: "Quarter",
+    consideration: "Paid or credited",
+    activities: "Sales",
+    csv: "CSV",
+    none: "No marketplace sales in this year.",
+    noteOrganisation:
+      "This is the platform's report about your marketplace sales. Platforms in the EU may have to send it to their tax authority; check your own duties with your tax adviser.",
+  },
+};

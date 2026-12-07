@@ -1,0 +1,23 @@
+[Unit]
+Description=Academy connector host (knowledge sources the portal connects itself)
+After=network-online.target Academy-api.service
+Wants=network-online.target
+# Started, stopped and restarted together with academy.target.
+PartOf=academy.target
+
+[Service]
+WorkingDirectory=/opt/academy/apps/connector-host
+# CONNECTOR_HOST_SECRET (the same as in the API's settings) and PORTAL_URL.
+EnvironmentFile=/etc/academy/connectors.env
+ExecStart=/usr/bin/node dist/main.js
+Restart=always
+RestartSec=5
+# It holds organisations' cloud credentials in memory: its own throwaway user, nothing to write.
+DynamicUser=yes
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+
+[Install]
+WantedBy=academy.target

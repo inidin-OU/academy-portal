@@ -1,0 +1,68 @@
+// Made by `pnpm i18n:translate` (ADR 0240): change the English text, or overrides/es.json, not this file.
+import type en from "../en/inbox";
+import type { Widen } from "../../types";
+
+export default {
+  title: "Mensajes",
+  subtitleLearner:
+    "Escriba a las personas con quienes aprende y trabaja: las encuentra en Contactos. Las preguntas que haga desde una lección también llegan aquí.",
+  subtitleStaff:
+    "Mensajes de estudiantes y colegas, preguntas desde las lecciones y respuestas de las sesiones en directo.",
+  newMessage: "Nuevo mensaje",
+  empty: "Todavía no hay mensajes.",
+  pick: "Elija una conversación a la izquierda.",
+  back: "Todos los mensajes",
+  unread: "{count, plural, one {# mensaje sin leer} other {# mensajes sin leer}}",
+  kinds: {
+    direct: "Mensaje",
+    question: "Pregunta del curso",
+    live: "Sesión en directo",
+  },
+  onlyYou: "Solo usted",
+  with: "Con",
+  you: "Usted",
+  formerMember: "Antiguo miembro",
+  reply: "Responder",
+  replyPlaceholder: "Escriba una respuesta… (Ctrl+Intro para enviar)",
+  send: "Enviar",
+  typing: "{name} está escribiendo…",
+  typingSeveral: "{names} están escribiendo…",
+  readBy: "Leído por {names}",
+  readByAll: "Leído por todos",
+  noReplyLive:
+    "Estas son las respuestas de una sesión en directo para todos los participantes. Para preguntar algo, escriba un mensaje nuevo al formador.",
+  to: "Para",
+  toHintLearner: "Todas las personas que encuentra en Contactos.",
+  searchPeople: "Buscar por nombre…",
+  removeRecipient: "Quitar a {name}",
+  subject: "Asunto",
+  message: "Mensaje",
+  askedIn: "Preguntado en",
+  fromLive: "De",
+  liveSession: "Sesión en directo",
+  atSlide: "diapositiva {n}",
+  atTime: "en {time}",
+  open: "Abrir",
+  tabs: {
+    conversations: "Conversaciones",
+    contacts: "Contactos",
+  },
+  contacts: {
+    search: "Buscar contactos",
+    searchColleagues: "Buscar compañeros por nombre o correo…",
+    searchMine: "Buscar a sus formadores y compañeros de curso…",
+    noResults: "No se encontró a nadie.",
+    empty: "Sus formadores y compañeros de curso aparecen aquí en cuanto reserve un curso o una sesión en directo.",
+    emptyColleagues: "Busque compañeros arriba. Sus clases, cursos y su equipo también aparecen aquí.",
+    classTeachers: "Docentes · {name}",
+    classmates: "Compañeros · {name}",
+    course: "Curso · {title}",
+    live: "Sesión en directo · {title}",
+    manager: "Mi responsable",
+    reports: "Dependen de mí",
+    peers: "Mi equipo",
+    admins: "Administradores",
+    write: "Escribir",
+    writeTo: "Escribir a {name}",
+  },
+} satisfies Widen<typeof en>;

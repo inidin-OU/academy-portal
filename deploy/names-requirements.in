@@ -1,0 +1,15 @@
+# What deploy/install-names.sh installs (ADR 0470). The lock beside it, with every package's
+# version and hashes, is made from this file (and only from it), nothing newer than a week:
+#   uv pip compile deploy/names-requirements.in --universal --python-version 3.11 --generate-hashes \
+#     --only-binary :all: --index-url https://pypi.org/simple --exclude-newer <a week ago> \
+#     --no-header -o deploy/names-requirements.txt
+# (then put the header of deploy/names-requirements.txt back).
+# Presidio (MIT) finds the people; spaCy (MIT) and its pipelines read the text.
+presidio-analyzer==2.2.366
+spacy>=3.8.0,<3.9.0
+# The pipelines' licences (ADR 0470): English and German are MIT, and the
+# multilingual one (WikiNER, MIT) reads every other language. Left out on purpose: Italian
+# (CC BY-NC-SA 3.0, not for commercial use), Spanish (GPL-3.0) and French (LGPL-LR).
+en-core-web-md @ https://github.com/explosion/spacy-models/releases/download/en_core_web_md-3.8.0/en_core_web_md-3.8.0-py3-none-any.whl
+de-core-news-md @ https://github.com/explosion/spacy-models/releases/download/de_core_news_md-3.8.0/de_core_news_md-3.8.0-py3-none-any.whl
+xx-ent-wiki-sm @ https://github.com/explosion/spacy-models/releases/download/xx_ent_wiki_sm-3.8.0/xx_ent_wiki_sm-3.8.0-py3-none-any.whl

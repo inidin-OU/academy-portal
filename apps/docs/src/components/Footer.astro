@@ -1,0 +1,123 @@
+---
+// Starlight's footer (pagination), and under it who runs the site (ADR 0274): the operator's name,
+// address, contact, registry code and VAT number, as the E-Commerce Directive (Art. 5) and Estonia's
+// Information Society Services Act (§ 4) ask of a company's website, and the links to the legal notice,
+// the privacy and cookie policies on the website and the operator's own website. All of it from the
+// API at build time (scripts/brand.mjs, src/footer.mjs); without it the footer names no one.
+import Default from "@astrojs/starlight/components/Footer.astro";
+
+type Footer = {
+  company: string;
+  address: string[];
+  email: string | null;
+  phone: string | null;
+  registrationNumber: string | null;
+  vatNumber: string | null;
+  website: { url: string; label: string } | null;
+  legal: { label: string; url: string }[];
+};
+// The file scripts/brand.mjs writes before every build; missing (e.g. a type check) is no operator.
+const files = import.meta.glob<{ default: { product?: string | null; footer?: Footer | null } }>("../brand/brand.json", { eager: true });
+const brand = Object.values(files)[0]?.default;
+const footer = brand?.footer ?? null;
+const product = brand?.product ?? "Academy";
+const year = new Date().getFullYear();
+const details = footer
+  ? [
+      footer.registrationNumber && `Registry code ${footer.registrationNumber}`,
+      footer.vatNumber && `VAT number ${footer.vatNumber}`,
+    ].filter(Boolean)
+  : [];
+---
+
+<Default />
+<div class="academy-footer not-content">
+  <span class="academy-bar" aria-hidden="true"></span>
+  {
+    footer ? (
+      <>
+        <address class="academy-footer-operator">
+          <p>
+            <strong>{footer.company}</strong>
+            {footer.address.length > 0 && <span>{footer.address.join(", ")}</span>}
+          </p>
+          <p>
+            {footer.email && (
+              <span>
+                Email <a href={`mailto:${footer.email}`}>{footer.email}</a>
+              </span>
+            )}
+            {footer.phone && (
+              <span>
+                Phone <a href={`tel:${footer.phone.replace(/[^\d+]/g, "")}`}>{footer.phone}</a>
+              </span>
+            )}
+            {details.map((d) => <span>{d}</span>)}
+          </p>
+        </address>
+        <nav aria-label="Legal" class="academy-footer-links">
+          {footer.legal.map((l) => <a href={l.url}>{l.label}</a>)}
+          {footer.website && (
+            <a href={footer.website.url} rel="noopener">
+              {footer.website.label}
+            </a>
+          )}
+        </nav>
+        <p class="academy-footer-copy">
+          © {year} {footer.company}
+        </p>
+      </>
+    ) : (
+      <p class="academy-footer-copy">{product} handbooks</p>
+    )
+  }
+</div>
+
+<style>
+  .academy-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 0.6rem;
+    margin-top: 2.5rem;
+    padding-top: 0.25rem;
+    font-size: var(--sl-text-xs);
+    line-height: 1.6;
+    color: var(--sl-color-gray-3);
+  }
+  .academy-footer .academy-bar {
+    margin: 0 0 0.4rem;
+  }
+  .academy-footer p {
+    margin: 0;
+  }
+  .academy-footer-operator {
+    font-style: normal;
+  }
+  .academy-footer-operator p {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1rem;
+  }
+  .academy-footer-operator strong {
+    color: var(--sl-color-gray-2);
+    font-weight: 600;
+  }
+  .academy-footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 1.25rem;
+  }
+  .academy-footer a {
+    color: var(--sl-color-gray-2);
+    text-decoration: none;
+    text-underline-offset: 0.2em;
+  }
+  .academy-footer a:hover,
+  .academy-footer a:focus-visible {
+    color: var(--sl-color-accent);
+    text-decoration: underline;
+  }
+  .academy-footer-links a {
+    font-weight: 600;
+  }
+</style>

@@ -1,0 +1,29 @@
+# The build context of deploy/docker/Dockerfile: the repository without what is made or installed.
+**/node_modules
+**/.next
+**/dist
+**/dist-agent
+**/coverage
+.git
+.data
+.local
+.cache
+.claude
+.pnpm-store
+# Settings and keys of a checkout never go into an image (POR-C-X002): no env file anywhere, only
+# the committed examples. deploy/docker/.env and api.env are the installation's, read at run time.
+**/.env
+**/.env.*
+**/*.env
+!**/.env.example
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+# Key files that carry no extension: SSH keys and Java keystores.
+**/id_rsa*
+**/id_dsa*
+**/id_ecdsa*
+**/id_ed25519*
+**/*.jks
+**/*.keystore

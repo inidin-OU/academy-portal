@@ -1,0 +1,73 @@
+{
+  "id": "academy.people-csv",
+  "name": {
+    "en": "People from a local CSV file",
+    "de": "Personen aus einer lokalen CSV-Datei",
+    "fr": "Personnes d'un fichier CSV local",
+    "es": "Personas de un archivo CSV local",
+    "it": "Persone da un file CSV locale"
+  },
+  "description": {
+    "en": "Reads an export (DATEV, SAP, an HR database, Excel) saved as CSV on a server inside your network and delivers its people to the HR connection.",
+    "de": "Liest einen Export (DATEV, SAP, eine HR-Datenbank, Excel), der als CSV auf einem Server in Ihrem Netz liegt, und liefert die Personen an die HR-Verbindung.",
+    "fr": "Lit un export (DATEV, SAP, une base RH, Excel) enregistré en CSV sur un serveur de votre réseau et fournit ses personnes à la connexion RH.",
+    "es": "Lee una exportación (DATEV, SAP, una base de datos de RR. HH., Excel) guardada como CSV en un servidor de su red y entrega sus personas a la conexión de RR. HH.",
+    "it": "Legge un'esportazione (DATEV, SAP, un database HR, Excel) salvata come CSV su un server della vostra rete e fornisce le sue persone alla connessione HR."
+  },
+  "version": "1.1.0",
+  "protocol": 1,
+  "publisher": "Academy",
+  "contentTypes": [],
+  "capabilities": { "sync": true, "people": true },
+  "settings": [
+    {
+      "key": "file",
+      "type": "path",
+      "label": { "en": "CSV file", "de": "CSV-Datei" },
+      "help": {
+        "en": "e.g. \\\\fileserver\\exports\\people.csv or /data/people.csv. The first row names the columns: email, firstName, lastName, name, jobTitle, department, location, employeeNumber, entryDate, endDate, status, managerEmail, managerId.",
+        "de": "z. B. \\\\fileserver\\exports\\people.csv oder /data/people.csv. Die erste Zeile benennt die Spalten: email, firstName, lastName, name, jobTitle, department, location, employeeNumber, entryDate, endDate, status, managerEmail, managerId."
+      },
+      "required": true,
+      "scope": "local"
+    },
+    {
+      "key": "layout",
+      "type": "select",
+      "label": { "en": "Column names", "de": "Spaltennamen" },
+      "default": "standard",
+      "scope": "local",
+      "help": {
+        "en": "DATEV: a master-data export from DATEV Lohn und Gehalt or LODAS with German field names (Personalnummer, Vorname, Familienname, E-Mail, Eintrittsdatum, Austrittsdatum, …).",
+        "de": "DATEV: ein Stammdatenexport aus DATEV Lohn und Gehalt oder LODAS mit deutschen Feldnamen (Personalnummer, Vorname, Familienname, E-Mail, Eintrittsdatum, Austrittsdatum, …)."
+      },
+      "options": [
+        { "value": "standard", "label": { "en": "The academy's sample file", "de": "Beispieldatei der Akademie" } },
+        { "value": "datev", "label": { "en": "DATEV Lohn und Gehalt / LODAS" } }
+      ]
+    },
+    {
+      "key": "idColumn",
+      "type": "select",
+      "label": { "en": "Id of a person", "de": "Kennung einer Person" },
+      "default": "email",
+      "scope": "local",
+      "options": [
+        { "value": "email", "label": { "en": "Email address", "de": "E-Mail-Adresse" } },
+        { "value": "employeeNumber", "label": { "en": "Staff number", "de": "Personalnummer" } }
+      ]
+    },
+    {
+      "key": "encoding",
+      "type": "select",
+      "label": { "en": "Encoding", "de": "Zeichenkodierung" },
+      "default": "utf-8",
+      "scope": "local",
+      "options": [
+        { "value": "utf-8", "label": { "en": "UTF-8" } },
+        { "value": "windows-1252", "label": { "en": "Windows-1252" } }
+      ]
+    }
+  ],
+  "sourceSettings": []
+}

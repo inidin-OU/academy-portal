@@ -1,0 +1,32 @@
+[Unit]
+Description=Academy live relay node (browsers talk only to the installation's servers, ADR 0334)
+After=network-online.target
+Wants=network-online.target
+# Started, stopped and restarted together with academy.target.
+PartOf=academy.target
+
+[Service]
+WorkingDirectory=/opt/academy/apps/relay
+# RELAY_DATABASE_URL (the role academy_relay), RELAY_NODE_KEY, RELAY_PUBLIC_URL, … (deploy/relay.env.example).
+EnvironmentFile=/etc/academy/relay.env
+ExecStart=/usr/bin/node dist/main.js
+Restart=always
+RestartSec=3
+# Holds providers' short-lived session secrets in memory, keeps nothing: its own throwaway user,
+# nothing to write, no other process to see.
+DynamicUser=yes
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+RestrictNamespaces=true
+LockPersonality=true
+LimitNOFILE=65536
+
+[Install]
+WantedBy=academy.target

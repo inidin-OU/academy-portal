@@ -1,0 +1,142 @@
+// Made by `pnpm i18n:translate` (ADR 0240): change the English text, or overrides/de.json, not this file.
+import type en from "../en/trainer";
+import type { Widen } from "../../types";
+
+export default {
+  tab: "Sprachen",
+  intro:
+    "Ihre Sprachen: wie gut Sie jede Fertigkeit beherrschen, soweit bekannt, ein Einstufungsgespräch für Ihr Niveau und Gespräche mit dem Partner auf Ihrem Niveau.",
+  back: "Zurück",
+  placement: "Einstufung",
+  talk: "Gespräch führen",
+  finishPlacement: "Einstufung abschließen",
+  placementIntro:
+    "Beantworten Sie die Fragen des Partners so gut Sie können; nichts wird korrigiert. Schließen Sie dann ab, um die Einschätzung zu sehen.",
+  estimate: "Eine KI-Einschätzung aus der Einstufung, keine Note.",
+  placementStart: {
+    title: "Einstufung in {language}",
+    what: "Der KI-Partner stellt Ihnen einige Fragen, von leicht bis schwierig. Nichts wird korrigiert. Wenn Sie fertig sind, schätzt eine KI anhand Ihrer Antworten Ihr Niveau für jede Fertigkeit ein.",
+    use: "Das Ergebnis zeigt nur Ihr Übungsniveau an, das Sie jederzeit ändern können. Es ist nur für Sie sichtbar, beeinflusst weder Ihren Zugang noch Ihre Noten oder Ihre Arbeit und wird für niemanden sonst freigegeben. Es passiert nichts, bevor Sie auf die Schaltfläche klicken.",
+    start: "Einstufungstest starten",
+  },
+  evidence: {
+    title: "Lernnachweise",
+    switch: "Lernnachweise erfassen",
+    hint: "Nach einer Übung hält die KI fest, was Sie geschafft haben. Mit genug solchen Nachweisen steigt Ihr Niveau hier. Nur Sie sehen sie; es ist keine Note. Aus: Übungen enden nur mit einer Zusammenfassung und neuen Wörtern. Sie können es jederzeit ausschalten.",
+    organisationOff:
+      "Ihre Organisation hat die Lernnachweise nicht aktiviert. Die Lerneinheiten enden mit einer Zusammenfassung und neuen Vokabeln.",
+    rightsOff:
+      "Sie haben der Auswertung Ihres Lernens widersprochen oder sie eingeschränkt, daher werden keine Lernnachweise erfasst. Das können Sie unter Mein Konto → Daten ändern.",
+  },
+  remove: "Entfernen",
+  add: "Sprache hinzufügen",
+  language: "Sprache",
+  myLevel: "Mein Niveau",
+  myLevelHint: "Ihre eigene Einschätzung; eine Einstufung schätzt es genauer.",
+  addButton: "Hinzufügen",
+  levels: {
+    unknown: "unbekannt",
+    preA1: "Vor A1",
+  },
+  source: {
+    none: "nicht eingestuft",
+    self: "eigene Einschätzung",
+    placement: "eingeschätzt",
+    evidence: "aus Ihren Sitzungen",
+  },
+  skills: {
+    listening: "Hören",
+    reading: "Lesen",
+    speaking: "Sprechen",
+    writing: "Schreiben",
+    interaction: "Gespräch",
+    pronunciation: "Aussprache",
+    vocabulary: "Wortschatz",
+    grammar: "Grammatik",
+  },
+  practise: "Jetzt üben",
+  situationButton: "Situation üben",
+  pause: "Pausieren",
+  finish: "Abschließen",
+  resume: "Fortsetzen",
+  correction: "Korrekturen",
+  goal: "Ziel: {goal}",
+  situationShown: "Situation: {scenario} · Partner: {aiRole} · Ziel: {goal}",
+  modes: {
+    guided: "Geführtes Üben",
+    situation: "Situation",
+    free: "Gespräch",
+    focus: "Schwerpunkt",
+  },
+  corrections: {
+    immediate: "sofort",
+    after_turn: "in der Antwort",
+    after_activity: "am Ende",
+    on_request: "nur auf Nachfrage",
+  },
+  situation: {
+    scenario: "Die Situation, z. B. ein Café in Paris",
+    aiRole: "Die Rolle des Partners, z. B. der Kellner",
+    goal: "Mein Ziel, z. B. bestellen und zahlen",
+    start: "Starten",
+    ideas: {
+      cafe: {
+        label: "Café",
+        scenario: "Ein Café",
+        aiRole: "Die Kellnerin",
+        goal: "Bestellen und zahlen",
+      },
+      hotel: {
+        label: "Hotel",
+        scenario: "Die Rezeption eines Hotels",
+        aiRole: "Der Rezeptionist",
+        goal: "Einchecken und nach dem Frühstück fragen",
+      },
+      doctor: {
+        label: "Arzt",
+        scenario: "Eine Arztpraxis",
+        aiRole: "Die Ärztin",
+        goal: "Beschwerden beschreiben und Rat verstehen",
+      },
+      directions: {
+        label: "Weg fragen",
+        scenario: "Eine Straße in der Stadt",
+        aiRole: "Ein Passant",
+        goal: "Nach dem Weg fragen und ihn verstehen",
+      },
+      phone: {
+        label: "Telefonat",
+        scenario: "Ein Anruf bei einer Firma",
+        aiRole: "Die Mitarbeiterin am Telefon",
+        goal: "Einen Termin vereinbaren",
+      },
+    },
+  },
+  actions: {
+    slower: "Langsamer",
+    example: "Ein Beispiel",
+    explain: "In meiner Sprache erklären",
+    repeat: "Wiederholen",
+    slowerSay: "Bitte sprich langsamer und mit einfacheren Wörtern.",
+    exampleSay: "Kannst du mir ein Beispiel geben?",
+    explainSay: "Bitte erkläre das in meiner Sprache.",
+    repeatSay: "Bitte sag das noch einmal, langsamer.",
+  },
+  due: "Wieder fällig",
+  review: "Wiederholen",
+  stages: {
+    met: "kennengelernt",
+    helped: "mit Hilfe",
+    alone: "selbstständig",
+    again: "wieder selbstständig",
+  },
+  learned: {
+    title: "Heute gelernt: {language}",
+    words: "Neue Wörter",
+    save: "Als Karteikarten speichern",
+    saved: "Als Karteikarten gespeichert.",
+    proOnly: "Das Speichern als Karteikarten gibt es mit Pro.",
+    shown: "Was Sie gezeigt haben",
+    forYou: "Nur für Sie: eine KI-Sicht auf diese Sitzung, keine Note.",
+  },
+} satisfies Widen<typeof en>;

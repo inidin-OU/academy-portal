@@ -1,0 +1,153 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<!-- Renders Creative Space diagrams. It runs in an iframe sandboxed without allow-same-origin:
+     no cookies, no storage, no access to the portal. The portal shows the SVG as an image. -->
+<script src="./mermaid.min.js"></script>
+</head>
+<body>
+<script>
+  mermaid.initialize({
+    startOnLoad: false, securityLevel: "strict", htmlLabels: false,
+    maxTextSize: 50000, maxEdges: 500, theme: "default",
+    fontFamily: "Inter, Arial, sans-serif",
+  });
+  let n = 0;
+  // Shapes mode (ADR 0112): the drawn diagram measured as plain geometry (boxes, ellipses, point
+  // lists, texts) in the diagram's own coordinates, so the portal can rebuild it as canvas shapes.
+  // Only numbers, colours and text leave this frame.
+  const SKIP = new Set(["defs", "marker", "clippath", "mask", "pattern", "symbol", "lineargradient", "radialgradient", "style", "title", "desc"]);
+  function colour(v) {
+    if (!v || v === "none") return null;
+    // Gradients (Sankey flows) as one quiet colour.
+    if (v.startsWith("url(")) return "#94a3b8";
+    const m = v.match(/rgba?\(([^)]+)\)/);
+    if (!m) return /^#[0-9a-f]{6}$/i.test(v) ? v : null;
+    const [r, g, b, a = 1] = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);
+    if (!(a > 0)) return null;
+    return "#" + [r, g, b].map((x) => Math.max(0, Math.min(255, Math.round(x))).toString(16).padStart(2, "0")).join("");
+  }
+  function measure(root) {
+    const out = [], inv = root.getScreenCTM().inverse();
+    const shown = (el) => {
+      for (let x = el; x && x !== root; x = x.parentElement) {
+        if (SKIP.has(x.tagName.toLowerCase())) return false;
+        const s = getComputedStyle(x);
+        if (s.display === "none" || s.visibility === "hidden" || Number(s.opacity) === 0) return false;
+      }
+      return true;
+    };
+    const at = (m, x, y) => { const p = new DOMPoint(x, y).matrixTransform(m); return [Math.round(p.x * 10) / 10, Math.round(p.y * 10) / 10]; };
+    const marker = (el, end) => { const v = el.getAttribute(end) || getComputedStyle(el).getPropertyValue(end); return !!v && v !== "none"; };
+    // Fewer points on straight runs: Ramer-Douglas-Peucker.
+    const simplify = (pts, eps) => {
+      if (pts.length < 3) return pts;
+      const [ax, ay] = pts[0], [bx, by] = pts[pts.length - 1], len = Math.hypot(bx - ax, by - ay);
+      // A closed outline starts and ends at the same point: measure from that point instead of a line.
+      const dist = (p) => (len < 1e-6 ? Math.hypot(p[0] - ax, p[1] - ay) : Math.abs((bx - ax) * (ay - p[1]) - (ax - p[0]) * (by - ay)) / len);
+      let far = 0, idx = 0;
+      for (let i = 1; i < pts.length - 1; i++) { const d = dist(pts[i]); if (d > far) { far = d; idx = i; } }
+      return far > eps ? [...simplify(pts.slice(0, idx + 1), eps).slice(0, -1), ...simplify(pts.slice(idx), eps)] : [pts[0], pts[pts.length - 1]];
+    };
+    // Mermaid also uses a dash pattern to stop a line short of its arrowhead ("0 0 32 4"):
+    // a line is dashed only when its pattern repeats along it.
+    const dashed = (el, v) => {
+      const parts = (v || "").split(/[ ,]+/).map(parseFloat).filter((x) => x > 0);
+      if (!parts.length) return false;
+      let length = Infinity; try { if (el.getTotalLength) length = el.getTotalLength(); } catch {}
+      return parts.reduce((a, b) => a + b, 0) < 0.6 * length;
+    };
+    const style = (el) => {
+      const s = getComputedStyle(el), fill = colour(s.fill), stroke = colour(s.stroke);
+      let op = 1; for (let x = el; x && x !== root; x = x.parentElement) op *= Number(getComputedStyle(x).opacity) || 1;
+      op *= Number(fill ? s.fillOpacity : s.strokeOpacity) || 1;
+      return { fill, stroke, sw: parseFloat(s.strokeWidth) || 1, dash: dashed(el, s.strokeDasharray), op: Math.round(Math.max(0.1, Math.min(1, op)) * 100) };
+    };
+    for (const el of root.querySelectorAll("rect,circle,ellipse,line,polyline,polygon,path,text,foreignObject")) {
+      if (out.length >= 4000) break;
+      if (!shown(el)) continue;
+      const tag = el.tagName.toLowerCase(), m = inv.multiply(el.getScreenCTM()), scale = Math.hypot(m.a, m.b) || 1;
+      const turned = Math.abs(m.b) > 1e-3 || Math.abs(m.c) > 1e-3;
+      if (tag === "text" || tag === "foreignobject") {
+        const lines = tag === "text" && el.querySelector(":scope > tspan") ? [...el.querySelectorAll(":scope > tspan")].map((t) => t.textContent.trim()) : (tag === "text" ? el.textContent : el.innerText || el.textContent).split("\n").map((t) => t.trim());
+        const text = lines.filter(Boolean).join("\n").slice(0, 2000);
+        if (!text) continue;
+        const b = el.getBBox(), [x, y] = at(m, b.x, b.y), [x2, y2] = at(m, b.x + b.width, b.y + b.height);
+        // The colour and size sit on the innermost text part (a sequence diagram's names on their tspans).
+        const inner = tag === "text" ? [...el.querySelectorAll("tspan")].find((t) => !t.querySelector("tspan")) || el : (el.querySelector("span,div,p") || el), s = getComputedStyle(inner);
+        const anchor = tag === "text" ? getComputedStyle(el).textAnchor : "middle";
+        out.push({ k: "text", x: Math.min(x, x2), y: Math.min(y, y2), w: Math.abs(x2 - x), h: Math.abs(y2 - y), text, size: (parseFloat(s.fontSize) || 16) * scale,
+          color: colour(tag === "text" ? s.fill : s.color) || "#1e1e1e", align: anchor === "middle" ? "center" : anchor === "end" ? "right" : "left", angle: turned ? Math.atan2(m.b, m.a) : 0 });
+        continue;
+      }
+      const st = style(el);
+      if (!st.fill && !st.stroke) continue;
+      st.sw *= scale;
+      if (!turned && (tag === "rect" || tag === "circle" || tag === "ellipse")) {
+        const b = el.getBBox(); if (!(b.width > 0 && b.height > 0)) continue;
+        const [x, y] = at(m, b.x, b.y), [x2, y2] = at(m, b.x + b.width, b.y + b.height);
+        out.push({ k: tag === "rect" ? "rect" : "ellipse", x, y, w: x2 - x, h: y2 - y, round: tag === "rect" && Number(el.getAttribute("rx") || 0) > 0, ...st });
+        continue;
+      }
+      // Lines, polygons and paths as point lists; a path is split where it moves to a new start.
+      let parts;
+      if (tag === "line") parts = [{ pts: [[+el.getAttribute("x1"), +el.getAttribute("y1")], [+el.getAttribute("x2"), +el.getAttribute("y2")]], closed: false }];
+      else if (tag === "polyline" || tag === "polygon") parts = [{ pts: [...el.points].map((p) => [p.x, p.y]), closed: tag === "polygon" }];
+      else {
+        const d = tag === "path" ? el.getAttribute("d") || "" : null;
+        const subs = d !== null ? d.split(/(?=M)/).map((x) => x.trim()).filter(Boolean) : [null];
+        parts = subs.slice(0, 50).map((sub) => {
+          const probe = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          if (sub === null) {
+            const b = el.getBBox(), rx = b.width / 2, ry = b.height / 2, cx = b.x + rx, cy = b.y + ry;
+            probe.setAttribute("d", tag === "rect" ? `M${b.x} ${b.y}H${b.x + b.width}V${b.y + b.height}H${b.x}Z` : `M${cx - rx} ${cy}a${rx} ${ry} 0 1 0 ${2 * rx} 0a${rx} ${ry} 0 1 0 ${-2 * rx} 0Z`);
+          } else probe.setAttribute("d", sub);
+          el.parentNode.appendChild(probe);
+          let pts = [];
+          try {
+            const total = probe.getTotalLength(), steps = Math.max(1, Math.min(300, Math.ceil(total / 4)));
+            for (let i = 0; i <= steps; i++) { const p = probe.getPointAtLength((total * i) / steps); pts.push([p.x, p.y]); }
+          } catch { pts = []; }
+          probe.remove();
+          return { pts, closed: sub === null || /[Zz]\s*$/.test(sub) };
+        });
+      }
+      parts.forEach((part, i) => {
+        if (part.pts.length < 2 || out.length >= 4000) return;
+        const pts = simplify(part.pts.map(([x, y]) => at(m, x, y)), 0.6);
+        out.push({ k: "poly", pts, closed: part.closed, ...st, fill: part.closed ? st.fill : null,
+          start: i === 0 && marker(el, "marker-start"), end: i === parts.length - 1 && marker(el, "marker-end") });
+      });
+    }
+    // What Mermaid draws outside its picture (a Gantt chart's line for today) is cut off there; here too.
+    const vb = root.viewBox && root.viewBox.baseVal && root.viewBox.baseVal.width > 0 ? root.viewBox.baseVal : root.getBBox();
+    const inView = (x1, y1, x2, y2) => x2 >= vb.x - 2 && x1 <= vb.x + vb.width + 2 && y2 >= vb.y - 2 && y1 <= vb.y + vb.height + 2;
+    return out.filter((i) => {
+      if (i.k !== "poly") return inView(i.x, i.y, i.x + i.w, i.y + i.h);
+      const xs = i.pts.map((p) => p[0]), ys = i.pts.map((p) => p[1]);
+      return inView(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys));
+    });
+  }
+  addEventListener("message", async (event) => {
+    if (event.source !== parent) return;
+    const { id, source, shapes } = event.data || {};
+    if (typeof id !== "number" || typeof source !== "string" || source.length > 50000) return;
+    try {
+      const { svg } = await mermaid.render("diagram" + ++n, source);
+      if (shapes === true) {
+        const box = document.createElement("div");
+        box.innerHTML = svg;
+        document.body.appendChild(box);
+        parent.postMessage({ id, items: measure(box.querySelector("svg")) }, "*");
+      } else parent.postMessage({ id, svg }, "*");
+    } catch (error) {
+      parent.postMessage({ id, error: String((error && error.message) || error).slice(0, 600) }, "*");
+    } finally {
+      document.body.querySelectorAll("div,svg,iframe").forEach((node) => node.remove());
+    }
+  });
+  parent.postMessage({ ready: true }, "*");
+</script>
+</body>
+</html>

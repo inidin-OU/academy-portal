@@ -1,0 +1,98 @@
+{
+  "$comment": "The versions this repository builds and tests with (the versions bench, ADR 0525). Change one only with the owner's approval, in a pull request of its own, after a candidate run. scripts/versions-check.mjs checks the checkout against it.",
+  "node": "26.14.0",
+  "pnpm": "10.34.9",
+  "images": [
+    "almalinux:10@sha256:ccf217024b3d5e268cc208d1edb384a1edee6359370cf6ea1ecbc42254e57375",
+    "alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f",
+    "caddy:2.11@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b",
+    "debian:bookworm@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75",
+    "debian:trixie-slim@sha256:8aa5a7bf5a1955bddbe7d74fcdd0b91ab30e74362a8b73af672b0481b35b44a0",
+    "debian:trixie@sha256:3cda3ca472ce45507a5109c6a3907093e24d9ae67d55954c9a07a45665dafba2",
+    "eclipse-temurin:25-jdk@sha256:ce2ef9d2d67a68de5e196d4de9d743327c44a10b57fe02ec39f572c652cacfd3",
+    "ghcr.io/openbao/openbao:2.7.3@sha256:ba4b133eb9586630024e71a617e66f37f29cc3534cdd46a6233e098ceded8dc9",
+    "golang:1.27-trixie@sha256:f18c3d73a184fb0582828510722e723b63a93f7188d11dd223d9be6f6880e65d",
+    "mcr.microsoft.com/playwright:v1.59.1-noble@sha256:b0ab6f3cb99aa7803adbc14d9027ec1785fc6e433b97e134e0f8fe61683b6b53",
+    "mwader/static-ffmpeg:7.0.2@sha256:d9b22f65c2049d73bf8ae556bb4c5c7d45e9fb85939d87951ed98f22b0f19105",
+    "node:26-trixie-slim@sha256:e6bedef217677b276c591795e169840edd9096dbf13f29df8ef8d1856b8820bc",
+    "node:26.14.0-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f",
+    "node:26.14.0-bookworm-slim@sha256:c54438ba7af5c051f986abcbd084d07111a0c442343f3c27941806a4dddcb57c",
+    "node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389",
+    "pgvector/pgvector:0.8.7-pg16-trixie@sha256:c28c0b700f3f1b5eec14082b31ad6e7c8a566d14386323609c615315e7c0ffc8",
+    "pgvector/pgvector:0.8.7-pg17-trixie@sha256:89947206f52eac3a9df9b663df7e76987cbdc623be6576b3a524953d568700d7",
+    "pgvector/pgvector:0.8.7-pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd",
+    "php:8.4-cli-trixie@sha256:6b13a8678b38ca38e4e3950be57b664ed8c8706131a0586111f68792aede4c58",
+    "postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a",
+    "python:3.12-slim-trixie@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b",
+    "redis:7.4@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738",
+    "redis:7@sha256:2e3eb11462c4e3759e6972678dd051d150ff54b1e60714b3c33b701260172a90",
+    "redis:7@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738",
+    "rockylinux/rockylinux:9@sha256:bb5755f96bec05ff26165e779ec843d7167544be9e50770508f307019a6d05c4",
+    "ubuntu:24.04@sha256:562111b88caa79c71391c0c4d3c2114a7d5c35915c20561fd893cb1e07929e6b"
+  ],
+  "ci": {
+    "redis": "redis:7@sha256:2e3eb11462c4e3759e6972678dd051d150ff54b1e60714b3c33b701260172a90",
+    "postgres": "pgvector/pgvector:0.8.7-pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd",
+    "ffmpeg": "mwader/static-ffmpeg:7.0.2@sha256:d9b22f65c2049d73bf8ae556bb4c5c7d45e9fb85939d87951ed98f22b0f19105"
+  },
+  "own": ["academy-lab/*", "academy-env/*", "academy-img/*", "academy-portal-api", "academy-portal-web"],
+  "pins": {
+    "node install.sh lays out (the tested one, ADR 0565)": {
+      "file": "deploy/node-release.env",
+      "pattern": "^NODE_VERSION=([0-9.]+)$",
+      "value": "26.14.0"
+    },
+    "gVisor": {
+      "file": "deploy/install-gvisor.sh",
+      "pattern": "^gvisor_release=([0-9.]+)$",
+      "value": "20261109.0"
+    },
+    "corepack": {
+      "file": "scripts/release/pins.mjs",
+      "pattern": "COREPACK = \"([0-9.]+)\"",
+      "value": "0.36.0"
+    },
+    "GnuCOBOL in the lab image cobol": {
+      "file": "infra/lab-images/cobol/Dockerfile",
+      "pattern": "^ARG GNUCOBOL=([0-9.-]+)$",
+      "value": "3.2-3"
+    },
+    "yaml in the lab image workplace": {
+      "file": "infra/lab-images/workplace/package.json",
+      "pattern": "\"yaml\": \"([0-9.]+)\"",
+      "value": "2.9.1"
+    },
+    "@langchain/langgraph in the lab image workplace": {
+      "file": "infra/lab-images/workplace/package.json",
+      "pattern": "\"@langchain/langgraph\": \"([0-9.]+)\"",
+      "value": "1.7.5"
+    },
+    "@langchain/core in the lab image workplace": {
+      "file": "infra/lab-images/workplace/package.json",
+      "pattern": "\"@langchain/core\": \"([0-9.]+)\"",
+      "value": "1.4.2"
+    },
+    "@langchain/openai in the lab image workplace": {
+      "file": "infra/lab-images/workplace/package.json",
+      "pattern": "\"@langchain/openai\": \"([0-9.]+)\"",
+      "value": "1.8.4"
+    },
+    "zod in the lab image workplace": {
+      "file": "infra/lab-images/workplace/package.json",
+      "pattern": "\"zod\": \"([0-9.]+)\"",
+      "value": "4.6.6"
+    }
+  },
+  "allow": [
+    {
+      "file": ".gitea/workflows/installer-e2e.yml",
+      "match": "node-version-file: .e2e-src/old-portal/.nvmrc",
+      "why": "the update test runs the old release with the Node that release named"
+    },
+    {
+      "file": ".github/workflows/ci.yml",
+      "match": "node-version: ${{ steps.node.outputs.version }}",
+      "why": "the public CI tests with the Node install.sh lays out (deploy/node-release.env, the same version as .nvmrc, ADR 0565)"
+    }
+  ]
+}

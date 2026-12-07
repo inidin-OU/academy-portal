@@ -1,0 +1,142 @@
+// Made by `pnpm i18n:translate` (ADR 0240): change the English text, or overrides/et.json, not this file.
+import type en from "../en/trainer";
+import type { Widen } from "../../types";
+
+export default {
+  tab: "Keeled",
+  intro:
+    "Teie keeled: kui hästi te teadaolevalt iga oskust valdate, taseme määramise vestlus ja vestlus teie tasemele vastava partneriga.",
+  back: "Tagasi",
+  placement: "Taseme määramine",
+  talk: "Räägi",
+  finishPlacement: "Lõpeta taseme määramine",
+  placementIntro:
+    "Vastake partneri küsimustele nii hästi kui suudate; midagi ei parandata. Seejärel lõpetage, et näha hinnangut.",
+  estimate: "Taseme määramise põhjal antud AI-hinnang, mitte hinne.",
+  placementStart: {
+    title: "Tasehindamine {language}",
+    what: "Tehisintellekti partner esitab Teile mõned küsimused, alates lihtsamatest kuni raskemateni. Midagi ei parandata. Kui olete lõpetanud, hindab tehisintellekt Teie vastuste põhjal Teie taset iga oskuse kohta.",
+    use: "Milleks tulemus on mõeldud: ainult selle taseme jaoks, millel siin harjutate, mida saate igal ajal muuta. See on ainult teie jaoks. See ei määra juurdepääsu, hinnet ega midagi tööl, ja keegi teine seda ei näe. Midagi ei alga enne, kui vajutate nuppu.",
+    start: "Alustage taseme määramist",
+  },
+  evidence: {
+    title: "Õpitulemused",
+    switch: "Õpitulemuste salvestamine",
+    hint: "Pärast õppetundi märgib tehisintellekt ära, mida te suutsite. Kui neid on piisavalt, tõuseb teie tase siin. Seda näete ainult teie; see ei ole hinne. Väljas: õppetunnid lõpevad ainult kokkuvõtte ja uute sõnadega. Saate selle igal ajal välja lülitada.",
+    organisationOff:
+      "Teie organisatsioon ei ole õpitulemuste salvestamist sisse lülitanud. Õppetunnid lõpevad kokkuvõtte ja uute sõnadega.",
+    rightsOff:
+      "Olete esitanud vastuväite oma õppimise hindamisele või piiranud seda, seega õpitulemusi ei salvestata. Saate seda muuta menüüs „Minu konto“ → „Andmed“.",
+  },
+  remove: "Eemalda",
+  add: "Lisa keel",
+  language: "Keel",
+  myLevel: "Minu tase",
+  myLevelHint: "Teie enda hinnang; taseme määramine annab sellele täpsema hinnangu.",
+  addButton: "Lisa",
+  levels: {
+    unknown: "teadmata",
+    preA1: "Alla A1",
+  },
+  source: {
+    none: "ei ole hinnatud",
+    self: "teie oletus",
+    placement: "hinnanguline",
+    evidence: "teie seanssidest",
+  },
+  skills: {
+    listening: "Kuulamine",
+    reading: "Lugemine",
+    speaking: "Rääkimine",
+    writing: "Kirjutamine",
+    interaction: "Vestlus",
+    pronunciation: "Hääldus",
+    vocabulary: "Sõnavara",
+    grammar: "Grammatika",
+  },
+  practise: "Harjuta kohe",
+  situationButton: "Harjuta olukorda",
+  pause: "Peata",
+  finish: "Lõpeta",
+  resume: "Jätka",
+  correction: "Parandused",
+  goal: "Eesmärk: {goal}",
+  situationShown: "Olukord: {scenario} · Partner: {aiRole} · Eesmärk: {goal}",
+  modes: {
+    guided: "Juhendatud harjutus",
+    situation: "Olukord",
+    free: "Vestlus",
+    focus: "Fookus",
+  },
+  corrections: {
+    immediate: "kohe",
+    after_turn: "vastuses",
+    after_activity: "lõpus",
+    on_request: "ainult siis, kui ma küsin",
+  },
+  situation: {
+    scenario: "Olukord, nt kohvik Pariisis",
+    aiRole: "Partneri roll, nt kelner",
+    goal: "Minu eesmärk, nt tellida ja maksta",
+    start: "Alusta",
+    ideas: {
+      cafe: {
+        label: "Kohvik",
+        scenario: "Kohvik",
+        aiRole: "Ettekandja",
+        goal: "Tellida ja maksta",
+      },
+      hotel: {
+        label: "Hotell",
+        scenario: "Hotelli vastuvõtt",
+        aiRole: "Vastuvõtulaua töötaja",
+        goal: "Registreeruda ja küsida hommikusöögi kohta",
+      },
+      doctor: {
+        label: "Arst",
+        scenario: "Arsti vastuvõtt",
+        aiRole: "Arst",
+        goal: "Kirjeldada, mis viga on, ja mõista nõuannet",
+      },
+      directions: {
+        label: "Teejuhatus",
+        scenario: "Linnatänav",
+        aiRole: "Mööduja",
+        goal: "Küsida teed ja sellest aru saada",
+      },
+      phone: {
+        label: "Telefonikõne",
+        scenario: "Kõne ettevõttesse",
+        aiRole: "Telefonis olev inimene",
+        goal: "Leppida kokku aeg",
+      },
+    },
+  },
+  actions: {
+    slower: "Aeglasemalt",
+    example: "Näide",
+    explain: "Selgita minu keeles",
+    repeat: "Korda",
+    slowerSay: "Palun rääkige aeglasemalt ja kasutage lihtsamaid sõnu.",
+    exampleSay: "Kas saaksite tuua näite?",
+    explainSay: "Palun selgitage seda minu keeles.",
+    repeatSay: "Palun korrake aeglasemalt.",
+  },
+  due: "Uuesti kordamiseks",
+  review: "Harjuta uuesti",
+  stages: {
+    met: "kohatud",
+    helped: "abiga",
+    alone: "iseseisvalt",
+    again: "jälle iseseisvalt",
+  },
+  learned: {
+    title: "Täna õpitu keeles {language}",
+    words: "Uued sõnad",
+    save: "Salvesta õppekaartidena",
+    saved: "Salvestatud õppekaartidena.",
+    proOnly: "Õppekaartide salvestamine on saadaval Pro-paketiga.",
+    shown: "Mida te näitasite",
+    forYou: "Ainult teile: AI vaade sellele seansile, mitte kunagi hinne.",
+  },
+} satisfies Widen<typeof en>;

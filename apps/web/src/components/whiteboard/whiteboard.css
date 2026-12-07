@@ -1,0 +1,37 @@
+/* The shape library links to libraries.excalidraw.com (browse, publish); our boards do without it. */
+.excalidraw .default-sidebar-trigger,
+.excalidraw .library-menu-browse-button,
+.excalidraw .library-menu-dropdown-container {
+  display: none !important;
+}
+
+/* Tiles on the creative canvas (ADR 0099): thin, quiet scrollbars instead of the system's. */
+.creative-tile {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(148 163 184 / 0.55) transparent;
+}
+.creative-tile::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.creative-tile::-webkit-scrollbar-track {
+  background: transparent;
+}
+.creative-tile::-webkit-scrollbar-thumb {
+  background: rgb(148 163 184 / 0.55);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+.creative-tile::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(100 116 139 / 0.7);
+}
+.creative-tile::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+/* A tile's link only names its tool (https://tool.academy.invalid/…, ADR 0115): Excalidraw's link bar
+   above a selected element would offer a dead address, and other links are not kept on the canvas. */
+.creative-canvas .excalidraw-hyperlinkContainer {
+  display: none !important;
+}

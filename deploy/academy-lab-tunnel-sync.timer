@@ -1,0 +1,10 @@
+[Unit]
+Description=Academy lab tunnel: keep the hub's peers in line every 30 seconds (ADR 0213)
+
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=30s
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

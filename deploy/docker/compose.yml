@@ -1,0 +1,94 @@
+# The portal with Docker Compose (install.sh with INSTALL_MODE=docker, docs/install.md). The settings
+# are in .env (this installation's names and the database superuser's password) and api.env (the API's,
+# with its own database role academy_portal, no superuser: ADR 0263); install.sh writes both, root only.
+name: academy-portal
+
+services:
+  postgres:
+    image: pgvector/pgvector:0.8.7-pg17-trixie@sha256:89947206f52eac3a9df9b663df7e76987cbdc623be6576b3a524953d568700d7
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run install.sh}
+      POSTGRES_DB: academy
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d academy"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: [redis:/data]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      retries: 20
+    restart: unless-stopped
+
+  api:
+    build: { context: ../.., dockerfile: deploy/docker/Dockerfile, target: api }
+    image: academy-portal-api
+    env_file: [api.env]
+    # The erasure log's copy apart from the database and the files (ADR 0316): back it up with them.
+    volumes: [storage:/var/lib/academy/storage, erasure-log:/var/lib/academy/erasure-log]
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:4000/readyz').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 10s
+      start_period: 60s
+      retries: 10
+    restart: unless-stopped
+
+  web:
+    build: { context: ../.., dockerfile: deploy/docker/Dockerfile, target: web }
+    image: academy-portal-web
+    environment:
+      ACADEMY_INTERNAL_API_URL: http://api:4000
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/').then(r => process.exit(r.status < 500 ? 0 : 1), () => process.exit(1))",
+        ]
+      interval: 10s
+      start_period: 60s
+      retries: 10
+    restart: unless-stopped
+
+  # HTTPS for both hosts, certificates from Let's Encrypt.
+  proxy:
+    image: caddy:2.11@sha256:4851e54a46b206517c574821bb5cc67f170d2156041e9fbc4c9193b45e84a75b
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      PORTAL_HOST: ${PORTAL_HOST:?run install.sh}
+      API_HOST: ${API_HOST:?run install.sh}
+      CERT_EMAIL: ${CERT_EMAIL:?run install.sh}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./sites:/etc/caddy/sites:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on: [web, api]
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  redis:
+  storage:
+  erasure-log:
+  caddy-data:
+  caddy-config:

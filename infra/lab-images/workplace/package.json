@@ -1,0 +1,15 @@
+{
+  "name": "workplace",
+  "version": "1.1.0",
+  "private": true,
+  "description": "The workplace lab: mail, calendar, contacts, files and an assistant (ADR 0549, 0553, 0555).",
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "dependencies": {
+    "@langchain/core": "1.4.2",
+    "@langchain/langgraph": "1.7.5",
+    "@langchain/openai": "1.8.4",
+    "yaml": "2.9.1",
+    "zod": "4.6.6"
+  }
+}

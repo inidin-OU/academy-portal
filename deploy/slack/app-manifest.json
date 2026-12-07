@@ -1,0 +1,34 @@
+{
+  "display_information": {
+    "name": "Academy",
+    "description": "Your trainings, reminders and answers from your organisation's documents, in Slack.",
+    "background_color": "#4f46e5",
+    "long_description": "Shows each person their required trainings in the app's Home tab and sends reminders and notices as direct messages, with a button to open the course. People can also write to the app directly and ask about their organisation's documents: it answers only from what the person may read, with links to the sources. The app reads no channel history, only the direct messages people send it, and finds people by their email address to match them with their academy account. Uninstalling it removes its access at once."
+  },
+  "features": {
+    "app_home": {
+      "home_tab_enabled": true,
+      "messages_tab_enabled": true,
+      "messages_tab_read_only_enabled": false
+    },
+    "bot_user": {
+      "display_name": "Academy",
+      "always_online": false
+    }
+  },
+  "oauth_config": {
+    "redirect_urls": ["https://api.academy.example.com/v1/slack/oauth/callback"],
+    "scopes": {
+      "bot": ["chat:write", "im:write", "im:history", "users:read", "users:read.email"]
+    }
+  },
+  "settings": {
+    "event_subscriptions": {
+      "request_url": "https://api.academy.example.com/v1/slack/events",
+      "bot_events": ["app_home_opened", "app_uninstalled", "tokens_revoked", "message.im"]
+    },
+    "org_deploy_enabled": false,
+    "socket_mode_enabled": false,
+    "token_rotation_enabled": false
+  }
+}

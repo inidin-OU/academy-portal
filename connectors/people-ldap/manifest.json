@@ -1,0 +1,93 @@
+{
+  "id": "academy.people-ldap",
+  "name": {
+    "en": "Active Directory / LDAP people",
+    "de": "Personen aus Active Directory / LDAP",
+    "fr": "Personnes d'Active Directory / LDAP",
+    "es": "Personas de Active Directory / LDAP",
+    "it": "Persone da Active Directory / LDAP"
+  },
+  "description": {
+    "en": "Delivers the people of an Active Directory or LDAP directory to the HR connection, from inside your network. The directory's password never leaves the connector.",
+    "de": "Liefert die Personen eines Active Directory oder LDAP-Verzeichnisses an die HR-Verbindung, aus Ihrem Netz heraus. Das Passwort des Verzeichnisses verlässt den Connector nie.",
+    "fr": "Fournit les personnes d'un annuaire Active Directory ou LDAP à la connexion RH, depuis votre réseau. Le mot de passe de l'annuaire ne quitte jamais le connecteur.",
+    "es": "Entrega las personas de un directorio Active Directory o LDAP a la conexión de RR. HH., desde su red. La contraseña del directorio nunca sale del conector.",
+    "it": "Fornisce le persone di una directory Active Directory o LDAP alla connessione HR, dalla vostra rete. La password della directory non lascia mai il connettore."
+  },
+  "version": "1.0.0",
+  "protocol": 1,
+  "publisher": "Academy",
+  "contentTypes": [],
+  "capabilities": { "sync": true, "people": true },
+  "settings": [
+    {
+      "key": "url",
+      "type": "url",
+      "label": { "en": "Directory address", "de": "Adresse des Verzeichnisses" },
+      "help": {
+        "en": "ldaps://dc01.example.local:636 (or ldap:// inside a trusted network).",
+        "de": "ldaps://dc01.example.local:636 (oder ldap:// in einem vertrauenswürdigen Netz)."
+      },
+      "required": true,
+      "scope": "local"
+    },
+    {
+      "key": "bindDn",
+      "type": "string",
+      "label": { "en": "Bind user", "de": "Anmeldebenutzer" },
+      "help": {
+        "en": "A read-only account, e.g. CN=svc-academy,OU=Service,DC=example,DC=local or svc-academy@example.local.",
+        "de": "Ein Konto nur zum Lesen, z. B. CN=svc-academy,OU=Service,DC=example,DC=local oder svc-academy@example.local."
+      },
+      "required": true,
+      "scope": "local"
+    },
+    {
+      "key": "bindPassword",
+      "type": "secret",
+      "label": { "en": "Bind password", "de": "Passwort" },
+      "required": true,
+      "scope": "local"
+    },
+    {
+      "key": "baseDn",
+      "type": "string",
+      "label": { "en": "Search base", "de": "Suchbasis" },
+      "help": {
+        "en": "Where people are, e.g. OU=Staff,DC=example,DC=local.",
+        "de": "Wo die Personen sind, z. B. OU=Staff,DC=example,DC=local."
+      },
+      "required": true,
+      "scope": "local"
+    },
+    {
+      "key": "filter",
+      "type": "string",
+      "label": { "en": "Filter", "de": "Filter" },
+      "default": "(&(objectCategory=person)(objectClass=user))",
+      "scope": "local"
+    },
+    {
+      "key": "idAttribute",
+      "type": "string",
+      "label": { "en": "Id attribute", "de": "Attribut der Kennung" },
+      "help": {
+        "en": "Stable per person: objectGUID (Active Directory), entryUUID (OpenLDAP) or employeeID.",
+        "de": "Je Person beständig: objectGUID (Active Directory), entryUUID (OpenLDAP) oder employeeID."
+      },
+      "default": "objectGUID",
+      "scope": "local"
+    },
+    {
+      "key": "caFile",
+      "type": "path",
+      "label": { "en": "CA certificate (optional)", "de": "CA-Zertifikat (optional)" },
+      "help": {
+        "en": "PEM file of your own certificate authority, for ldaps:// with an internal certificate.",
+        "de": "PEM-Datei Ihrer eigenen Zertifizierungsstelle, für ldaps:// mit internem Zertifikat."
+      },
+      "scope": "local"
+    }
+  ],
+  "sourceSettings": []
+}

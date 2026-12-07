@@ -1,0 +1,35 @@
+export default {
+  format: "Content format",
+  importHint:
+    "Upload a cmi5 ZIP (cmi5.xml), Tin Can/xAPI ZIP (tincan.xml), or a complete H5P file including its libraries. Replacing a package creates new content; progress from older packages is retained as history.",
+  importPackage: "Import package",
+  packageHint:
+    "Work through all units. The content saves progress and reports completion. Use Start to resume or switch the selected unit.",
+  unit: "Unit",
+  startPackage: "Start or resume",
+  intro: "Connect an external learning tool using LTI 1.3. Results are linked to the launched course version.",
+  tool: "Learning tool",
+  disabled: "Disabled",
+  target: "Registered target URL",
+  threshold: "Required score (%)",
+  custom: "Custom parameters (JSON)",
+  save: "Save link",
+  manage: "Manage LTI tools",
+  registration:
+    "Register these platform endpoints with the provider. Import only its public RSA key set; never a private key. The tool ID is both client ID and deployment ID.",
+  name: "Name",
+  login: "OIDC login initiation URL",
+  redirects: "Allowed redirect and target URLs (one per line)",
+  keys: "Public RSA key set (JWKS JSON)",
+  register: "Register tool",
+  disable: "Disable tool",
+  enable: "Enable tool",
+  rotate: "Replace public keys",
+  saved: "Saved.",
+  startHint:
+    "The external provider receives a pseudonymous identifier and this course context. Results are returned automatically. Return here after finishing.",
+  prepare: "Prepare launch",
+  open: "Open learning tool",
+  refresh: "Refresh progress",
+  saveFirst: "Save the learning item first, then configure its content.",
+};

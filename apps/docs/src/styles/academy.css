@@ -1,0 +1,250 @@
+/*
+ * The docs site in the Academy's look (ADR 0274): the portal's and the website's colours
+ * (apps/web/src/app/globals.css: brand navy #1a3865, teal, the slate greys), its font Inter, white
+ * cards on a soft background, and the colour bar under a page's title. Starlight's own variables
+ * carry them; little else is changed.
+ */
+
+:root {
+  --sl-font: "Inter Variable", "Inter";
+  --academy-navy: #1a3865;
+  --academy-navy-dark: #142c50;
+  --academy-navy-soft: #dbe5f3;
+  --academy-navy-faint: #eef3fa;
+  --academy-teal: #0e8c88;
+  --academy-bar: linear-gradient(to right, #1fb5b0, #38bdf8, #fbbf24);
+}
+
+/* Dark, as the portal's dark mode: slate-950 behind, light navy as the accent. */
+:root,
+::backdrop {
+  --sl-color-white: #ffffff;
+  --sl-color-gray-1: #eef2f7;
+  --sl-color-gray-2: #cdd7e4;
+  --sl-color-gray-3: #94a2b8;
+  --sl-color-gray-4: #5a6a84;
+  --sl-color-gray-5: #34425a;
+  --sl-color-gray-6: #1f2c42;
+  --sl-color-black: #0f1a2e;
+  --sl-color-accent-low: #142c50;
+  --sl-color-accent: #2f5f9e;
+  --sl-color-accent-high: #dbe5f3;
+  /* Tips in the portal's teal. */
+  --sl-color-green-low: #0b3b3a;
+  --sl-color-green: #1fb5b0;
+  --sl-color-green-high: #c9efec;
+}
+
+/* Light, the Academy's usual look: navy on white and slate-50. */
+:root[data-theme="light"],
+[data-theme="light"] ::backdrop {
+  --sl-color-white: #0f1a2e;
+  --sl-color-gray-1: #1b2a44;
+  --sl-color-gray-2: #34425a;
+  --sl-color-gray-3: #475670;
+  --sl-color-gray-4: #94a2b8;
+  --sl-color-gray-5: #cdd7e4;
+  --sl-color-gray-6: #eef2f7;
+  --sl-color-gray-7: #f6f9fc;
+  --sl-color-black: #ffffff;
+  --sl-color-accent-low: var(--academy-navy-soft);
+  --sl-color-accent: var(--academy-navy);
+  --sl-color-accent-high: var(--academy-navy-dark);
+  --sl-color-bg-nav: rgb(255 255 255 / 0.9);
+  --sl-color-hairline: #e2e9f2;
+  --sl-color-hairline-light: #e2e9f2;
+  --sl-color-green-low: #e6f7f6;
+  --sl-color-green: #0e8c88;
+  --sl-color-green-high: #0b6f6c;
+}
+
+/*
+ * Behind the pages, as the portal's (its .app-canvas): from the portal's blue through white into the
+ * colour of the handbook one reads, as the portal's menu colours its areas (learning green, teaching
+ * violet, managing orange). The page names its handbook (components/PageTitle.astro).
+ */
+:root {
+  --academy-tone: rgb(186 230 253 / 0.55);
+}
+:root:has([data-academy-tone="learn"]) {
+  --academy-tone: rgb(167 243 208 / 0.5);
+}
+:root:has([data-academy-tone="teach"]) {
+  --academy-tone: rgb(221 214 254 / 0.6);
+}
+:root:has([data-academy-tone="manage"]) {
+  --academy-tone: rgb(254 215 170 / 0.55);
+}
+:root:has([data-academy-tone="operate"]) {
+  --academy-tone: rgb(203 213 225 / 0.55);
+}
+:root:has([data-academy-tone="develop"]) {
+  --academy-tone: rgb(199 210 254 / 0.55);
+}
+:root[data-theme="light"] body {
+  background: linear-gradient(135deg, rgb(186 230 253 / 0.6) 0%, #ffffff 48%, var(--academy-tone) 100%) fixed;
+}
+:root:not([data-theme="light"]) body {
+  background: linear-gradient(
+      135deg,
+      rgb(14 165 233 / 0.08) 0%,
+      #0f1a2e 48%,
+      color-mix(in srgb, var(--academy-tone) 18%, #0f1a2e) 100%
+    )
+    fixed;
+}
+
+/*
+ * The navigation on the left in the Academy's dark navy, light and dark alike: white text, the
+ * groups' names small and in capitals, the open page as a light chip with a teal edge.
+ */
+.sidebar-pane {
+  --sl-color-white: #ffffff;
+  --sl-color-gray-1: #eef2f7;
+  --sl-color-gray-2: #dbe5f3;
+  --sl-color-gray-3: #b9cbe6;
+  --sl-color-gray-4: #8fa6c8;
+  --sl-color-gray-5: #3b5a87;
+  --sl-color-gray-6: #234574;
+  --sl-color-black: #142c50;
+  --sl-color-text: #dbe5f3;
+  --sl-color-text-accent: #ffffff;
+  --sl-color-accent: #ffffff;
+  --sl-color-accent-high: #ffffff;
+  --sl-color-hairline-light: rgb(255 255 255 / 0.12);
+  --sl-color-hairline: rgb(255 255 255 / 0.08);
+  --sl-color-bg-sidebar: transparent;
+  background: linear-gradient(180deg, #1a3865 0%, #142c50 100%);
+  color: #dbe5f3;
+  border-inline-end: 0;
+}
+.sidebar-pane a {
+  color: #dbe5f3;
+}
+.sidebar-pane a:hover {
+  color: #ffffff;
+  background: rgb(255 255 255 / 0.06);
+}
+.sidebar-pane summary .group-label .large {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #9fe3df;
+}
+.sidebar-pane .caret {
+  color: #8fa6c8;
+}
+:root .sidebar-content a[aria-current="page"],
+:root .sidebar-content a[aria-current="page"]:hover,
+:root[data-theme="light"] .sidebar-content a[aria-current="page"],
+:root[data-theme="light"] .sidebar-content a[aria-current="page"]:hover {
+  background: rgb(255 255 255 / 0.12);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: inset 3px 0 0 #1fb5b0;
+}
+/* The handbooks at the top of the navigation (starlight-sidebar-topics). */
+.sidebar-pane .starlight-sidebar-topics a {
+  color: #dbe5f3;
+}
+.sidebar-pane .starlight-sidebar-topics-icon {
+  background: rgb(255 255 255 / 0.08);
+  border-color: rgb(255 255 255 / 0.14);
+  color: #ffffff;
+}
+.sidebar-pane .starlight-sidebar-topics-current {
+  color: #ffffff;
+}
+.sidebar-pane .starlight-sidebar-topics-current .starlight-sidebar-topics-icon {
+  background: #1fb5b0;
+  border-color: #1fb5b0;
+  color: #0f1a2e;
+}
+
+/* Scrollbars: thin and quiet, as the portal's (.thin-scroll); in the navigation light on navy. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(148 163 184 / 0.45) transparent;
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgb(148 163 184 / 0.45);
+  border-radius: 9999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(100 116 139 / 0.7);
+}
+.sidebar-pane,
+.sidebar-pane * {
+  scrollbar-color: rgb(255 255 255 / 0.18) transparent;
+}
+.sidebar-pane ::-webkit-scrollbar-thumb,
+.sidebar-pane::-webkit-scrollbar-thumb {
+  background-color: rgb(255 255 255 / 0.18);
+}
+
+header.header {
+  backdrop-filter: blur(8px);
+}
+
+/* A page's title: navy and bold, with the Academy's colour bar under it (components/PageTitle.astro). */
+h1#_top {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+:root[data-theme="light"] h1#_top {
+  color: var(--academy-navy);
+}
+.academy-bar {
+  display: block;
+  width: 3rem;
+  height: 0.25rem;
+  margin-top: 0.75rem;
+  border-radius: 999px;
+  background: var(--academy-bar);
+}
+
+/* Headings in the text: slate-900, navy for the larger ones in light mode. */
+:root[data-theme="light"] .sl-markdown-content :is(h2, h3) {
+  color: var(--academy-navy);
+}
+.sl-markdown-content :is(h2, h3, h4) {
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* Pictures and tables as the portal shows them: rounded, with a light border. */
+.sl-markdown-content img {
+  border: 1px solid #e2e9f2;
+  border-radius: 0.75rem;
+  box-shadow: 0 1px 2px rgb(15 26 46 / 0.05);
+}
+.sl-markdown-content table {
+  border-radius: 0.75rem;
+}
+
+/* Buttons and the start page's actions: the portal's rounded navy buttons. */
+.sl-link-button {
+  border-radius: 0.75rem;
+}
+:root[data-theme="light"] .sl-link-button.primary {
+  background: linear-gradient(135deg, var(--academy-navy), #2f5f9e);
+  border-color: var(--academy-navy);
+  color: #ffffff;
+}
+
+/* The operator's logo is drawn for a light background: in dark mode it sits on a light plate. */
+:root:not([data-theme="light"]) .site-title img {
+  background: #ffffff;
+  border-radius: 0.5rem;
+  padding: 0.2rem 0.45rem;
+}

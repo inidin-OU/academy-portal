@@ -1,0 +1,36 @@
+{
+  "name": "academy",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter @academy/api --filter @academy/web dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "db:migrate": "pnpm --filter @academy/api db:migrate",
+    "i18n:translate": "pnpm --filter @academy/api exec tsx scripts/i18n/translate.ts",
+    "i18n:prune": "pnpm --filter @academy/api exec tsx scripts/i18n/prune.ts",
+    "i18n:lock": "pnpm --filter @academy/api exec tsx scripts/i18n/lock.ts",
+    "licences:check": "node scripts/licence-check.mjs",
+    "vulnerabilities:check": "node scripts/vulnerability-check.mjs",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "oxlint && node scripts/size-check.mjs && node scripts/lines-check.mjs && node scripts/clock-check.mjs && node scripts/wording-check.mjs && node scripts/eol-check.mjs && node scripts/zone-check.mjs && node scripts/course-path-check.mjs && node scripts/copy-check.mjs && node scripts/comment-check.mjs && node scripts/cycle-check.mjs",
+    "size": "node scripts/size-check.mjs",
+    "size:update": "node scripts/size-check.mjs --update",
+    "comment:update": "node scripts/comment-check.mjs --update",
+    "cycle:update": "node scripts/cycle-check.mjs --update",
+    "clock:update": "node scripts/clock-check.mjs --update",
+    "zone:update": "node scripts/zone-check.mjs --update",
+    "wording:update": "node scripts/wording-check.mjs --update"
+  },
+  "devDependencies": {
+    "oxlint": "1.94.0",
+    "prettier": "3.10.1",
+    "vite": "^8.3.4"
+  }
+}

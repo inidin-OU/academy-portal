@@ -1,0 +1,131 @@
+{
+  "id": "academy.confluence",
+  "name": { "en": "Confluence", "de": "Confluence", "fr": "Confluence", "es": "Confluence", "it": "Confluence" },
+  "description": {
+    "en": "Reads the pages of a Confluence space, or of a page and everything below it, from Confluence Cloud or Confluence Data Center. Pages arrive as text with their structure; only pages that changed are fetched again.",
+    "de": "Liest die Seiten eines Confluence-Bereichs, oder einer Seite und allem darunter, aus Confluence Cloud oder Confluence Data Center. Seiten kommen als Text mit ihrer Gliederung; erneut geholt werden nur geänderte Seiten.",
+    "fr": "Lit les pages d'un espace Confluence, ou d'une page et de tout ce qui se trouve en dessous, depuis Confluence Cloud ou Confluence Data Center. Les pages arrivent sous forme de texte avec leur structure ; seules les pages modifiées sont récupérées à nouveau.",
+    "es": "Lee las páginas de un espacio de Confluence, o de una página y todo lo que hay debajo, desde Confluence Cloud o Confluence Data Center. Las páginas llegan como texto con su estructura; solo se vuelven a obtener las páginas modificadas.",
+    "it": "Legge le pagine di uno spazio Confluence, o di una pagina e di tutto ciò che contiene, da Confluence Cloud o Confluence Data Center. Le pagine arrivano come testo con la loro struttura; vengono recuperate di nuovo solo le pagine modificate."
+  },
+  "version": "1.0.0",
+  "protocol": 1,
+  "publisher": "Academy",
+  "homepage": "https://developer.atlassian.com/cloud/confluence/rest/v1/",
+  "contentTypes": ["document"],
+  "capabilities": { "sync": true, "delta": false, "browse": true, "fetch": true, "query": true, "permissions": true },
+  "settings": [
+    {
+      "key": "baseUrl",
+      "type": "url",
+      "label": {
+        "en": "Confluence address",
+        "de": "Confluence-Adresse",
+        "fr": "Adresse de Confluence",
+        "es": "Dirección de Confluence",
+        "it": "Indirizzo di Confluence"
+      },
+      "help": {
+        "en": "Cloud: https://<your-site>.atlassian.net/wiki. Data Center: the address people open Confluence at, e.g. https://wiki.example.com.",
+        "de": "Cloud: https://<Ihre-Site>.atlassian.net/wiki. Data Center: die Adresse, unter der Confluence geöffnet wird, z. B. https://wiki.example.com."
+      },
+      "placeholder": "https://example.atlassian.net/wiki",
+      "required": true,
+      "scope": "portal"
+    },
+    {
+      "key": "deployment",
+      "type": "select",
+      "label": { "en": "Edition", "de": "Edition", "fr": "Édition", "es": "Edición", "it": "Edizione" },
+      "options": [
+        {
+          "value": "cloud",
+          "label": {
+            "en": "Confluence Cloud",
+            "de": "Confluence Cloud",
+            "fr": "Confluence Cloud",
+            "es": "Confluence Cloud",
+            "it": "Confluence Cloud"
+          }
+        },
+        {
+          "value": "datacenter",
+          "label": {
+            "en": "Confluence Data Center or Server",
+            "de": "Confluence Data Center oder Server",
+            "fr": "Confluence Data Center ou Server",
+            "es": "Confluence Data Center o Server",
+            "it": "Confluence Data Center o Server"
+          }
+        }
+      ],
+      "default": "cloud",
+      "required": true,
+      "scope": "portal"
+    },
+    {
+      "key": "email",
+      "type": "string",
+      "label": {
+        "en": "Account email (Cloud)",
+        "de": "E-Mail des Kontos (Cloud)",
+        "fr": "E-mail du compte (Cloud)",
+        "es": "Correo de la cuenta (Cloud)",
+        "it": "E-mail dell'account (Cloud)"
+      },
+      "help": {
+        "en": "The Atlassian account the API token belongs to. It reads what that account may read. Not needed for Data Center.",
+        "de": "Das Atlassian-Konto, zu dem das API-Token gehört. Gelesen wird, was dieses Konto lesen darf. Für Data Center nicht nötig."
+      },
+      "scope": "portal"
+    },
+    {
+      "key": "apiToken",
+      "type": "secret",
+      "label": {
+        "en": "API token or personal access token",
+        "de": "API-Token oder persönliches Zugriffstoken",
+        "fr": "Jeton d'API ou jeton d'accès personnel",
+        "es": "Token de API o token de acceso personal",
+        "it": "Token API o token di accesso personale"
+      },
+      "help": {
+        "en": "Cloud: an API token of the account (id.atlassian.com → Security → API tokens). Data Center: a personal access token of a read-only account. A connector at your organisation reads it from CONNECTOR_API_TOKEN.",
+        "de": "Cloud: ein API-Token des Kontos (id.atlassian.com → Sicherheit → API-Tokens). Data Center: ein persönliches Zugriffstoken eines Kontos mit Lesezugriff. Ein Connector bei Ihnen liest es aus CONNECTOR_API_TOKEN."
+      },
+      "required": true,
+      "scope": "local"
+    }
+  ],
+  "sourceSettings": [
+    {
+      "key": "location",
+      "type": "path",
+      "label": {
+        "en": "Space and page",
+        "de": "Bereich und Seite",
+        "fr": "Espace et page",
+        "es": "Espacio y página",
+        "it": "Spazio e pagina"
+      },
+      "help": {
+        "en": "Pick a space, or a page in it to read only that page and the pages below it.",
+        "de": "Wählen Sie einen Bereich oder eine Seite darin, um nur diese Seite und die Seiten darunter zu lesen."
+      },
+      "required": true,
+      "browse": true
+    },
+    {
+      "key": "include",
+      "type": "list",
+      "label": { "en": "Include", "de": "Einschließen", "fr": "Inclure", "es": "Incluir", "it": "Includi" },
+      "default": ["**/*"]
+    },
+    {
+      "key": "exclude",
+      "type": "list",
+      "label": { "en": "Leave out", "de": "Auslassen", "fr": "Exclure", "es": "Excluir", "it": "Escludi" },
+      "default": []
+    }
+  ]
+}

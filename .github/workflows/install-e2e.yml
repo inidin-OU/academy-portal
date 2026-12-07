@@ -1,0 +1,141 @@
+name: Install end to end
+
+# A self-hosted installation as a stranger does it, from the public repositories: git clone from GitHub (no
+# token, no secret), sudo ./install.sh with an answers file, then an update (infra/ci/public-install-e2e.sh,
+# which holds the steps; this file only starts it). On fresh machines, privileged containers with systemd on
+# GitHub's hosted runner:
+#   native  one machine per system the installers name (Debian 12 and 13, Ubuntu 24.04, Rocky Linux 9,
+#           AlmaLinux 10) with the database server on it, the console, then the portal (this commit), and a
+#           lab node on a second machine, paired in the private network; a python program run under gVisor;
+#   docker  the runner itself: the portal with Docker Compose, the console beside it behind the portal's Caddy;
+#   tunnel  not run yet, only when chosen: a lab node joining over WireGuard with a join token, then updated.
+# Long (every build on the machines): started by hand only (Actions → Install end to end → Run workflow).
+# The console's and the lab node's branches may be named, for a change that spans the repositories. Gitea
+# reads only .gitea/workflows while it exists, so this file never runs there; the maintainers' installer test
+# is .gitea/workflows/installer-e2e.yml.
+on:
+  workflow_dispatch:
+    inputs:
+      job:
+        description: "Which jobs: all (native and docker), native, docker or tunnel (not run yet)"
+        required: false
+        default: all
+        type: choice
+        options: [all, native, docker, tunnel]
+      systems:
+        description: "The native job's systems, separated by spaces"
+        required: false
+        default: "debian12 debian13 ubuntu2404 rocky9 alma10"
+        type: string
+      admin_ref:
+        description: "The console's branch to clone from GitHub"
+        required: false
+        default: main
+        type: string
+      lab_node_ref:
+        description: "The lab node's branch to clone from GitHub"
+        required: false
+        default: main
+        type: string
+      strict_warnings:
+        description: "Fail on an installer's warning a machine without public DNS needn't show (else they are listed)"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+env:
+  ADMIN_REF: ${{ inputs.admin_ref || 'main' }}
+  LAB_NODE_REF: ${{ inputs.lab_node_ref || 'main' }}
+  E2E_STRICT_WARNINGS: ${{ inputs.strict_warnings && '1' || '' }}
+
+jobs:
+  # What to run: the branch names checked, the native job's systems as its matrix.
+  plan:
+    if: github.server_url == 'https://github.com'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      systems: ${{ steps.plan.outputs.systems }}
+    steps:
+      - id: plan
+        env:
+          SYSTEMS: ${{ inputs.systems }}
+        run: |
+          for ref in "$ADMIN_REF" "$LAB_NODE_REF"; do
+            [[ $ref =~ ^[A-Za-z0-9._/-]{1,100}$ && $ref != -* && $ref != *..* ]] || { echo "::error::not a branch name: $ref"; exit 1; }
+          done
+          list=""
+          for s in ${SYSTEMS:-debian12 debian13 ubuntu2404 rocky9 alma10}; do
+            case $s in debian12 | debian13 | ubuntu2404 | rocky9 | alma10) list="$list${list:+,}\"$s\"" ;; *) echo "::error::unknown system $s"; exit 1 ;; esac
+          done
+          [ -n "$list" ] || { echo "::error::no system named"; exit 1; }
+          echo "systems=[$list]" >> "$GITHUB_OUTPUT"
+          echo "portal $GITHUB_SHA, console $ADMIN_REF, lab node $LAB_NODE_REF, systems $list"
+
+  native:
+    needs: plan
+    if: github.server_url == 'https://github.com' && (inputs.job == 'all' || inputs.job == 'native')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        system: ${{ fromJSON(needs.plan.outputs.systems) }}
+    env:
+      CI_NAME: academy-${{ github.run_id }}-${{ matrix.system }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      # The portal's build, the console's and the lab node's, docker's images on two machines: more than the
+      # runner has free. Toolchains this test doesn't use go (plain rm, no action of anyone's).
+      - name: Free disk space
+        run: bash infra/ci/free-disk.sh
+
+      - name: Install on ${{ matrix.system }} (one machine and a lab node), then update
+        timeout-minutes: 170
+        env:
+          SYSTEM: ${{ matrix.system }}
+        run: bash infra/ci/public-install-e2e.sh native "$SYSTEM"
+
+  docker:
+    if: github.server_url == 'https://github.com' && (inputs.job == 'all' || inputs.job == 'docker')
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    env:
+      CI_NAME: academy-${{ github.run_id }}-docker
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Free disk space
+        run: bash infra/ci/free-disk.sh
+
+      - name: Install with Docker (the portal, the console beside it), then update
+        timeout-minutes: 110
+        run: bash infra/ci/public-install-e2e.sh docker
+
+  tunnel:
+    if: github.server_url == 'https://github.com' && inputs.job == 'tunnel'
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      CI_NAME: academy-${{ github.run_id }}-tunnel
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      - name: Free disk space
+        run: bash infra/ci/free-disk.sh
+
+      - name: A lab node through the tunnel (not run yet), then its update
+        timeout-minutes: 140
+        run: bash infra/ci/public-install-e2e.sh tunnel debian13

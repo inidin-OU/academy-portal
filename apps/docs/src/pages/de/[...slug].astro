@@ -1,0 +1,26 @@
+---
+// The site had German pages until the handbooks became English only (ADR 0274): every old /de/…
+// address leads to the same page in English, so links in mails, the portal and the website still work.
+import { getCollection } from "astro:content";
+
+export async function getStaticPaths() {
+  const pages = await getCollection("docs", (e) => e.id === "en" || e.id.startsWith("en/"));
+  return pages.map((e) => ({ params: { slug: e.id === "en" ? undefined : e.id.slice(3) } }));
+}
+
+const { slug } = Astro.params;
+const to = `/en/${slug ? `${slug}/` : ""}`;
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="robots" content="noindex" />
+    <meta http-equiv="refresh" content={`0; url=${to}`} />
+    <link rel="canonical" href={to} />
+    <title>Academy handbooks</title>
+  </head>
+  <body>
+    <p>The handbooks are in English: <a href={to}>{to}</a></p>
+  </body>
+</html>

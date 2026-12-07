@@ -1,0 +1,47 @@
+{
+  "source": "Set A (quality strategy 30.11.2026, section 7, test classes PII-01 to PII-03): general cases written for the detector, not from the demo. Numbers are fictitious or of the drama ranges.",
+  "cases": [
+    { "id": "PII-01-nl", "input": "Contact: +31 20 794 0000.", "expected": "Contact: [phone]." },
+    { "id": "PII-01-at-extension", "input": "Zentrale +43 1 58858-0, sonst E-Mail", "expected": "Zentrale [phone], sonst E-Mail" },
+    { "id": "PII-01-fi", "input": "Puhelin +358 9 1234 5678", "expected": "Puhelin [phone]" },
+    { "id": "PII-01-fr-trunk", "input": "Tél. : +33 (0)1 42 68 53 00", "expected": "Tél. : [phone]" },
+    { "id": "PII-01-uk-trunk", "input": "Call +44 (0)20 7946 0958 today", "expected": "Call [phone] today" },
+    { "id": "PII-01-ee", "input": "Mobiil +372 5123 4567", "expected": "Mobiil [phone]" },
+    { "id": "PII-01-pl", "input": "tel. +48 22 123 45 67", "expected": "tel. [phone]" },
+    { "id": "PII-01-us-hyphens", "input": "+1-212-456-7890", "expected": "[phone]" },
+    { "id": "PII-01-dots", "input": "+49.30.1234567", "expected": "[phone]" },
+    { "id": "PII-01-nbsp", "input": "Ruf +49\u00a030\u00a01234567 an", "expected": "Ruf [phone] an" },
+    { "id": "PII-01-label-case", "input": "TEL-0151 2345 6789", "expected": "TEL-[phone]" },
+    { "id": "PII-01-impossible", "input": "Code +0 1234 5678", "expected": "Code +0 1234 5678" },
+    { "id": "PII-02-slash-id", "input": "Auftrag 4711/2026 Tel. 0301234567", "expected": "Auftrag 4711/2026 Tel. [phone]" },
+    {
+      "id": "PII-02-underscore-id",
+      "input": "Ticket INC_2026_000123 0151 2345 6789",
+      "expected": "Ticket INC_2026_000123 [phone]"
+    },
+    { "id": "PII-02-dotted-id", "input": "Lot B.2026.0042: +49 30 1234567", "expected": "Lot B.2026.0042: [phone]" },
+    { "id": "PII-02-unicode-id", "input": "Gerät ÄZ-2026-77 0151 2345 6789", "expected": "Gerät ÄZ-2026-77 [phone]" },
+    { "id": "PII-02-digits-only-id", "input": "Artikel 100-200-300", "expected": "Artikel 100-200-300" },
+    { "id": "PII-02-serial", "input": "Seriennr. SN-2026-000123", "expected": "Seriennr. SN-2026-000123" },
+    { "id": "PII-02-prefix-glued", "input": "REF-01512345678", "expected": "REF-[phone]" },
+    { "id": "PII-02-prefix-ambiguous", "input": "NR-0151 2345 6789", "expected": "NR-[phone]" },
+    {
+      "id": "PII-02-id-then-number",
+      "input": "Fall R2026-0160 0151 2345 6789",
+      "expected": "Fall R2026-0160 [phone]"
+    },
+    { "id": "PII-02-word-glued", "input": "Rückruf-0301234567", "expected": "Rückruf-[phone]" },
+    { "id": "PII-02-lowercase-id", "input": "build-2026-12345678", "expected": "build-2026-12345678" },
+    { "id": "PII-03-dmy-or-mdy", "input": "Lieferung 03/04/2026, Menge 1.234,50", "expected": "Lieferung 03/04/2026, Menge 1.234,50" },
+    { "id": "PII-03-iso-slash", "input": "Termin 2026/11/30 14:00", "expected": "Termin 2026/11/30 14:00" },
+    { "id": "PII-03-amount", "input": "Betrag 1,234,567.89 USD", "expected": "Betrag 1,234,567.89 USD" },
+    { "id": "PII-03-thousands", "input": "Charge 12.345.678", "expected": "Charge 12.345.678" },
+    { "id": "PII-03-invalid-date", "input": "Stand 13.31.2026", "expected": "Stand 13.31.2026" },
+    { "id": "PII-03-short-year", "input": "am 30.11.26", "expected": "am 30.11.26" },
+    { "id": "PII-03-no-region", "input": "Call 2124567890", "expected": "Call 2124567890" },
+    { "id": "PII-03-region-us", "input": "Call 2124567890", "expected": "Call [phone]", "region": "US" },
+    { "id": "PII-03-region-es", "input": "Llamar 612345678", "expected": "Llamar [phone]", "region": "ES" },
+    { "id": "PII-03-no-region-spaced", "input": "Llamar 612 345 678", "expected": "Llamar [phone]" },
+    { "id": "PII-03-region-us-idd", "input": "Dial 011 49 30 1234567", "expected": "Dial [phone]", "region": "US" }
+  ]
+}

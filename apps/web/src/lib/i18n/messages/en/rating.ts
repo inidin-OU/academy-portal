@@ -1,0 +1,17 @@
+export default {
+  summary: "{average} out of 5 stars, {count, plural, one {# rating} other {# ratings}}",
+  pick: "Your rating",
+  stars: "{count, plural, one {# star} other {# stars}}",
+  title: "How did you like this course?",
+  hint: "You finished it – your rating helps others choose and your trainers improve the course.",
+  comment: "Comment",
+  commentPlaceholder: "What was good, what could be better? (optional, your trainers see it without your name)",
+  save: "Save rating",
+  yours: "Your rating",
+  change: "Change",
+  rate: "Rate the course",
+  panelTitle: "Ratings",
+  none: "No ratings yet. Learners can rate the course once they finish it.",
+  anonymous: "Comments are shown without names.",
+  who: "Ratings come only from participants who finished every lesson.",
+};

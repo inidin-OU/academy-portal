@@ -1,0 +1,21 @@
+# Formatted by Prettier: TypeScript, JavaScript, JSON, CSS, YAML. Not formatted: Markdown (prose),
+# HTML served as it is, files that scripts write (translations), the video
+# editor's patch and pins, test fixtures, the public files, lock files.
+*.md
+*.mdx
+*.html
+pnpm-lock.yaml
+apps/web/public/
+apps/web/next-env.d.ts
+apps/web/editor/
+apps/web/src/lib/i18n/translation/
+**/fixtures/
+# Written by the API's tests (UPDATE_OPENAPI_DOC=1) and compared byte for byte.
+docs/integrations/
+.next/
+# Written by scripts/size-check.mjs, comment-check.mjs and cycle-check.mjs with --update.
+size-baseline.json
+comment-baseline.json
+cycle-baseline.json
+# The other repositories' docs as scripts/sync-console-docs.mjs takes them, compared with their source.
+apps/docs/snapshots/

@@ -1,0 +1,91 @@
+{
+  "id": "academy.gdrive",
+  "name": {
+    "en": "Google Drive",
+    "de": "Google Drive",
+    "fr": "Google Drive",
+    "es": "Google Drive",
+    "it": "Google Drive"
+  },
+  "description": {
+    "en": "Reads folders in My Drive and shared drives of your Google Workspace through the Drive API, with a service account your administrator delegates read access to. Google Docs, Slides and Sheets arrive as text; other files are read by the portal. Only changes are fetched after the first run.",
+    "de": "Liest Ordner in „Meine Ablage“ und in geteilten Ablagen Ihres Google Workspace über die Drive-API, mit einem Dienstkonto, dem Ihr Administrator Lesezugriff delegiert. Google Docs, Präsentationen und Tabellen kommen als Text, andere Dateien liest das Portal. Nach dem ersten Lauf werden nur Änderungen geholt.",
+    "fr": "Lit des dossiers de Mon Drive et des Drive partagés de votre Google Workspace via l'API Drive, avec un compte de service auquel votre administrateur délègue l'accès en lecture. Les Google Docs, Slides et Sheets arrivent sous forme de texte ; les autres fichiers sont lus par le portail. Après la première exécution, seules les modifications sont récupérées.",
+    "es": "Lee carpetas de Mi unidad y de unidades compartidas de su Google Workspace mediante la API de Drive, con una cuenta de servicio a la que su administrador delega acceso de lectura. Los Documentos, Presentaciones y Hojas de Google llegan como texto; los demás archivos los lee el portal. Tras la primera ejecución solo se obtienen los cambios.",
+    "it": "Legge cartelle di Il mio Drive e dei Drive condivisi del vostro Google Workspace tramite l'API di Drive, con un account di servizio a cui l'amministratore delega l'accesso in lettura. Documenti, Presentazioni e Fogli Google arrivano come testo; gli altri file li legge il portale. Dopo la prima esecuzione vengono recuperate solo le modifiche."
+  },
+  "version": "1.0.0",
+  "protocol": 1,
+  "publisher": "Academy",
+  "homepage": "https://developers.google.com/drive/api/guides/manage-changes",
+  "contentTypes": ["document"],
+  "capabilities": { "sync": true, "delta": true, "browse": true, "fetch": true, "query": true, "permissions": true },
+  "settings": [
+    {
+      "key": "subject",
+      "type": "string",
+      "label": {
+        "en": "Read as (Workspace account)",
+        "de": "Lesen als (Workspace-Konto)",
+        "fr": "Lire en tant que (compte Workspace)",
+        "es": "Leer como (cuenta de Workspace)",
+        "it": "Leggi come (account Workspace)"
+      },
+      "help": {
+        "en": "The account whose Drive and shared drives are read, e.g. a service mailbox that is a member of the shared drives. The service account acts on its behalf (domain-wide delegation).",
+        "de": "Das Konto, dessen Ablage und geteilte Ablagen gelesen werden, z. B. ein Dienstpostfach, das Mitglied der geteilten Ablagen ist. Das Dienstkonto handelt in seinem Namen (domänenweite Delegation)."
+      },
+      "placeholder": "knowledge@example.com",
+      "required": true,
+      "scope": "portal"
+    },
+    {
+      "key": "serviceAccountKey",
+      "type": "secret",
+      "label": {
+        "en": "Service account key (JSON)",
+        "de": "Schlüssel des Dienstkontos (JSON)",
+        "fr": "Clé du compte de service (JSON)",
+        "es": "Clave de la cuenta de servicio (JSON)",
+        "it": "Chiave dell'account di servizio (JSON)"
+      },
+      "help": {
+        "en": "The JSON key of a service account with domain-wide delegation for the scope https://www.googleapis.com/auth/drive.readonly (Admin console → Security → API controls). A connector at your organisation reads it from CONNECTOR_SERVICE_ACCOUNT_KEY.",
+        "de": "Der JSON-Schlüssel eines Dienstkontos mit domänenweiter Delegation für den Bereich https://www.googleapis.com/auth/drive.readonly (Admin-Konsole → Sicherheit → API-Steuerung). Ein Connector bei Ihnen liest ihn aus CONNECTOR_SERVICE_ACCOUNT_KEY."
+      },
+      "required": true,
+      "scope": "local"
+    }
+  ],
+  "sourceSettings": [
+    {
+      "key": "folder",
+      "type": "path",
+      "label": {
+        "en": "Drive and folder",
+        "de": "Ablage und Ordner",
+        "fr": "Drive et dossier",
+        "es": "Unidad y carpeta",
+        "it": "Drive e cartella"
+      },
+      "help": {
+        "en": "Pick My Drive or a shared drive and, if you like, a folder in it.",
+        "de": "Wählen Sie „Meine Ablage“ oder eine geteilte Ablage und, wenn gewünscht, einen Ordner darin."
+      },
+      "required": true,
+      "browse": true
+    },
+    {
+      "key": "include",
+      "type": "list",
+      "label": { "en": "Include", "de": "Einschließen", "fr": "Inclure", "es": "Incluir", "it": "Includi" },
+      "default": ["**/*"]
+    },
+    {
+      "key": "exclude",
+      "type": "list",
+      "label": { "en": "Leave out", "de": "Auslassen", "fr": "Exclure", "es": "Excluir", "it": "Escludi" },
+      "default": []
+    }
+  ]
+}

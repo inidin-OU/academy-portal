@@ -1,0 +1,155 @@
+// Made by `pnpm i18n:translate` (ADR 0240): change the English text, or overrides/et.json, not this file.
+import type en from "../en/commons";
+import type { Widen } from "../../types";
+
+export default {
+  media: {
+    illustrate: "Lisa pildid",
+    working: "Töötab …",
+    narrateProgress: "{n, plural, one {# slaid jutustatud …} other {# slaidi jutustatud …}}",
+    narrateDone: "{n, plural, =0 {Pole enam midagi jutustada.} one {# slaid jutustatud.} other {# slaidi jutustatud.}}",
+    illustrateProgress: "{n, plural, other {# pilti lisatud …} one {# pilt lisatud …}}",
+    illustrateDone:
+      "{n, plural, =0 {Uut pilti pole: igal tiitelslaidil on pilt olemas või vaba pilti ei leitud.} one {Lisatud # pilt koos allikaviitega.} other {Lisatud # pilti koos allikaviidetega.}}",
+    videosStarted:
+      "{n, plural, =0 {Ühelgi õppetunnil pole video jaoks esineja märkmeid.} one {# video käivitatud; see ilmub Stuudio meediateeki.} other {# videot käivitatud; need ilmuvad Stuudio meediateeki.}}",
+    provider: "Videopakkuja",
+    avatar: "Avatar",
+  },
+  runStatus: {
+    queued: "Järjekorras",
+    waiting: "Ootab heakskiitu",
+    running: "Käimas",
+    done: "Lõpetatud",
+    failed: "Ebaõnnestunud",
+    cancelled: "Tühistatud",
+  },
+  owned: {
+    features: {
+      title: "Funktsioonid",
+      hint: "Ettelugemine, helivariant ja muu: lisage punktide või rahaga",
+      transcript: "Kogu öeldu ärakiri kuulub iga funktsiooni juurde tasuta. Hääled on tehisintellekti hääled.",
+      none: "Teil ei ole veel punkte ja siin ei saa praegu maksta. Punktikupongiga saate funktsioone siiski lisada: sisestage selle kood allpool.",
+      payMoney: "Makske selle asemel rahaga",
+      payMoneyPro: "Makske selle asemel rahaga ({percent} % Pro allahindlus)",
+      orderMoney: "Lisa hinnaga {price}",
+      orderPoints: "Lisa {points} punkti eest",
+      short: "Punkte ei ole piisavalt.",
+      voucher: "Lunasta punktikupong",
+      voucherPlaceholder: "Kupongi kood",
+      voucherDone: "Lisatud {points} punkti.",
+      ordered: "Lisatud. Heli valmib; näete seda siin, kui see on valmis.",
+      failed: "Seda ei õnnestunud luua; teie punktid või raha tagastati.",
+      status: {
+        pending: "ootab makset",
+        ordered: "valmib",
+        ready: "valmis",
+        failed: "tagastatud",
+        returned: "tühistatud",
+      },
+    },
+    title: "Minu tellitud kursused",
+    hint: "Teie jaoks loodud kursused. Need kuuluvad teile: õppimiseks ja allalaadimiseks, ka pärast Pro lõppemist.",
+    downloads: "Laadi alla",
+    ai: "Koostanud AI",
+    revised: "uuendatud {date}",
+    meta: "{lessons, plural, one {# õppetund} other {# õppetundi}} · loodud {date}",
+    organisation: "Teie organisatsioonist",
+    shared: "Jagatud koolitajatega",
+    share: "Jaga koolitajatega",
+    shareHint: "Koolitajad saavad seda seejärel kasutada ka teiste jaoks; see jääb teie kursustesse.",
+    noDownloads: "Teie organisatsioon ei luba seda kursust alla laadida.",
+    preparing: "Valmistatakse ette …",
+    formats: {
+      script_pdf: "Õppematerjal (PDF)",
+      slides_pdf: "Slaidid (PDF)",
+      quizzes_pdf: "Küsimused (PDF)",
+      solutions_pdf: "Küsimused vastustega (PDF)",
+      cards_tsv: "Õppekaardid (Anki)",
+      archive_zip: "Kõik Markdown-vormingus (ZIP)",
+      cmi5_zip: "cmi5-pakett",
+    },
+  },
+  org: {
+    order: {
+      title: "Telli kursus",
+      hint: "Teie organisatsiooni kursusetehas teeb teile kursuse, eelkõige oma materjalist, ja annab selle teile, kui see on valmis.",
+      topic: "Teema",
+      topicPlaceholder: "nt Kaugtöö meie reeglite järgi",
+      language: "Keel",
+      submit: "Telli kursus",
+      orders: "Teie taotlused",
+      steps: {
+        design: "Teemat kavandatakse",
+        blocks: "Plokke kirjutatakse ja kontrollitakse",
+        compose: "Kursus pannakse kokku",
+      },
+      failed: "Seda kursust ei õnnestunud teha. Teilt ei võetud midagi.",
+    },
+    runs: {
+      cancel: "Tühista",
+      open: "Ava kursus",
+    },
+    settings: {
+      title: "Tellitavad kursused",
+      hint: "Teie töötajad saavad ise kursust taotleda. Kursus luuakse teie organisatsiooni AI abil, lähtudes esmalt teie dokumentidest; leitud materjalid jäävad teie organisatsiooni.",
+      requests: "Töötajad saavad taotleda kursusi",
+      requestsHint: "Taotlusi esitatakse jaotises „Minu kursused“.",
+      costCap: "Eelarve kursuse kohta (€)",
+      hardCap: "Range ülempiir kursuse kohta (€)",
+      capsHint:
+        "Eelarve piires luuakse kursus ilma küsimata; range ülempiirini jätkab see ja märgitakse ära; seejärel ootab see allpool teie heakskiitu.",
+      downloads: "Kursusi saab alla laadida",
+      downloadsHint: "Õppematerjal, slaidid, testid, õppekaardid ja cmi5. Koolitajad saavad seda kursuse kaupa muuta.",
+      limit: "Piirang inimese ja kuu kohta",
+      limitHint:
+        "Mitu kursust võib üks inimene kuus taotleda, kas õppekaaslase kaudu või otse. Ebaõnnestunud ja tühistatud kursusi arvesse ei võeta.",
+      perMonth: "Kursused inimese kohta kuus",
+      save: "Salvesta",
+      saved: "Salvestatud.",
+    },
+    studio: {
+      title: "Kursuste stuudio",
+      intro:
+        "Teie organisatsiooni kursusetehas: laske oma meeskondadele kursus teha või ehitage teema samm-sammult üles. Kursused jõuavad mustanditena jaotisse Kursused, kus te need üle vaatate ja avaldate.",
+      form: {
+        title: "Uus kursus",
+        hint: "Tehas võtab teie organisatsiooni sobiva teema või loob uue, kirjutab ja kontrollib puuduva teie organisatsiooni tehisintellektiga kursuse piirides ning jätab kursuse mustandi.",
+        goal: "Eesmärk",
+        start: "Alusta",
+      },
+      tabs: {
+        topics: "Teemad",
+        orders: "Kursuste tellimused",
+        ordersRunning: "Kursuste tellimused ({count})",
+      },
+      noOrders: "Teie poolt pole veel ühtegi kursust tellitud.",
+    },
+    downloads: {
+      title: "Allalaadimised",
+      hint: "Kas sihtgrupp saab selle alla laadida.",
+      org: "Vastavalt organisatsiooni sättele ({state})",
+      stateOn: "lubatud",
+      stateOff: "pole lubatud",
+      on: "Lubatud",
+      off: "Ei ole lubatud",
+    },
+  },
+  runs: {
+    course: {
+      courseTitle: "Kursuse pealkiri",
+      level: "Tase",
+      levels: {
+        beginner: "Algaja",
+        intermediate: "Keskmine tase",
+        advanced: "Ekspert",
+      },
+      size: "Maht",
+      sizes: {
+        short: "Lühike – umbes 2 moodulit, igas 2 õppetundi",
+        medium: "Keskmine – umbes 4 moodulit, igas 3 õppetundi",
+        long: "Pikk – umbes 6 moodulit, igas 4 õppetundi",
+      },
+    },
+  },
+} satisfies Widen<typeof en>;

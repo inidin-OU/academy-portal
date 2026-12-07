@@ -1,0 +1,112 @@
+// Made by `pnpm i18n:translate` (ADR 0240): change the English text, or overrides/es.json, not this file.
+import type en from "../en/home";
+import type { Widen } from "../../types";
+
+export default {
+  welcome: "Le damos la bienvenida, {name}",
+  welcomeBack: "¡Hola de nuevo, {name}!",
+  subtitle: "Continúe donde lo dejó o empiece algo nuevo.",
+  continueTitle: "Seguir aprendiendo",
+  continue: "Continuar",
+  start: "Empezar",
+  review: "Repasar",
+  percentDone: "{percent} % completado",
+  completed: "Completado",
+  notStarted: "Sin empezar",
+  coursesTitle: "Sus cursos",
+  stats: {
+    lessonsDone: "Lecciones completadas",
+    inProgress: "Cursos en progreso",
+    coursesDone: "Cursos completados",
+  },
+  noCoursesLearner: "Todavía no hay cursos para usted. Cuando su organización publique uno, aparecerá aquí.",
+  noCoursesStaff: "Todavía no hay cursos publicados. Cree uno en Enseñar.",
+  due: "Hasta el {date}",
+  overdue: "Atrasado · {date}",
+  setup: {
+    title: "Primeros pasos",
+    subtitle: "Unos pocos pasos para preparar su academia.",
+    progress: "{done} de {total} completados",
+    hide: "Ocultar",
+    createCourse: "Crear su primer curso",
+    createCourseHint: "Póngale un título y una breve descripción.",
+    addContent: "Añadir lecciones",
+    addContentHint: "Lecturas, vídeos, cuestionarios o ejercicios.",
+    publish: "Publicar el curso",
+    publishHint: "Los estudiantes solo ven los cursos publicados.",
+    invite: "Invitar a personas",
+    inviteHint: "Envíe invitaciones por correo a sus estudiantes y colegas.",
+    live: "Programar una sesión en directo",
+    liveHint: "Opcional: reúnase en línea con sus estudiantes.",
+    go: "Ir",
+    allDone: "¡Todo listo! Su academia está preparada.",
+  },
+  badges: {
+    title: "Mis insignias",
+    empty: "Termine un curso para conseguir una insignia que podrá compartir.",
+    revoked: "retirada",
+    download: "Descargar mis datos",
+  },
+  activity: {
+    title: "Novedades",
+    empty: "Aún no hay nada. Aquí aparecerán los nuevos cursos, sesiones y miembros.",
+    course: {
+      published: "Nuevo curso: {title}",
+    },
+    session: {
+      scheduled: "Sesión en directo programada: {title}",
+      started: "En directo ahora: {title}",
+    },
+    user: {
+      created: "Se ha unido un nuevo {role}",
+    },
+    roles: {
+      owner: "propietario",
+      admin: "administrador",
+      instructor: "docente",
+      learner: "estudiante",
+      org_admin: "administrador",
+      trainer: "formador",
+      mentor: "mentor",
+      mentee: "mentorizado",
+      student: "estudiante",
+    },
+  },
+  todo: {
+    evaluations: "Se solicita su opinión",
+    giveFeedback: "Dar mi opinión",
+  },
+  messages: {
+    unread: "{count, plural, one {# mensaje nuevo} other {# mensajes nuevos}}",
+    open: "Abrir mensajes",
+  },
+  news: {
+    title: "Novedades para usted",
+    markAllRead: "Marcar todo como leído",
+    unread: "Nuevo:",
+    graded: "Su entrega «{title}» ha sido calificada",
+    labGraded: "Su tarea de laboratorio «{title}» ha sido calificada",
+    labMoved: "«{title}» ahora se ejecuta en la versión más reciente de su entorno de laboratorio",
+    labSecurity: "Su imagen de laboratorio «{title}» presenta un nuevo hallazgo de seguridad de nivel alto o crítico",
+    verdict: {
+      passed: "Aprobado",
+      failed: "No aprobado",
+      returned: "Devuelto para cambios",
+    },
+  },
+  team: {
+    behind: "{count, plural, one {# persona va} other {# personas van}} con retraso en formaciones obligatorias.",
+    fine: "Todo su equipo está al día con las formaciones obligatorias.",
+    open: "Abrir mi equipo",
+  },
+  trainings: {
+    title: "Mis formaciones obligatorias",
+    state: {
+      done: "Hecha",
+      open: "Pendiente",
+      overdue: "Vencida",
+    },
+    dueOn: "vence el {date}",
+    validUntil: "válida hasta el {date}",
+  },
+} satisfies Widen<typeof en>;

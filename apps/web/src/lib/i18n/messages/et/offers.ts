@@ -1,0 +1,63 @@
+// Made by `pnpm i18n:translate` (ADR 0240): change the English text, or overrides/et.json, not this file.
+import type en from "../en/offers";
+import type { Widen } from "../../types";
+
+export default {
+  title: "Kursuste paketid ja tellimused",
+  new: "Uus pakkumine",
+  none: "Pakkumisi pole veel.",
+  noneSold: "Mitte midagi pole veel müüdud.",
+  adminIntro:
+    "Looge avalikest kursustest kindla hinnaga pakkumine. Hind ja sisu jäävad muutumatuks; muudatuste tegemiseks arhiveerige pakkumine ja looge uus. Olemasolevad ostud säilitavad kokkulepitud sisu. Vajalik on teie organisatsiooni oma Stripe’i konto.",
+  name: "Pakkumise nimi",
+  summary: "Kirjeldus",
+  price: "Hind koos kehtivate maksudega",
+  currency: "Valuuta",
+  billing: "Arveldamine",
+  courses: "Kaasatud kursused (kuni 50)",
+  noCourses: "Avaldage kõigepealt kursused ja lülitage sisse nende avalik kuvamine.",
+  create: "Loo kavand",
+  publish: "Avalda",
+  archive: "Arhiveeri",
+  sales: "Pakettide ja tellimuste ostud",
+  erased: "Kustutatud klient",
+  courseCount: "{count, plural, one {# kursus} other {# kursust}}",
+  searchSold: "Otsi ostjat või pakkumist",
+  stateLabel: "Riik",
+  allStates: "Iga staatus",
+  publicIntro:
+    "Ühe ostuga avanevad kõik kaasasolevad kursused. Teie olemasolev juurdepääs kursustele jääb sellest sõltumatuks.",
+  renewalTerms:
+    "Uueneb automaatselt igal arveldusperioodil näidatud hinnaga. Tellimuse saate igal ajal makstud perioodi lõpuks lõpetada jaotises „Ostud ja arved“.",
+  checkout: "Jätka kassasse",
+  signIn: "Logi sisse, et osta",
+  noPurchases: "Te pole veel ühtegi paketti ega tellimust ostnud.",
+  paidThrough: "Tasuline juurdepääs kuni {date}",
+  cancellationScheduled: "Lõpetatakse makstud perioodi lõpus. Edasist pikendamist ei toimu.",
+  syncError: "Makse staatust ei õnnestunud uuendada. Järgmine kooskõlastamine proovib uuesti.",
+  learn: "Ava minu õppimine",
+  includes: "Mida see sisaldab",
+  payments: "Maksed",
+  refresh: "Värskenda makse staatust",
+  billingPortal: "Arved ja makseviis",
+  cancel: "Lõpeta perioodi lõpus",
+  cancelConfirm: "Kas soovite selle tellimuse makstud perioodi lõpus lõpetada? Juurdepääs säilib kuni selle ajani.",
+  receipt: "Makstud",
+  openReceipt: "Ava arve / kviitung",
+  interval: {
+    once: "ühekordne",
+    month: "kuus",
+    year: "aastas",
+  },
+  status: {
+    draft: "Kavand",
+    published: "Avaldatud",
+    archived: "Arhiveeritud",
+    pending: "Ootab makset",
+    active: "Aktiivne",
+    expired: "Tasuline juurdepääs puudub",
+    cancelled: "Tühistatud",
+    refunded: "Tagastatud",
+    failed: "Ebaõnnestunud",
+  },
+} satisfies Widen<typeof en>;

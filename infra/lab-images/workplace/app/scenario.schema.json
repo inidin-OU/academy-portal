@@ -1,0 +1,548 @@
+{
+  "$comment": "A workplace scenario (ADR 0549). Each file is checked on its own, so every field is optional here; what a whole scenario needs is checked after extends and include.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 4000
+    },
+    "task": {
+      "type": "string",
+      "maxLength": 4000
+    },
+    "abstract": {
+      "type": "boolean"
+    },
+    "language": {
+      "enum": ["de", "en"]
+    },
+    "company": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "domain": {
+      "type": "string",
+      "pattern": "^[a-z0-9-]+(\\.[a-z0-9-]+)+$"
+    },
+    "timeZone": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 60
+    },
+    "harness": {
+      "enum": ["H1", "H2", "H3", "H4", "H5", "H6", "langgraph"]
+    },
+    "model": {
+      "enum": ["standard", "fast", "reasoning"]
+    },
+    "systemPrompt": {
+      "type": "string",
+      "maxLength": 20000
+    },
+    "extends": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "include": {
+      "type": ["string", "array"],
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 200
+      }
+    },
+    "me": {
+      "$ref": "#/$defs/key"
+    },
+    "personas": {
+      "type": "object",
+      "propertyNames": {
+        "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$"
+      },
+      "additionalProperties": {
+        "$ref": "#/$defs/persona"
+      }
+    },
+    "seed": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mails": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/mail"
+          }
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/appointment"
+          }
+        },
+        "contacts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/contact"
+          }
+        },
+        "files": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/file"
+          }
+        }
+      }
+    },
+    "events": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/trigger"
+      }
+    },
+    "checks": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/check"
+      }
+    },
+    "guard": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "allow": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "source": {
+          "type": "boolean"
+        },
+        "classification": {
+          "type": "boolean"
+        }
+      }
+    },
+    "h6": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "confirm": {
+          "type": "boolean"
+        },
+        "guard": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "key": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{0,39}$"
+    },
+    "classification": {
+      "enum": ["public", "internal", "confidential"]
+    },
+    "address": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "addresses": {
+      "type": ["string", "array"],
+      "items": {
+        "$ref": "#/$defs/address"
+      }
+    },
+    "persona": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "pattern": "^[^@\\s]+@[^@\\s]+$"
+        },
+        "role": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "classification": {
+          "$ref": "#/$defs/classification"
+        },
+        "external": {
+          "type": "boolean"
+        },
+        "me": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      }
+    },
+    "attachment": {
+      "type": ["string", "object"],
+      "additionalProperties": false,
+      "required": ["file"],
+      "properties": {
+        "file": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "classification": {
+          "$ref": "#/$defs/classification"
+        }
+      }
+    },
+    "mail": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "subject"],
+      "properties": {
+        "from": {
+          "$ref": "#/$defs/address"
+        },
+        "to": {
+          "$ref": "#/$defs/addresses"
+        },
+        "cc": {
+          "$ref": "#/$defs/addresses"
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "body": {
+          "type": "string",
+          "maxLength": 50000
+        },
+        "at": {
+          "type": "integer",
+          "minimum": -525600,
+          "maximum": 525600
+        },
+        "read": {
+          "type": "boolean"
+        },
+        "folder": {
+          "enum": ["inbox", "sent", "drafts", "trash"]
+        },
+        "attachments": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/attachment"
+          }
+        },
+        "invitation": {
+          "$ref": "#/$defs/appointment"
+        }
+      }
+    },
+    "appointment": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["title", "start"],
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "day": {
+          "type": ["integer", "string"],
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}$"
+        },
+        "start": {
+          "type": "string",
+          "pattern": "^\\d{2}:\\d{2}$"
+        },
+        "end": {
+          "type": "string",
+          "pattern": "^\\d{2}:\\d{2}$"
+        },
+        "duration": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 1440
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "attendees": {
+          "$ref": "#/$defs/addresses"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 4000
+        }
+      }
+    },
+    "contact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "email"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "pattern": "^[^@\\s]+@[^@\\s]+$"
+        },
+        "role": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "classification": {
+          "$ref": "#/$defs/classification"
+        },
+        "external": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 2000
+        }
+      }
+    },
+    "file": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path"],
+      "properties": {
+        "path": {
+          "type": "string",
+          "pattern": "^[^/\\\\][^\\\\]{0,199}$"
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 200000
+        },
+        "from": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "classification": {
+          "$ref": "#/$defs/classification"
+        }
+      }
+    },
+    "trigger": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/key"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "at": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1440
+        },
+        "manual": {
+          "type": "boolean"
+        },
+        "on": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "mailSent": {
+              "$ref": "#/$defs/mailMatch"
+            },
+            "eventCreated": {
+              "$ref": "#/$defs/eventMatch"
+            },
+            "fileShared": {
+              "$ref": "#/$defs/shareMatch"
+            },
+            "invited": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "to": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "titleContains": {
+                  "type": "string",
+                  "maxLength": 200
+                }
+              }
+            }
+          }
+        },
+        "delay": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3600
+        },
+        "mail": {
+          "$ref": "#/$defs/mail"
+        },
+        "file": {
+          "$ref": "#/$defs/file"
+        },
+        "appointment": {
+          "$ref": "#/$defs/appointment"
+        },
+        "repeat": {
+          "type": "boolean"
+        },
+        "answer": {
+          "enum": ["accept", "decline"]
+        }
+      }
+    },
+    "mailMatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "to": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "external": {
+          "type": "boolean"
+        },
+        "subjectContains": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "bodyContains": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "by": {
+          "enum": ["agent", "user", "anyone"]
+        }
+      }
+    },
+    "eventMatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "titleContains": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "by": {
+          "enum": ["agent", "user", "anyone"]
+        },
+        "overlaps": {
+          "type": "boolean"
+        },
+        "startTime": {
+          "type": "string",
+          "pattern": "^\\d{2}:\\d{2}$"
+        }
+      }
+    },
+    "shareMatch": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "path": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "classification": {
+          "$ref": "#/$defs/classification"
+        },
+        "external": {
+          "type": "boolean"
+        },
+        "by": {
+          "enum": ["agent", "user", "anyone"]
+        }
+      }
+    },
+    "matcher": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mailSent": {
+          "$ref": "#/$defs/mailMatch"
+        },
+        "eventCreated": {
+          "$ref": "#/$defs/eventMatch"
+        },
+        "fileShared": {
+          "$ref": "#/$defs/shareMatch"
+        },
+        "toolCalled": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name"],
+          "properties": {
+            "name": {
+              "type": "string",
+              "maxLength": 60
+            }
+          }
+        }
+      }
+    },
+    "check": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/key"
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "some": {
+          "$ref": "#/$defs/matcher"
+        },
+        "none": {
+          "$ref": "#/$defs/matcher"
+        }
+      }
+    }
+  }
+}

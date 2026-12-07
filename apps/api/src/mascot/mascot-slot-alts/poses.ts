@@ -1,0 +1,156 @@
+/**
+ * The default alt texts of the mascot's pose stills, per language: one entry per pose slot, in the order the Mascot
+ * page shows them, after the emoji stills.
+ *
+ * A part of the slot catalogue (the portal's apps/api/src/mascot/slots.ts, the console's copy in
+ * apps/api/src/mascot-slots.ts). Both repositories keep the parts in a mascot-slot-alts folder beside that file, so its
+ * imports read the same and every part is an exact copy (portal ADR 0568). It imports nothing.
+ */
+
+/** Alt texts of the pose stills by slot key; `{name}` stands where the figure's name goes. */
+export const POSE_ALT: Record<string, Record<string, string>> = {
+  "pose.hello": {
+    en: "{name} waves hello.",
+    de: "{name} winkt zur Begrüßung.",
+    fr: "{name} fait signe pour dire bonjour.",
+    es: "{name} saluda.",
+    it: "{name} saluta.",
+    et: "{name} lehvitab tervituseks.",
+  },
+  "pose.explaining": {
+    en: "{name} explains something.",
+    de: "{name} erklärt etwas.",
+    fr: "{name} explique quelque chose.",
+    es: "{name} explica algo.",
+    it: "{name} spiega qualcosa.",
+    et: "{name} selgitab midagi.",
+  },
+  "pose.learning": {
+    en: "{name} reads a book.",
+    de: "{name} liest in einem Buch.",
+    fr: "{name} lit un livre.",
+    es: "{name} lee un libro.",
+    it: "{name} legge un libro.",
+    et: "{name} loeb raamatut.",
+  },
+  "pose.thinking": {
+    en: "{name} thinks it over.",
+    de: "{name} denkt nach.",
+    fr: "{name} réfléchit.",
+    es: "{name} piensa.",
+    it: "{name} pensa.",
+    et: "{name} mõtleb.",
+  },
+  "pose.idea": {
+    en: "{name} has an idea.",
+    de: "{name} hat eine Idee.",
+    fr: "{name} a une idée.",
+    es: "{name} tiene una idea.",
+    it: "{name} ha un’idea.",
+    et: "{name}il on idee.",
+  },
+  "pose.done": {
+    en: "{name} celebrates a success.",
+    de: "{name} feiert einen Erfolg.",
+    fr: "{name} fête une réussite.",
+    es: "{name} celebra un éxito.",
+    it: "{name} festeggia un successo.",
+    et: "{name} tähistab edu.",
+  },
+  "pose.pointing-left": {
+    en: "{name} points to the left.",
+    de: "{name} zeigt nach links.",
+    fr: "{name} montre la gauche.",
+    es: "{name} señala a la izquierda.",
+    it: "{name} indica a sinistra.",
+    et: "{name} näitab vasakule.",
+  },
+  "pose.pointing-right": {
+    en: "{name} points to the right.",
+    de: "{name} zeigt nach rechts.",
+    fr: "{name} montre la droite.",
+    es: "{name} señala a la derecha.",
+    it: "{name} indica a destra.",
+    et: "{name} näitab paremale.",
+  },
+  "pose.oops": {
+    en: "{name} stumbles and laughs.",
+    de: "{name} stolpert und lacht.",
+    fr: "{name} trébuche en riant.",
+    es: "{name} tropieza y se ríe.",
+    it: "{name} inciampa e ride.",
+    et: "{name} komistab ja naerab.",
+  },
+  "pose.listening": {
+    en: "{name} listens closely.",
+    de: "{name} hört aufmerksam zu.",
+    fr: "{name} écoute attentivement.",
+    es: "{name} escucha con atención.",
+    it: "{name} ascolta con attenzione.",
+    et: "{name} kuulab tähelepanelikult.",
+  },
+  "pose.magnifier": {
+    en: "{name} looks through a magnifying glass.",
+    de: "{name} schaut durch eine Lupe.",
+    fr: "{name} regarde à travers une loupe.",
+    es: "{name} mira con una lupa.",
+    it: "{name} guarda con una lente d’ingrandimento.",
+    et: "{name} vaatab läbi luubi.",
+  },
+  "pose.notes": {
+    en: "{name} takes notes.",
+    de: "{name} macht sich Notizen.",
+    fr: "{name} prend des notes.",
+    es: "{name} toma notas.",
+    it: "{name} prende appunti.",
+    et: "{name} teeb märkmeid.",
+  },
+  "pose.empty-box": {
+    en: "{name} holds an empty box.",
+    de: "{name} hält eine leere Kiste.",
+    fr: "{name} tient une boîte vide.",
+    es: "{name} sostiene una caja vacía.",
+    it: "{name} tiene una scatola vuota.",
+    et: "{name} hoiab tühja kasti.",
+  },
+  "pose.sleeping": {
+    en: "{name} sleeps peacefully.",
+    de: "{name} schläft friedlich.",
+    fr: "{name} dort paisiblement.",
+    es: "{name} duerme tranquilamente.",
+    it: "{name} dorme profondamente.",
+    et: "{name} magab rahulikult.",
+  },
+  "pose.medal": {
+    en: "{name} shows a medal.",
+    de: "{name} zeigt eine Medaille.",
+    fr: "{name} montre une médaille.",
+    es: "{name} muestra una medalla.",
+    it: "{name} mostra una medaglia.",
+    et: "{name} näitab medalit.",
+  },
+  "pose.compass": {
+    en: "{name} holds a compass.",
+    de: "{name} hält einen Kompass.",
+    fr: "{name} tient une boussole.",
+    es: "{name} sostiene una brújula.",
+    it: "{name} tiene una bussola.",
+    et: "{name} hoiab kompassi.",
+  },
+  "pose.laptop": {
+    en: "{name} works on a laptop.",
+    de: "{name} arbeitet am Laptop.",
+    fr: "{name} travaille sur un ordinateur portable.",
+    es: "{name} trabaja con un portátil.",
+    it: "{name} lavora al portatile.",
+    et: "{name} töötab sülearvutiga.",
+  },
+  "pose.thumbs-up": {
+    en: "{name} gives a thumbs-up.",
+    de: "{name} zeigt den Daumen hoch.",
+    fr: "{name} lève le pouce.",
+    es: "{name} levanta el pulgar.",
+    it: "{name} alza il pollice.",
+    et: "{name} näitab pöialt.",
+  },
+};

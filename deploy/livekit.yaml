@@ -1,0 +1,37 @@
+# LiveKit media server for live sessions (audio, video and screen sharing go through it).
+# Copy to /etc/academy/livekit.yaml (mode 640, group livekit) and replace the <…> values.
+# Browsers reach it at wss://rtc.academy.example.com (Caddy forwards to port 7880);
+# media flows over the UDP range below, or TCP 7881 / TURN when UDP is blocked.
+
+port: 7880
+bind_addresses:
+  - 127.0.0.1
+
+rtc:
+  tcp_port: 7881
+  port_range_start: 50000
+  port_range_end: 60000
+  # The server's public address, found through STUN (a fixed IP: node_ip: 203.0.113.10 instead).
+  use_external_ip: true
+
+# Built-in TURN, for people behind firewalls that block the UDP range. Keep udp_port: browsers then get
+# only this TURN (which answers STUN too); without it LiveKit hands them public STUN servers (ADR 0336).
+turn:
+  enabled: true
+  udp_port: 3478
+  domain: rtc.academy.example.com
+
+# Same key and secret as LIVEKIT_API_KEY / LIVEKIT_API_SECRET in /etc/academy/api.env.
+# Secret: at least 32 characters, e.g. `openssl rand -base64 36`.
+keys:
+  <api-key>: <api-secret>
+
+room:
+  # Rooms are created when the first person joins and closed when the session ends.
+  auto_create: true
+  empty_timeout: 300
+  # Moderators may mute people but never switch a camera or microphone on.
+  enable_remote_unmute: false
+
+logging:
+  level: info

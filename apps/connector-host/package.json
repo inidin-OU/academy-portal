@@ -1,0 +1,27 @@
+{
+  "name": "@academy/connector-host",
+  "version": "0.0.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx --env-file-if-exists=.env src/main.ts",
+    "build": "tsup",
+    "start": "node dist/main.js",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@academy/connector-confluence": "workspace:*",
+    "@academy/connector-gdrive": "workspace:*",
+    "@academy/connector-protocol": "workspace:*",
+    "@academy/connector-s3": "workspace:*",
+    "@academy/connector-sdk": "workspace:*",
+    "@academy/connector-sharepoint": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.4",
+    "tsup": "^8.5.1",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

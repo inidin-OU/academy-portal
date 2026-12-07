@@ -1,0 +1,20 @@
+# Text files are stored with LF, whatever the checkout (CRLF from a Windows editor came into main more than once).
+# The rules below take precedence for what must stay byte for byte or always has LF.
+* text=auto eol=lf
+# PDFs keep their bytes: their cross-reference offsets count.
+*.pdf -text
+
+# Applied to OpenReel byte for byte: no line-ending conversion.
+apps/web/editor/*.patch -text
+# The Git area's hook runs under sh in a Linux container: LF on every checkout (ADR 0188).
+infra/git/hooks/* text eol=lf
+# The document reader's self-test file: its byte offsets must stay as they are (ADR 0393).
+deploy/docling-selftest.pdf -text
+# Migrations run as written in Git (LF): multi-line literals and their E'\n' anchors must not take
+# CRLF from a Windows checkout into the database.
+apps/api/migrations/*.sql text eol=lf
+# The deploy scripts run on Linux servers from any checkout: LF.
+deploy/release/* text eol=lf
+
+# Embeddings fixtures of the knowledge evaluation (ADR 0561): gzip, byte for byte.
+apps/api/eval/vectors/*.gz binary

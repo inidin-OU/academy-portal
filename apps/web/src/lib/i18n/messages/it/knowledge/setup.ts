@@ -1,0 +1,241 @@
+// Made by `pnpm i18n:translate` (ADR 0240): change the English text, or overrides/it.json, not this file.
+import type en from "../../en/knowledge/setup";
+import type { Widen } from "../../../types";
+
+export default {
+  title: "Fonti di conoscenza",
+  settingsFold: "Attivato: chi può usarlo, limiti e avvisi",
+  subtitle:
+    "Colleghi i Suoi file server, SharePoint, S3 e altre fonti. I documenti vengono letti e catalogati; il portale conserva solo ciò che ne ricava, mai gli originali.",
+  off: "La piattaforma non le ha ancora autorizzate per la Sua organizzazione. Lo chieda agli amministratori della piattaforma.",
+  offTitle: "Le fonti di conoscenza non sono autorizzate",
+  offWhat:
+    "Con le fonti di conoscenza, l’Academy legge i documenti della Sua organizzazione (file server, SharePoint e OneDrive, Confluence, Google Drive, S3), ne mantiene i permessi e permette ai formatori di ricavarne bozze di corsi e alle persone di porre domande su di essi.",
+  settings: {
+    offTitle: "Le fonti di conoscenza sono disattivate",
+    allowedHint:
+      "La piattaforma autorizza le fonti di conoscenza per la Sua organizzazione. Le attivi per aggiungere connettori e fonti. Valgono questi limiti:",
+    switchOn: "Attiva le fonti di conoscenza",
+    onTitle: "Le fonti di conoscenza sono attive",
+    limitsHint: "Ciò che contiene la Sua organizzazione e i relativi limiti (fissati dalla piattaforma).",
+    switchOff: "Disattiva",
+    switchOffConfirm:
+      "Disattivare le fonti di conoscenza? I connettori non vengono più accettati; ciò che è stato elaborato resta finché non lo elimina.",
+    documents: "Documenti",
+    storage: "Spazio",
+    fileReads: "File letti oggi",
+  },
+  kitTopics: {
+    title: "Temi della fabbrica di corsi",
+    none: "Nessuno scelto: ogni tema interno della fabbrica di corsi legge questa fonte, nessun tema per corsi pubblici.",
+    chosen:
+      "Solo i temi scelti leggono questa fonte. In un tema per corsi pubblici si possono citare i documenti dichiarati come materiale proprio o su licenza di conservazione; tutto il resto viene spiegato con parole proprie.",
+    empty: "La fabbrica di corsi non ha ancora temi.",
+    path: {
+      org_internal: "interno",
+      org_public: "corsi pubblici",
+    },
+  },
+  uploads: {
+    copyProtectedConfirm: "Confermare i diritti e inviare di nuovo",
+    pageTitle: "Carica file",
+    pageIntro:
+      "Porta il tuo materiale nelle conoscenze della tua organizzazione: singoli file o un'intera cartella. Ogni file viene controllato, letto e poi eliminato; resta solo il testo letto.",
+    off: "Le fonti di conoscenza non sono attivate per la tua organizzazione. Chiedi a un amministratore.",
+    title: "Carica file",
+    introAdmin:
+      "I file o un'intera cartella finiscono nell'area di caricamento scelta. Ogni file viene controllato per malware e contenuti attivi, letto ed eliminato subito dopo; quanto letto viene analizzato come ogni documento.",
+    introTrainer:
+      "I file o un'intera cartella finiscono nell'area di caricamento scelta. Ogni file viene controllato per malware e contenuti attivi, letto ed eliminato subito dopo. Quanto letto attende un amministratore: viene usato solo dopo l'approvazione ed eliminato se nessuno decide entro {days} giorni. Ricevi un'email in ogni caso.",
+    area: "Area di caricamento",
+    rights: "Che materiale è?",
+    origin: {
+      licensed_analysis: "Solo per l'analisi – eliminato dopo l'approvazione",
+      own: "Permanente – materiale nostro",
+      licensed_permanent: "Permanente – la licenza consente di conservarlo",
+    },
+    originShort: {
+      licensed_analysis: "Solo analisi",
+      own: "Nostro",
+      licensed_permanent: "Su licenza",
+    },
+    originHint: {
+      licensed_analysis:
+        "Per materiale che puoi solo analizzare, come un libro acquistato o una norma. Il testo viene eliminato al più tardi dopo {days} giorni.",
+      own: "Materiale proprio della tua organizzazione. Il testo resta finché non lo elimini o carichi una nuova versione.",
+      licensed_permanent:
+        "Materiale su licenza che consente di conservarlo e analizzarlo. Il testo resta finché non lo elimini; indica cosa prova la licenza.",
+    },
+    proof: "Prova della licenza",
+    proofHint: "A parole, ad es. il contratto con numero e data, o dove la licenza lo dice.",
+    declaration:
+      "Confermiamo che questo materiale ci appartiene o che disponiamo di una licenza per conservarlo e analizzarlo in modo permanente. La responsabilità è nostra.",
+    notice:
+      "I file caricati non vengono mai conservati: ognuno viene eliminato subito dopo la lettura. Dati personali, malware e contenuti attivi (macro, script) non vengono acquisiti.",
+    chooseFiles: "Scegli file",
+    chooseFolder: "Scegli una cartella",
+    start: "{count, plural, one {Carica # file} other {Carica # file}}",
+    sending: "Caricamento…",
+    clear: "Svuota l'elenco",
+    summary: "{done} di {total} inviati, {refused} rifiutati",
+    waiting: "In attesa",
+    held: "Attende un amministratore",
+    all: "File caricati",
+    mine: "I miei caricamenti",
+    keepNotice:
+      "Il materiale proprio e su licenza resta finché non viene eliminato qui; il materiale solo per l'analisi viene eliminato al più tardi dopo {days} giorni. L'eliminazione rimuove subito tutto quanto letto dal file; i backup scadono secondo gli impegni del servizio di backup prenotato.",
+    none: "Ancora nessun caricamento.",
+    deleteConfirm: "Eliminare «{name}» e tutto quanto letto da esso?",
+    heldUntil: "attende fino al {date}",
+    deletedOn: "eliminato il {date}",
+    heldTitle: "Caricamenti in attesa di decisione",
+    heldIntro:
+      "I caricamenti dei formatori vengono letti ma usati solo dopo l'approvazione di un amministratore. Guarda il testo letto, poi approva o rifiuta; i caricamenti senza decisione vengono eliminati dopo {days} giorni. Il formatore riceve un'email.",
+    heldNone: "Nessun caricamento attende una decisione.",
+    look: "Guarda e decidi",
+    more: "Seguono altri passaggi; questi sono i primi.",
+    note: "Nota (facoltativa, per il registro)",
+    approve: "Approva",
+    reject: "Rifiuta ed elimina",
+    noAreas: "Non c'è ancora un'area di caricamento. Chiedi a un amministratore di crearne una.",
+    noAreasAdmin: "Crea innanzitutto un’area di caricamento nella sezione “Aree di caricamento”.",
+    parts: {
+      upload: "Carica",
+      held: "In attesa di una decisione",
+    },
+    areas: {
+      title: "Aree di caricamento",
+      intro:
+        "Un'area di caricamento è un luogo per i file caricati con un proprio pubblico: tutta l'organizzazione o classi scelte.",
+      add: "Aggiungi un'area di caricamento",
+      name: "Nome",
+      nameHint: "ad es. Processi, Formazione sulla sicurezza, Direttive",
+      classes: "{count, plural, one {# classe} other {# classi}}",
+      documents: "{count, plural, one {# documento} other {# documenti}}",
+      deleteConfirm: "Eliminare l'area di caricamento «{name}» e tutto quanto letto dai suoi file?",
+    },
+  },
+  tabs: {
+    privacy: "Protezione dei dati",
+    uploads: "Caricamenti",
+    connectors: "Connettori",
+    sources: "Fonti",
+    documents: "Documenti",
+    review: "Revisione",
+    topics: "Argomenti",
+    access: "Aree di accesso",
+  },
+  common: {
+    save: "Salva",
+    saving: "Salvataggio…",
+    cancel: "Annulla",
+    delete: "Elimina",
+    edit: "Modifica",
+    close: "Chiudi",
+    loading: "Caricamento…",
+    choose: "Scegli…",
+    onePerLine: "Uno per riga.",
+    previous: "Precedente",
+    next: "Successivo",
+  },
+  connectors: {
+    intro:
+      "Un connettore è il punto di collegamento con un tipo di fonte. Lo esegua dove si trovano le Sue fonti (file server, sistemi interni) oppure lasci che sia il portale a eseguirlo per le fonti cloud. Entrambe le modalità funzionano allo stesso modo.",
+    empty: "Ancora nessun connettore.",
+    add: "Aggiungi connettore",
+    kind: "Tipo",
+    other: "Altro connettore",
+    otherHint: "Uno che non è elencato qui, ad es. uno creato dal Suo team; si descrive da solo quando si connette.",
+    otherType: "Il suo identificativo (come nel suo manifest)",
+    mode: "Dove viene eseguito",
+    modeCustomer: "Presso la Sua organizzazione",
+    modeCustomerHint:
+      "Le credenziali restano presso il connettore; si connette solo verso l’esterno, al portale. Necessario per file server e sistemi interni.",
+    modeHosted: "Eseguito dal portale",
+    modeHostedHint:
+      "Niente da installare. Le credenziali vengono salvate cifrate con la chiave della Sua organizzazione.",
+    hostedUnavailable: "Non disponibile per questo connettore o su questo portale.",
+    name: "Nome",
+    create: "Aggiungi",
+    online: "Online",
+    offline: "Offline",
+    revoked: "Bloccato",
+    missing: "{count, plural, one {Manca # impostazione} other {Mancano # impostazioni}}",
+    missingList: "Mancano: {fields}.",
+    lastSeen: "Visto l’ultima volta {time}",
+    neverSeen: "Non ancora connesso",
+    version: "Versione {version}",
+    host: "su {host}",
+    sources: "{count, plural, =0 {Nessuna fonte} one {# fonte} other {# fonti}}",
+    tokenTitle: "Token del connettore",
+    tokenOnce: "Mostrato solo ora. Il connettore accede con questo token; se va perso, ne crei uno nuovo.",
+    copy: "Copia",
+    copied: "Copiato",
+    tokenDone: "Fatto",
+    runDocker: "Lo avvii come container (con la condivisione o le cartelle montate in sola lettura):",
+    runNode:
+      "Oppure esegua il suo unico file con Node.js 26 o successivo e queste impostazioni: {env}. Consulti docs/connectors.md.",
+    localField: "Da impostare nel luogo in cui viene eseguito il connettore ({env}).",
+    localSet: "Impostato sul connettore",
+    localMissing: "Non impostato sul connettore",
+    secretSet: "Impostato. Lo lasci vuoto per mantenerlo.",
+    settings: "Impostazioni",
+    saved: "Impostazioni salvate.",
+    test: "Prova",
+    testing: "Prova in corso…",
+    testOk: "Funziona: {account}",
+    renew: "Nuovo token",
+    renewConfirm:
+      "Creare un nuovo token? Quello vecchio smette subito di funzionare; riavvii il connettore con quello nuovo.",
+    revoke: "Blocca",
+    revokeConfirm: "Bloccare il connettore? Viene disconnesso e non può accedere finché non riceve un nuovo token.",
+    removeConfirm: "Eliminare {name}? Vengono eliminate anche le sue fonti e tutto ciò che ne è stato ricavato.",
+  },
+  sources: {
+    intro:
+      "Una fonte è ciò che un connettore legge: una cartella, una raccolta documenti, un bucket. Scelga cosa entra, per chi e con quale frequenza viene sincronizzata.",
+    empty: "Ancora nessuna fonte.",
+    add: "Aggiungi fonte",
+    needsConnector:
+      "Aggiunga prima un connettore; un connettore presso la Sua organizzazione deve essersi connesso almeno una volta.",
+    connector: "Connettore",
+    name: "Nome",
+    browseOffline: "Le cartelle si possono scegliere in tempo reale non appena il connettore è online.",
+    contentPolicy: "Cosa esce dalla fonte",
+    policy: {
+      files_allowed: "File consentiti",
+      markdown_only: "Solo testo",
+    },
+    policyHint: {
+      files_allowed: "Il portale legge direttamente i file PDF e Office e li scarta subito dopo.",
+      markdown_only:
+        "I file vengono letti accanto al connettore (da un lettore di documenti installato lì); al portale arriva solo il loro testo.",
+    },
+    audience: "Per chi",
+    audienceAll: "Tutta l’organizzazione",
+    audienceClasses: "Classi scelte",
+    noClasses: "Non ci sono ancora classi.",
+    interval: "Sincronizzazione",
+    everyHours: "{hours, plural, one {ogni ora} =24 {ogni giorno} =168 {ogni settimana} other {ogni # ore}}",
+    paused: "In pausa",
+    pause: "Metti in pausa",
+    resume: "Riprendi",
+    sync: "Sincronizza ora",
+    syncAsked: "Il connettore la sincronizza ora.",
+    fullSync: "Risincronizza tutto",
+    fullSyncHint:
+      "Rilegge l’intera fonte, non solo le modifiche, ad esempio dopo aver ampliato un filtro dei file. I documenti invariati non vengono rianalizzati.",
+    fullSyncAsked: "Il connettore rilegge ora l’intera fonte.",
+    lastSync: "Sincronizzata {time}",
+    neverSynced: "Non ancora sincronizzata",
+    documents: "{count, plural, one {# documento} other {# documenti}}",
+    run: {
+      ok: "Ultima sincronizzazione riuscita",
+      partial: "Ultima sincronizzazione non riuscita in parte",
+      failed: "Ultima sincronizzazione non riuscita",
+    },
+    runErrors: "{count, plural, one {# problema} other {# problemi}} nell’ultima sincronizzazione",
+    removeConfirm:
+      "Eliminare {name}? Tutto ciò che ne è stato ricavato viene eliminato; la fonte stessa non viene toccata.",
+  },
+} satisfies Widen<typeof en>;

@@ -1,0 +1,8 @@
+{
+  "repo": "portal",
+  "migrations": {
+    "dir": "apps/api/migrations",
+    "classesFrom": 459,
+    "schema": "public"
+  }
+}

@@ -1,0 +1,288 @@
+// Made by `pnpm i18n:translate` (ADR 0240): change the English text, or overrides/de.json, not this file.
+import type en from "../../en/account/settings";
+import type { Widen } from "../../../types";
+
+export default {
+  calendar: {
+    title: "Kalender",
+    intro:
+      "Ihre gebuchten Live-Termine und Mentoring-Termine in Ihrer eigenen Kalender-App. Einmal abonnieren; neue und geänderte Termine werden automatisch übernommen.",
+    outlook: "Ihre Organisation trägt Ihre Termine außerdem direkt in Ihren Outlook-Kalender ein.",
+    create: "Kalenderadresse erstellen",
+    replace: "Neue Adresse",
+    replaceConfirm:
+      "Neue Adresse erstellen? Die alte funktioniert dann nicht mehr; Kalender, die sie abonniert haben, brauchen die neue.",
+    remove: "Entfernen",
+    removeConfirm: "Kalenderadresse entfernen? Kalender, die sie abonniert haben, bekommen keine Termine mehr.",
+    madeHint:
+      "Ihre persönliche Adresse. Sie wird nur jetzt angezeigt; wer sie hat, sieht Ihre Termine. Mit einem Klick abonnieren oder kopieren:",
+    address: "Kalenderadresse",
+    subscribe: "In {app} abonnieren",
+    other: "Apple Kalender und andere",
+    active: "Adresse erstellt am {date}.",
+    lastRead: "Zuletzt abgerufen am {date}.",
+    neverRead: "Noch von keinem Kalender abgerufen.",
+  },
+  notificationMail: {
+    title: "E-Mails zu meinem Lernen",
+    intro:
+      "Diese Neuigkeiten sehen Sie immer unter „Neuigkeiten für Sie“ in Ihrer Übersicht. Hier wählen Sie, welche zusätzlich per E-Mail kommen.",
+    graded: "Wenn meine Abgabe bewertet wurde",
+    saved: "Gespeichert.",
+  },
+  delivery: {
+    title: "Benachrichtigungen",
+    intro: "Wie Sie von Ihren Schulungen erfahren: Erinnerungen, neue Pflichtschulungen und Eskalationen.",
+    default: "Wie meine Organisation es einstellt",
+    email: "E-Mail",
+    saved: "Gespeichert.",
+  },
+  photo: {
+    title: "Profilfoto",
+    hint: "Sichtbar für Mitglieder Ihrer Organisation, zum Beispiel neben Ihrem Namen. Das Foto wird automatisch quadratisch zugeschnitten.",
+    upload: "Foto hochladen",
+    replace: "Foto ändern",
+    remove: "Foto entfernen",
+    uploading: "Wird hochgeladen …",
+    saved: "Foto gespeichert.",
+  },
+  trainer: {
+    listed: "Auf der Organisationsseite aufgeführt",
+    notListed: "Nicht aufgeführt",
+    title: "Öffentliches Trainerprofil",
+    hint: "Lassen Sie sich auf der öffentlichen Kursseite Ihrer Organisation finden.",
+    listedHint:
+      "Sie können für die öffentliche Seite Ihrer Organisation ausgewählt werden, mit eigener Profilseite und Ihren öffentlichen Kursen. Wer dort erscheint, legen Ihre Administratoren fest. Sie können das jederzeit wieder ausschalten.",
+    headline: "Kurztitel",
+    headlineHint: "Eine Zeile, zum Beispiel „Erste-Hilfe-Ausbilderin seit 2012“.",
+    bio: "Über mich",
+    photoPrivate:
+      "Ihr Foto ist nicht öffentlich, deshalb werden dort Ihre Initialen gezeigt. Das können Sie unter Profilfoto ändern.",
+    view: "Mein öffentliches Profil ansehen",
+  },
+  voice: {
+    title: "Meine Stimme",
+    hint: "Die Stimme, mit der Ihnen der KI-Mentor seine Antworten vorliest, unter den Stimmen in Ihrer Sprache ({language}).",
+    fallbackOrganisation:
+      "Keine Stimme Ihrer Organisation liest {language} vor. Die Assistenten sprechen deshalb Englisch mit Ihnen; das Portal bleibt auf {language}.",
+    fallbackPlatform:
+      "Noch keine Stimme der Plattform liest {language} vor. Die Assistenten sprechen deshalb Englisch mit Ihnen; das Portal bleibt auf {language}.",
+    voice: "Stimme",
+    automatic: "Automatisch",
+    automaticIs: "Automatisch ({name})",
+    typedHint: "Geben Sie den Namen einer Stimme des Anbieters ein. Leer: {automatic}.",
+    moodsNote: "Die Stimmung richtet sich nach der Aufgabe: Der KI-Mentor liest warm vor, wo die Stimme es kann.",
+    toneNote: "Ihren Ton findet die Stimme von selbst.",
+    saved: "Stimme gespeichert.",
+    saving: "Wird gespeichert …",
+    sample: "Probehören",
+    loadingSample: "Lädt …",
+    stop: "Anhalten",
+    limited:
+      "Die Sprachausgabe nutzt ein älteres Mistral-Modell, das nur wenige Stimmen kennt (keine deutsche). Mehr Stimmen, auch deutsche, gibt es, wenn die Administration das Modell Voxtral TTS 3 wählt.",
+    sampleHint: "Liest einen kurzen Satz in Ihrer Sprache mit der gewählten Stimme vor; gespeichert wird dabei nichts.",
+    unavailable: {
+      ai_not_offered:
+        "Ihre Organisation bietet Ihnen den KI-Lernbegleiter nicht an, deshalb liest Ihnen auch keine Stimme vor.",
+      no_voice_organisation:
+        "Für Sie liest noch keine Stimme vor: Ihre Organisation hat unter Verwalten → Integrationen → KI keine Sprachausgabe eingerichtet (Aufgabe „Stimme des KI-Mentors“ oder „Vertonung (Kursstudio)“).",
+      no_voice_platform:
+        "Für Sie liest noch keine Stimme vor: Die Plattform hat unter Plattform → KI keine Sprachausgabe eingerichtet, oder die KI der Plattform ist ausgeschaltet.",
+    },
+    saveFirst: "Speichern Sie zuerst, um die neue Stimme probezuhören.",
+    playBlocked: "Ihr Browser hat die Hörprobe nicht abgespielt. Klicken Sie erneut.",
+  },
+  learning: {
+    title: "Für Ihren KI-Lernbegleiter",
+    hint: "Je mehr der Lernbegleiter über Sie weiß, desto besser passt er Erklärungen und Beispiele an. Alle Angaben sind freiwillig.",
+    level: "Ihr Kenntnisstand",
+    levelNone: "Keine Angabe",
+    levels: {
+      beginner: "Einsteiger",
+      intermediate: "Fortgeschritten",
+      advanced: "Sehr erfahren",
+      expert: "Expertin / Experte",
+    },
+    interests: "Interessen",
+    interestsHint: "Zum Beispiel Themen, Hobbys oder Branchen, aus denen Beispiele kommen dürfen.",
+    background: "Vorkenntnisse und Hintergrund",
+    backgroundHint: "Zum Beispiel Ihr Beruf, Ihre Ausbildung oder was Sie schon können.",
+    privacy:
+      "Diese Angaben werden mit Ihren Fragen an den KI-Dienst übermittelt, Ihr Name und Ihre E-Mail-Adresse nicht. Sie können sie jederzeit ändern oder löschen.",
+  },
+  tokens: {
+    title: "Zugriffstoken für KI-Assistenten",
+    hint: "Lassen Sie einen KI-Assistenten wie Claude über das Model Context Protocol (MCP) Academy für Sie verwalten. Er kann alles, was Sie mit Ihrer Rolle im Portal können, und alles wird im Aktivitätsprotokoll festgehalten.",
+    name: "Name",
+    namePlaceholder: "Claude auf meinem Laptop",
+    expires: "Läuft ab",
+    days30: "In 30 Tagen",
+    days90: "In 90 Tagen",
+    days365: "In einem Jahr",
+    never: "Nie",
+    create: "Token erstellen",
+    agentsOff: "Nicht möglich, solange {organisation} die KI-Agenten deaktiviert hat.",
+    created: "Kopieren Sie dieses Token jetzt. Sie können es später nicht mehr sehen.",
+    copy: "Kopieren",
+    copied: "Kopiert",
+    serverUrl: "Serveradresse",
+    setupTitle: "So verbinden Sie sich",
+    setupMeta: "Serveradresse, Claude Code und andere MCP-Clients",
+    setupServer: "Kopieren Sie die Serveradresse für Ihren Assistenten.",
+    setupClaudeCode: "Claude Code: Führen Sie dies in einem Terminal aus.",
+    setupCodex:
+      "Codex (CLI, IDE-Erweiterung oder App): Fügen Sie dies zu ~/.codex/config.toml hinzu und setzen Sie das Token in die Umgebungsvariable ACADEMY_TOKEN, bevor Sie Codex starten.",
+    setupOther:
+      "Andere MCP-Clients: Fügen Sie einen Streamable-HTTP-Server mit dieser Adresse hinzu und senden Sie das Token im Header „Authorization: Bearer …“.",
+    none: "Noch keine Zugriffstoken.",
+    lastUsed: "Zuletzt verwendet {when}",
+    neverUsed: "Noch nie verwendet",
+    expiresOn: "Läuft am {date} ab",
+    noExpiry: "Läuft nicht ab",
+    revoke: "Widerrufen",
+    revokeConfirm: "„{name}“ widerrufen? Assistenten, die es verwenden, verlieren sofort den Zugriff.",
+    revoked: "Token widerrufen.",
+    keepSafe:
+      "Behandeln Sie ein Token wie ein Passwort: Wer es hat, kann in Ihrem Namen handeln. Widerrufen Sie Token, die Sie nicht mehr brauchen.",
+    readOnly: "Nur lesen",
+    readOnlyHint:
+      "Der Assistent sieht nur lesende Werkzeuge und kann nichts ändern, auch wenn Ihre Rolle es erlauben würde.",
+    orgReadOnly:
+      "{organisation} erlaubt KI-Agenten ohnehin nur Lesezugriff: Solange das gilt, liest jedes Token nur, egal was Sie hier wählen.",
+    confirmHint:
+      "Ein Token kann in Ihrem Namen handeln. Bestätigen Sie deshalb, dass Sie es sind, bevor Sie eines anlegen.",
+    password: "Ihr Passwort",
+    code: "Code aus Ihrer Authenticator-App",
+    recentSignIn:
+      "Ihr Konto hat kein Passwort: Melden Sie sich weniger als zehn Minuten vorher neu an (per E-Mail-Link oder Passkey), oder bestätigen Sie mit einem Passkey.",
+    withPasskey: "Mit Passkey anlegen",
+    readOnlyBadge: "nur lesen",
+    toolsets:
+      "Der Assistent sieht zuerst die Werkzeuge der Bereiche Ihrer Rollen und findet die übrigen über „search_tools“. Mit ?toolsets=learn,teach oder ?toolsets=all an der Adresse legen Sie die Bereiche selbst fest.",
+  },
+  passwordOutdated: "Ihr Passwort erfüllt die neuen Regeln nicht. Bitte wählen Sie unten ein neues.",
+  twoFactorRequired: "Als Administrator müssen Sie die Zwei-Schritt-Anmeldung nutzen. Bitte richten Sie sie unten ein.",
+  twoFactorDue:
+    "Administratoren müssen die Zwei-Schritt-Anmeldung nutzen. Richten Sie sie bis {date} ein, sonst ruhen Ihre Admin-Rechte bis dahin.",
+  twoFactorPaused:
+    "Ihre Admin-Rechte ruhen, bis Sie die Zwei-Schritt-Anmeldung einrichten (Authenticator-App oder Passkey).",
+  twoFactorSetUp: "Jetzt einrichten",
+  passkeyMove:
+    "Diese Plattform ist umgezogen. Ihre Passkeys wurden für die alte Adresse erstellt und werden von einigen Browsern hier nicht mehr akzeptiert. Fügen Sie einen neuen Passkey hinzu oder richten Sie eine Authentifizierungs-App ein, um sich jederzeit anmelden zu können.",
+  passkeyMoveSetUp: "Neuen Passkey oder neue App hinzufügen",
+  twoFactor: {
+    title: "Zwei-Schritt-Anmeldung",
+    hint: "Nach Passwort oder E-Mail-Link geben Sie zusätzlich einen Code aus einer Authenticator-App auf Ihrem Handy ein (zum Beispiel Google Authenticator oder Microsoft Authenticator). Wer Ihr Passwort kennt, kommt trotzdem nicht hinein.",
+    on: "An",
+    off: "Aus",
+    setUp: "Mit Authenticator-App einrichten",
+    step1: "Öffnen Sie Ihre Authenticator-App und fügen Sie ein Konto hinzu.",
+    step2: "Scannen Sie den QR-Code oder tippen Sie den Schlüssel daneben ein.",
+    step3: "Geben Sie den 6-stelligen Code ein, den die App anzeigt.",
+    qrAlt: "QR-Code für Ihre Authenticator-App",
+    manual: "Scannen klappt nicht? Geben Sie diesen Schlüssel ein:",
+    code: "Code aus Ihrer App",
+    turnOn: "Einschalten",
+    enabled: "Die Zwei-Schritt-Anmeldung ist eingeschaltet.",
+    saveCodes:
+      "Bewahren Sie diese Wiederherstellungscodes sicher auf (im Passwort-Manager oder auf Papier). Wenn Sie Ihr Handy verlieren, können Sie sich mit jedem Code einmal anmelden. Die Codes werden nicht noch einmal angezeigt.",
+    copy: "Kopieren",
+    download: "Herunterladen",
+    saved: "Ich habe sie gespeichert",
+    codesLeft:
+      "{count, plural, =0 {Sie haben keine Wiederherstellungscodes mehr. Erstellen Sie neue.} one {Noch # Wiederherstellungscode.} other {Noch # Wiederherstellungscodes.}}",
+    confirmCode: "Aktueller Code",
+    confirmCodeHint: "Aus Ihrer Authenticator-App oder ein Wiederherstellungscode.",
+    newCodes: "Neue Wiederherstellungscodes erstellen",
+    turnOff: "Zwei-Schritt-Anmeldung ausschalten",
+    disabled: "Die Zwei-Schritt-Anmeldung ist ausgeschaltet.",
+  },
+  passkeyOffer: {
+    title: "Passkey für dieses Gerät einrichten?",
+    text: "Dann melden Sie sich hier künftig mit Fingerabdruck, Gesichtserkennung oder Geräte-PIN an, ohne Passwort und ohne Ihr Handy. Ihre anderen Passkeys gelten weiter; wir schicken Ihnen zur Sicherheit eine E-Mail.",
+    required:
+      "Als Administrator brauchen Sie einen zweiten Anmeldeschritt. Ein Passkey auf diesem Gerät gilt als solcher: Sie melden sich dann mit Fingerabdruck, Gesichtserkennung oder Geräte-PIN an. Wir schicken Ihnen zur Sicherheit eine E-Mail.",
+    code: "Code aus Ihrer Authenticator-App",
+    setUp: "Passkey einrichten",
+    later: "Später",
+    never: "Nicht auf diesem Gerät",
+    done: "Passkey für dieses Gerät eingerichtet. Beim nächsten Mal wählen Sie „Mit Passkey anmelden“.",
+    alreadyHere:
+      "Auf diesem Gerät gibt es schon einen Passkey für Ihr Konto. Wählen Sie beim nächsten Mal „Mit Passkey anmelden“.",
+  },
+  passkeys: {
+    title: "Passkeys",
+    hint: "Melden Sie sich ohne Passwort an, mit Fingerabdruck, Gesichtserkennung oder Geräte-PIN. Passkeys sind vor Phishing geschützt und brauchen keinen zusätzlichen Code. Ein Passkey gilt auf dem Gerät, auf dem Sie ihn anlegen (mit einem Google- oder Apple-Konto auch auf dessen anderen Geräten). Auf einem anderen Rechner melden Sie sich per QR-Code mit dem Handy an, oder Sie fügen dort einen eigenen Passkey hinzu.",
+    added: "Hinzugefügt am {date}",
+    lastUsed: "zuletzt verwendet am {date}",
+    neverUsed: "noch nicht verwendet",
+    rename: "Umbenennen",
+    renamePrompt: "Name für diesen Passkey",
+    remove: "Entfernen",
+    removeConfirm: "Den Passkey „{name}“ entfernen? Sie können sich dann nicht mehr damit anmelden.",
+    add: "Passkey hinzufügen",
+    addedOk: "Passkey hinzugefügt. Wählen Sie beim nächsten Mal „Mit Passkey anmelden“.",
+    unsupported:
+      "Dieser Browser unterstützt keine Passkeys. Versuchen Sie eine aktuelle Version von Chrome, Edge, Safari oder Firefox.",
+    none: "Noch kein Passkey",
+  },
+  delete: {
+    title: "Konto löschen",
+    hint: "Deaktiviert Ihr Konto sofort und löscht es mit Ihren Daten in allen Organisationen, in denen Sie Mitglied sind, nach 48 Stunden. Bis dahin nimmt der Link in der Bestätigungs-E-Mail die Löschung zurück. Daten, die Ihre Organisationen aufbewahren müssen, etwa abgeschlossene Pflichtschulungen, bleiben ohne Ihren Namen. Laden Sie Ihre Daten vorher herunter, wenn Sie eine Kopie möchten.",
+    word: "löschen",
+    typeWord: "Zur Bestätigung „{word}“ eingeben",
+    password: "Ihr Passwort",
+    code: "Code aus Ihrer Authenticator-App (oder ein Wiederherstellungscode)",
+    recentSignIn:
+      "Ihr Konto hat kein Passwort: Melden Sie sich höchstens zehn Minuten vor dem Löschen erneut an (per E-Mail-Link oder Passkey).",
+    submit: "Mein Konto löschen",
+    confirm: "Ihr Konto jetzt deaktivieren und in 48 Stunden mit Ihren Daten in allen Organisationen löschen?",
+    companyAccount:
+      "Ihre Organisation verwaltet dieses Konto über ihre Firmenanmeldung. Gelöscht wird es bei Bedarf von deren Administration.",
+    noAccount: "Diese Anmeldung wird von Ihrer Lernplattform verwaltet.",
+    scheduled:
+      "Ihr Konto ist deaktiviert und wird am {date} endgültig gelöscht. Bis dahin nimmt der Link in der E-Mail, die wir gerade geschickt haben, die Löschung zurück.",
+    leave: "Schließen",
+  },
+  deletionCancel: {
+    title: "Konto behalten",
+    working: "Einen Moment: Wir nehmen die Löschung zurück.",
+    done: "Ihr Konto bleibt. Sie können sich wieder anmelden.",
+    failed: "Die Löschung konnte nicht zurückgenommen werden: Der Link ist abgelaufen oder wurde schon benutzt.",
+    signIn: "Anmelden",
+  },
+  address: {
+    title: "Postanschrift",
+    hint: "Für Materialpakete Ihrer Klassen. Die Anschrift wird verschlüsselt gespeichert; die Trainer Ihrer Klasse sehen sie nur ein, um Ihnen ein Paket zu schicken, und jeder Zugriff wird hier aufgeführt.",
+    name: "Name auf dem Paket",
+    line1: "Straße und Hausnummer",
+    line2: "Adresszusatz",
+    postalCode: "PLZ",
+    city: "Ort",
+    country: "Land (2 Buchstaben, z. B. DE)",
+    save: "Adresse speichern",
+    saved: "Adresse gespeichert.",
+    remove: "Adresse entfernen",
+    removeConfirm: "Ihre Postanschrift entfernen?",
+    removed: "Adresse entfernt.",
+    reads: "{n}-mal gelesen",
+    none: "Nicht festgelegt",
+    purposes: {
+      kit_packing: "Paket packen",
+      kit_export: "Versandliste eines Pakets",
+    },
+  },
+  lmsLinks: {
+    title: "Lernplattformen",
+    meta: "{count, plural, =0 {keine verknüpft} one {# verknüpft} other {# verknüpft}}",
+    waiting: "{count, plural, one {# Anfrage wartet auf Sie} other {# Anfragen warten auf Sie}}",
+    hint: "Verknüpfen Sie eine Lernplattform (Moodle, Canvas …) mit diesem Konto, mit dem Code aus einem Kurs, den Sie dort geöffnet haben. Jeder spätere Start von dort fragt Sie zuerst hier.",
+    request: "„{course}“ von {organisation} wurde aus Ihrer verknüpften Lernplattform geöffnet. Sind Sie das?",
+    yes: "Ja, das bin ich",
+    no: "Nein",
+    code: "Code zum Verknüpfen",
+    add: "Verknüpfen",
+    blocked: "gesperrt",
+    remove: "Entfernen",
+  },
+} satisfies Widen<typeof en>;

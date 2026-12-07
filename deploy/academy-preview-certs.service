@@ -1,0 +1,23 @@
+[Unit]
+Description=Academy: certificates for the lab preview's hosts (ADR 0186 addendum)
+# PREVIEW_CERTIFICATES=single: the API runs without rights; this small service holds certbot for it
+# and only gets the certificate of one host p-<16 hex>.<preview domain>, within a weekly budget.
+# certbot's own timer renews them. deploy/update.sh installs it in that mode.
+After=network-online.target
+
+[Service]
+EnvironmentFile=/etc/academy/preview-certs.env
+ExecStart=/usr/bin/node /opt/academy/apps/api/dist/labs/preview-certs-cli.js
+RuntimeDirectory=academy-preview
+RuntimeDirectoryMode=0755
+Restart=always
+RestartSec=3
+User=root
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/etc/letsencrypt /var/lib/letsencrypt /var/log/letsencrypt /var/lib/academy-preview
+
+[Install]
+WantedBy=multi-user.target

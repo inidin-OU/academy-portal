@@ -1,0 +1,7 @@
+# semgrep findings of severity ERROR accepted after review: "<rule id> <path>", one per line.
+# A local drill script that calls the API it started itself on 127.0.0.1.
+rules.typescript.react.security.react-insecure-request.react-insecure-request apps/api/scripts/failover-drill.ts
+# A CI-only test image (Playwright) that the job runs and throws away; it never runs on a server.
+rules.dockerfile.security.missing-user-entrypoint.missing-user-entrypoint infra/ci/learning-standards.Dockerfile
+# The CI's image for the tests that need root (gVisor, the failover drill): built and run only inside the CI job.
+rules.dockerfile.security.missing-user-entrypoint.missing-user-entrypoint infra/ci/root-tests.Dockerfile

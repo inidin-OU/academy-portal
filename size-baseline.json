@@ -1,0 +1,101 @@
+{
+  "apps/relay/src/avatar.ts": {
+    "max-lines-per-function": [
+      387
+    ],
+    "complexity": [
+      40
+    ]
+  },
+  "apps/relay/src/main.ts": {
+    "complexity": [
+      21
+    ]
+  },
+  "apps/relay/src/server.ts": {
+    "max-lines-per-function": [
+      336,
+      133
+    ],
+    "complexity": [
+      22
+    ],
+    "max-params": [
+      6
+    ]
+  },
+  "connectors/confluence/src/connector.ts": {
+    "max-lines-per-function": [
+      214
+    ]
+  },
+  "connectors/fileshare/src/connector.ts": {
+    "max-lines-per-function": [
+      117
+    ]
+  },
+  "connectors/gdrive/src/connector.ts": {
+    "max-lines-per-function": [
+      366
+    ],
+    "complexity": [
+      28
+    ]
+  },
+  "connectors/people-csv/src/connector.ts": {
+    "complexity": [
+      26
+    ]
+  },
+  "connectors/people-ldap/src/connector.ts": {
+    "complexity": [
+      27
+    ]
+  },
+  "connectors/s3/src/connector.ts": {
+    "max-lines-per-function": [
+      136
+    ]
+  },
+  "connectors/sharepoint/src/connector.ts": {
+    "max-lines-per-function": [
+      340
+    ],
+    "complexity": [
+      38,
+      24
+    ]
+  },
+  "integrations/n8n-nodes-academy/src/lib/request.ts": {
+    "max-params": [
+      6
+    ]
+  },
+  "packages/connector-protocol/src/settings.ts": {
+    "complexity": [
+      22
+    ]
+  },
+  "packages/contracts/src/learning.ts": {
+    "complexity": [
+      35,
+      24
+    ]
+  },
+  "scripts/test-impact.mjs": {
+    "complexity": [
+      41
+    ],
+    "max-lines-per-function": [
+      104
+    ],
+    "max-depth": [
+      5
+    ]
+  },
+  "scripts/vulnerability-check.mjs": {
+    "complexity": [
+      28
+    ]
+  }
+}

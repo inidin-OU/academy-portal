@@ -1,0 +1,153 @@
+{
+  "name": "New person in the HR system → Academy onboarding",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "hr-new-person",
+        "responseMode": "lastNode",
+        "options": {}
+      },
+      "name": "HR system: new person",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [0, 0],
+      "webhookId": "hr-new-person"
+    },
+    {
+      "parameters": {
+        "resource": "person",
+        "operation": "upsert",
+        "email": "={{ $json.body.email }}",
+        "name": "={{ $json.body.firstName + ' ' + $json.body.lastName }}",
+        "additionalFields": {
+          "department": "={{ $json.body.department }}",
+          "employeeNumber": "={{ $json.body.employeeId }}",
+          "entryDate": "={{ $json.body.startDate }}",
+          "jobTitle": "={{ $json.body.position }}",
+          "managerEmail": "={{ $json.body.managerEmail }}",
+          "invite": true
+        }
+      },
+      "name": "Create person and invite",
+      "type": "n8n-nodes-academy.academy",
+      "typeVersion": 1,
+      "position": [240, 0],
+      "credentials": { "academyApi": { "id": "", "name": "Academy API" } }
+    },
+    {
+      "parameters": {
+        "resource": "team",
+        "operation": "addMember",
+        "teamId": "REPLACE_WITH_TEAM_ID",
+        "personId": "={{ $json.person.id }}"
+      },
+      "name": "Add to team (its required trainings follow)",
+      "type": "n8n-nodes-academy.academy",
+      "typeVersion": 1,
+      "position": [480, 0],
+      "credentials": { "academyApi": { "id": "", "name": "Academy API" } }
+    },
+    {
+      "parameters": {
+        "resource": "class",
+        "operation": "addMember",
+        "classId": "REPLACE_WITH_CLASS_ID",
+        "personId": "={{ $('Create person and invite').item.json.person.id }}",
+        "role": "learner"
+      },
+      "name": "Put in the starting class",
+      "type": "n8n-nodes-academy.academy",
+      "typeVersion": 1,
+      "position": [720, 0],
+      "credentials": { "academyApi": { "id": "", "name": "Academy API" } }
+    },
+    {
+      "parameters": {
+        "resource": "enrollment",
+        "operation": "create",
+        "personId": "={{ $('Create person and invite').item.json.person.id }}",
+        "courseId": "REPLACE_WITH_PROGRAM_ID",
+        "additionalFields": { "dueAt": "={{ $now.plus({ days: 30 }).toISO() }}" }
+      },
+      "name": "Assign the onboarding programme",
+      "type": "n8n-nodes-academy.academy",
+      "typeVersion": 1,
+      "position": [960, 0],
+      "credentials": { "academyApi": { "id": "", "name": "Academy API" } }
+    },
+    {
+      "parameters": {
+        "resource": "course",
+        "operation": "getAll",
+        "returnAll": false,
+        "limit": 1,
+        "filters": { "title": "={{ 'Einstieg ' + $('HR system: new person').item.json.body.department }}" }
+      },
+      "name": "Is there a department course?",
+      "type": "n8n-nodes-academy.academy",
+      "typeVersion": 1,
+      "position": [1200, 0],
+      "alwaysOutputData": true,
+      "credentials": { "academyApi": { "id": "", "name": "Academy API" } }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "loose" },
+          "conditions": [
+            {
+              "id": "has-course",
+              "leftValue": "={{ $json.id }}",
+              "rightValue": "",
+              "operator": { "type": "string", "operation": "notExists", "singleValue": true }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "None yet?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [1440, 0]
+    },
+    {
+      "parameters": {
+        "resource": "courseRun",
+        "operation": "create",
+        "trainer": "REPLACE_WITH_TRAINER_EMAIL",
+        "title": "={{ 'Einstieg ' + $('HR system: new person').item.json.body.department }}",
+        "additionalFields": {
+          "audience": "={{ 'new staff in ' + $('HR system: new person').item.json.body.department }}",
+          "language": "de",
+          "size": "short",
+          "notes": "Wer wir sind, wie die Abteilung arbeitet, Ansprechpartner, Sicherheit am Arbeitsplatz"
+        }
+      },
+      "name": "Have the course written",
+      "type": "n8n-nodes-academy.academy",
+      "typeVersion": 1,
+      "position": [1680, -100],
+      "credentials": { "academyApi": { "id": "", "name": "Academy API" } }
+    }
+  ],
+  "connections": {
+    "HR system: new person": { "main": [[{ "node": "Create person and invite", "type": "main", "index": 0 }]] },
+    "Create person and invite": {
+      "main": [[{ "node": "Add to team (its required trainings follow)", "type": "main", "index": 0 }]]
+    },
+    "Add to team (its required trainings follow)": {
+      "main": [[{ "node": "Put in the starting class", "type": "main", "index": 0 }]]
+    },
+    "Put in the starting class": {
+      "main": [[{ "node": "Assign the onboarding programme", "type": "main", "index": 0 }]]
+    },
+    "Assign the onboarding programme": {
+      "main": [[{ "node": "Is there a department course?", "type": "main", "index": 0 }]]
+    },
+    "Is there a department course?": { "main": [[{ "node": "None yet?", "type": "main", "index": 0 }]] },
+    "None yet?": { "main": [[{ "node": "Have the course written", "type": "main", "index": 0 }], []] }
+  },
+  "settings": { "executionOrder": "v1" }
+}

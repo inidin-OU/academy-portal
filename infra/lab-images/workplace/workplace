@@ -1,0 +1,3 @@
+#!/bin/sh
+# The workplace lab's commands (serve, check, reload, event …): `workplace help` lists them.
+exec node --no-warnings=ExperimentalWarning /opt/workplace/app/cli.mjs "$@"

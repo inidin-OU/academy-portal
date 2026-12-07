@@ -1,0 +1,260 @@
+// Made by `pnpm i18n:translate` (ADR 0240): change the English text, or overrides/es.json, not this file.
+import type en from "../../en/admin/general";
+import type { Widen } from "../../../types";
+
+export default {
+  title: "Administración",
+  subtitle: "Gestione las personas, la privacidad y las conexiones de su organización.",
+  notForYourRoles: "Esta página no forma parte de sus roles.",
+  tabs: {
+    people: "Personas",
+    learners: "Estudiantes",
+    teams: "Equipos",
+    organisation: "Organización",
+    sales: "Ventas y pagos",
+    pastSales: "Ventas anteriores",
+    integrations: "Integraciones",
+    security: "Seguridad y registro",
+    signin: "Inicio de sesión",
+    plan: "Plan y uso",
+  },
+  sections: {
+    courses: "Cursos a petición",
+    staff: "Cuentas y roles",
+    employment: "Empleo",
+    teams: "Equipos",
+    rules: "Formaciones obligatorias",
+    profile: "Perfil",
+    contracts: "Contratos",
+    certificate: "Plantilla de certificado",
+    mascot: "Mascota",
+    sales: "Ventas",
+    payments: "Pagos",
+    vouchers: "Vales",
+    offers: "Ofertas de cursos",
+    ai: "IA",
+    hr: "Sistemas de RR. HH.",
+    chat: "Teams, Slack y calendario",
+    developers: "Interfaces",
+    log: "Registro",
+    keys: "Claves y modelo",
+    agents: "Agentes de IA",
+  },
+  planParts: {
+    contract: "Contrato: rescisión o finalización",
+    lab: "Nodos de laboratorio y su uso",
+    environments: "Entornos de laboratorio permitidos",
+    contractMeta: "Documentos del contrato, desistimiento y rescisión",
+    labMeta: "Pico de este mes: {used} de {limit} plazas simultáneas",
+    blocksAll: "Todos los bloques permitidos ({all})",
+    blocksSome: "{allowed} de {all} bloques permitidos",
+    paymentFailed: "Pago fallido",
+    changePending: "Cambio previsto",
+  },
+  subtabs: {
+    status: "Estado y eliminación",
+    methods: "Métodos de pago",
+    taxes: "Tipos impositivos",
+    marketplace: "Mercado",
+    learners: "IA para alumnos",
+    functions: "Funciones de IA",
+    providers: "Proveedores y tareas",
+    services: "Otros servicios",
+    live: "Proveedores en tiempo real",
+    likeness: "Consentimientos de avatar y voz",
+    connection: "Conexión",
+    evidence: "Datos para el sistema de RR. HH.",
+    msteams: "Microsoft Teams",
+    slack: "Slack",
+    calendar: "Calendario",
+    delivery: "Destino de los mensajes",
+    tokens: "Tokens de acceso",
+    webhooks: "Webhooks",
+    machines: "Clientes de máquina",
+    lti: "LTI",
+    keys: "Claves",
+    model: "Modelo de lenguaje",
+    requests: "Solicitudes de cursos",
+    knowledge: "Fuentes de conocimiento",
+    nothingHere: "No hay nada que configurar aquí para su organización.",
+  },
+  pages: {
+    plan: "El plan de su organización, lo que ha consumido este mes frente a sus cuotas, y la contratación, el cambio o la cancelación de un plan.",
+    people: "El personal de la organización: invítelo, asígnele roles y gestione sus datos laborales.",
+    learners:
+      "Todas las personas que aprenden con usted: sus propios estudiantes y quienes han reservado a través de su catálogo.",
+    teams: "Los equipos y las reglas que les asignan formaciones obligatorias.",
+    organisation:
+      "Su perfil público, sus contratos con nosotros, la plantilla de certificados y los cursos bajo demanda para su personal.",
+    signin:
+      "Cómo inician sesión las personas: su propio inicio de sesión con Entra, Google u otro proveedor, y los dominios que abarca.",
+    sales: "Lo que vende, cómo cobra, los vales y las ofertas de cursos.",
+    pastSales:
+      "Lo que su organización vendió cuando también formaba a personas externas: los pedidos, con sus reembolsos y facturas.",
+    integrations:
+      "La IA para estudiantes y las conexiones con otros sistemas: RR. HH., Slack, Teams, webhooks, tokens de acceso y LTI.",
+    security:
+      "Registro de actividad, claves y modelo de lenguaje, además de las acciones que pueden realizar los agentes de IA de sus miembros.",
+    mentoring: "Los paquetes que las personas reservan con sus mentores, y sus precios.",
+  },
+  agentRule: {
+    title: "Agentes de IA en la organización",
+    intro:
+      "Lo que pueden hacer en su organización los agentes de IA de sus miembros (Claude, ChatGPT, Codex y otros, conectados mediante un inicio de sesión o un token de acceso). Un agente actúa siempre en nombre de su usuario, con los derechos de dicho usuario; esta regla solo puede limitarlo aún más.",
+    label: "Regla para agentes de IA",
+    allowed: "Permitido",
+    allowedHint: "Los agentes pueden hacer lo mismo que su usuario. Es la configuración predeterminada.",
+    readOnly: "Solo lectura",
+    readOnlyHint:
+      "Los agentes solo tienen acceso de lectura: disponen únicamente de las herramientas de lectura y se rechaza cualquier cambio.",
+    off: "Desactivado",
+    offHint:
+      "Se rechazan los agentes y los miembros no pueden crear nuevos tokens de acceso para ellos. Los tokens y los agentes conectados permanecen y vuelven a funcionar tan pronto como se vuelvan a permitir los agentes.",
+    notAffected:
+      "No se ve afectado: la aplicación de aprendizaje, la interfaz de integración de su organización (clientes de máquina y webhooks) y las cuentas de la plataforma sin organización.",
+    changed: "Última modificación el {date} por {name}.",
+    changedUnknown: "Última modificación el {date}.",
+    save: "Guardar regla",
+    saved: "Guardada. Se aplica de inmediato a todos los miembros de la organización.",
+    offConfirm:
+      "¿Quiere desactivar los agentes de IA para toda la organización? Los agentes de todos los miembros se detendrán de inmediato, incluidos los suyos. No se eliminará nada.",
+  },
+  todos: {
+    privacy_notice_missing:
+      "Su organización aún no ha añadido su política de privacidad: las políticas de sus miembros solo enlazan con la de la plataforma.",
+    open: "Añádela",
+    content_notices_open: "Los informes sobre el contenido de su organización están pendientes de su decisión.",
+    openNotices: "Decídalos",
+    audience_unconfirmed:
+      "Compruebe si la organización utiliza la Academy solo para su personal o también para participantes externos.",
+    check: "Compruébalo",
+    legal_texts_missing:
+      "Su página está en línea, pero faltan los textos legales necesarios. Permanecerá en línea; los nuevos precios y ofertas quedarán en suspenso hasta que se añadan.",
+  },
+  contracts: {
+    parts: {
+      contracts: "Contratos",
+      details: "Detalles del contrato",
+      data: "Exportación de datos y cambio de cuenta",
+    },
+    detailsFirst:
+      "Introduzca primero los datos de su contrato: los contratos se extienden a nombre de su organización.",
+    title: "Sus contratos con nosotros",
+    hint: "Su organización utiliza la Academy conforme a las Condiciones para organizaciones, y {operator}, que gestiona la Academy, trata los datos de sus miembros en su nombre en virtud del acuerdo de tratamiento de datos (art. 28 del RGPD). Compruebe sus datos y guárdelos una sola vez; un administrador global acepta cada contrato aquí. Puede descargar todas las versiones aceptadas en PDF.",
+    kinds: {
+      terms: {
+        title: "Condiciones para organizaciones",
+        hint: "El acuerdo principal para el uso de la Academy: el servicio, los precios, los derechos sobre los contenidos, la venta, la exportación de datos y la rescisión.",
+      },
+      dpa: {
+        title: "Acuerdo de tratamiento de datos",
+        hint: "Cómo procesa {operator} los datos de sus miembros en su nombre (art. 28 del RGPD), junto con sus subencargados del tratamiento y las medidas de seguridad.",
+      },
+    },
+    status: {
+      accepted: "Aceptado",
+      newVersion: "Nueva versión pendiente de aceptación",
+      open: "Aún no aceptado",
+    },
+    acceptedLine: "Versión {version} aceptada el {date} por {signer}.",
+    signerAtSignup: "{who}, administrador global (aceptado desde la cuenta {email} al crear la organización)",
+    signerAccepted: "{who} (aceptado desde la cuenta {email})",
+    notReady:
+      "Estamos ultimando este contrato. Puede introducir sus datos ahora y aceptarlo tan pronto como esté listo.",
+    downloadAccepted: "Descargar versión {version} (PDF)",
+    downloadDraft: "Descargar el borrador (PDF)",
+    detailsTitle: "Datos de su organización",
+    detailsHint:
+      "Estos datos se incluyen en ambos contratos. Puede modificarlos en cualquier momento; una versión aceptada conserva los datos con los que fue aceptada.",
+    suggested:
+      "Los hemos rellenado con la información de su perfil y la del vendedor. Revíselos, complete los que falten y guárdelos.",
+    fields: {
+      legalName: "Nombre legal",
+      address: "Dirección",
+      addressHint: "Una línea por cada línea de dirección, incluido el país.",
+      registrationNumber: "Número de registro",
+      vatNumber: "Número de IVA",
+      representativeName: "Representada por (nombre)",
+      representativeRole: "Cargo",
+      representativeRoleHint: "Por ejemplo, el director general o un miembro del consejo de administración.",
+      privacyContactName: "Persona de contacto para protección de datos (nombre)",
+      privacyContactEmail: "Correo electrónico del contacto de protección de datos",
+      dpoName: "Delegado de protección de datos (nombre)",
+      dpoHint: "Solo si su organización ha designado uno.",
+      dpoEmail: "Delegado de protección de datos (correo electrónico)",
+      instructionContacts: "Otras personas que pueden darnos instrucciones",
+      instructionContactsHint:
+        "Sus administradores globales siempre pueden hacerlo. Añada a otras personas, por ejemplo, a su equipo de protección de datos.",
+      contactName: "Nombre",
+      contactEmail: "Correo electrónico",
+      specialCategories:
+        "Tratamos categorías especiales de datos en la Academy (por ejemplo, datos de salud en las formaciones).",
+    },
+    addContact: "Añadir una persona",
+    remove: "Eliminar",
+    save: "Guardar datos",
+    saved: "Datos guardados.",
+    editDetails: "Editar datos",
+    preview: "Lea el {contract} (versión {version})",
+    previewHint: "El contrato está redactado en inglés. El PDF contiene el mismo texto.",
+    business:
+      "{organisation} utiliza la Academy en el marco de su actividad comercial, empresarial, profesional o de servicio público, y no en calidad de consumidor.",
+    authorised: "Estoy autorizado para aceptar el {contract}, versión {version}, en nombre de {organisation}.",
+    saveFirst: "Guarde primero los datos de su organización.",
+    accept: "Acepte el {contract}",
+    onlyGlobalAdmin: "Solo un administrador global de su organización puede aceptar el contrato.",
+    notice:
+      "Su organización tiene contratos pendientes de aceptación con nosotros: {contracts}. Para vender a través del mercado es necesario aceptar las Condiciones para organizaciones.",
+    open: "Abrir los contratos",
+    noticeTerms:
+      "Anunciamos esta versión en {sent}. Entrará en vigor el {effective}; hasta entonces, puede rescindirlo si lo desea.",
+    noticeDpa:
+      "Esta versión se publicó en {sent}. Hasta que la acepte, seguirá vigente la versión que aceptó anteriormente.",
+    restrictions: {
+      title: "Decisiones de la plataforma sobre su organización",
+      kinds: {
+        catalogue_hidden: "Su página y sus cursos están ocultos en el catálogo",
+        marketplace_suspended: "Se ha suspendido la venta a través del mercado",
+        termination: "Se han rescindido las Condiciones para las organizaciones",
+      },
+      from: "de {date}",
+      facts: "Qué ha ocurrido",
+      rule: "La norma que incumple",
+      complain: "Aclare los hechos o presente una reclamación",
+    },
+    export: {
+      title: "Exportar todos los datos",
+      hint: "Un paquete con todos los datos de su organización: un archivo JSON por tabla y los archivos almacenados de hasta 100 MB; los archivos de mayor tamaño aparecen en una lista debajo de la exportación, para descargarlos uno por uno. Quedan excluidas las notas personales de cada usuario, los mensajes privados, la tutoría y el asistente de IA: solo ellos pueden exportarlos, en «Mi cuenta». Realizamos la exportación en segundo plano y le enviaremos un correo electrónico cuando esté lista; podrá descargarla durante 30 días.",
+      start: "Exportar",
+      running: "Exportación en curso…",
+      download: "Descargar (hasta {date})",
+      filesLeft:
+        "{count, plural, one {# archivo para descargar uno a uno} other {# archivos para descargar uno a uno}}",
+      leftFile: "{name} ({size})",
+      onlyGlobalAdmin: "Solo un administrador global de su organización puede realizar esta acción.",
+      status: {
+        pending: "En espera",
+        running: "En proceso",
+        ready: "Listo",
+        failed: "Fallido",
+        expired: "Caducado",
+      },
+      latest: "Última exportación {date} · {status}",
+      none: "Aún no hay ninguna exportación",
+    },
+    switching: {
+      title: "Cambiar a otro proveedor",
+      hint: "Puede cambiar a otro proveedor o a sus propios sistemas en cualquier momento, sin coste. Elija la fecha de inicio, con un máximo de 2 meses de antelación. A continuación, se inicia un periodo de transición de 30 días, que puede ampliar una vez por el tiempo que necesite; después, dispondrá de 30 días más para recuperar sus datos antes de que los borremos.",
+      from: "Inicio del cambio",
+      start: "Solicitar el cambio",
+      dates:
+        "El cambio comenzará el {switchAt}. El periodo de transición durará hasta el {transition}; podrá recuperar sus datos hasta el {retrieve}, tras lo cual los borraremos.",
+      extendDays: "Días que se añadirán al periodo de transición",
+      extend: "Prolongar el periodo de transición una vez",
+      withdraw: "Retirar la solicitud",
+      planned: "El cambio comienza el {date}",
+      none: "No se ha solicitado el cambio",
+      open: "Solicitado",
+    },
+  },
+} satisfies Widen<typeof en>;

@@ -1,0 +1,30 @@
+[Unit]
+Description=Docling document reader (Academy knowledge sources)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+EnvironmentFile=/etc/docling.env
+Environment=HOME=/var/lib/docling
+Environment=DOCLING_SERVE_ENABLE_UI=false
+# Only the models deploy/install-docling.sh put there and checked (deploy/docling-models.lock), and
+# never a download while running: a model can't change behind the pin.
+Environment=DOCLING_SERVE_ARTIFACTS_PATH=/var/lib/docling/models
+Environment=HF_HUB_OFFLINE=1
+Environment=TRANSFORMERS_OFFLINE=1
+Environment=HF_HUB_DISABLE_TELEMETRY=1
+ExecStart=/opt/docling/bin/docling-serve run --host 127.0.0.1 --port 5001
+Restart=always
+RestartSec=5
+User=docling
+Group=docling
+# Reading scanned documents takes memory; keep it from crowding out the API and the database.
+MemoryMax=4G
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/docling
+
+[Install]
+WantedBy=multi-user.target

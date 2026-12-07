@@ -1,0 +1,165 @@
+{
+  "about": "The cases of the rule for development keys, word for word alike in the portal and the admin console: apps/api/test/dev-key-cases.json in both. Each case: the places a process uses, and whether its development keys may hold.",
+  "cases": [
+    {
+      "name": "no NODE_ENV, everything on this machine",
+      "mode": null,
+      "databases": ["postgres://a:b@localhost:5432/academy"],
+      "redis": ["redis://localhost:6379"],
+      "origins": ["http://localhost:3000"],
+      "allowed": true
+    },
+    {
+      "name": "development on loopback addresses",
+      "mode": "development",
+      "databases": ["postgres://a:b@127.0.0.1:5432/x", "postgres://c:d@[::1]:5432/x"],
+      "redis": ["redis://127.0.0.1:6379"],
+      "origins": ["http://127.0.0.1:3002"],
+      "allowed": true
+    },
+    {
+      "name": "an own address on a subdomain of localhost",
+      "mode": "development",
+      "databases": ["postgres://a:b@localhost/x"],
+      "redis": [],
+      "origins": ["http://app.localhost:3000"],
+      "allowed": true
+    },
+    {
+      "name": "HTTPS on this machine",
+      "mode": "development",
+      "databases": ["postgres://a:b@localhost/x"],
+      "redis": [],
+      "origins": ["https://localhost:3443"],
+      "allowed": true
+    },
+    {
+      "name": "a database through a Unix socket",
+      "mode": "development",
+      "databases": ["postgres:///academy?host=/var/run/postgresql"],
+      "redis": [],
+      "origins": ["http://localhost:3002"],
+      "allowed": true
+    },
+    {
+      "name": "the failover drill: every host local",
+      "mode": "development",
+      "databases": ["postgres://academy@127.0.0.1:5442,127.0.0.1:5443/academy?target_session_attrs=read-write"],
+      "redis": [],
+      "origins": [],
+      "allowed": true
+    },
+    {
+      "name": "tests: a local database, made-up addresses",
+      "mode": "test",
+      "databases": ["postgres://a:b@127.0.0.1:55434/x_test"],
+      "redis": ["redis://10.20.30.2:6379"],
+      "origins": ["https://academy.example.org"],
+      "allowed": true
+    },
+    {
+      "name": "production on this machine",
+      "mode": "production",
+      "databases": ["postgres://a:b@localhost/x"],
+      "redis": ["redis://localhost:6379"],
+      "origins": ["http://localhost:3000"],
+      "allowed": false
+    },
+    {
+      "name": "no NODE_ENV on a server",
+      "mode": null,
+      "databases": ["postgres://academy:x@10.20.30.2:5432/academy"],
+      "redis": [],
+      "origins": ["https://academy.example.org"],
+      "allowed": false
+    },
+    {
+      "name": "an own address elsewhere",
+      "mode": "development",
+      "databases": ["postgres://a:b@localhost/x"],
+      "redis": [],
+      "origins": ["https://admin.example.test"],
+      "allowed": false
+    },
+    {
+      "name": "one of two databases elsewhere",
+      "mode": "development",
+      "databases": ["postgres://a:b@localhost/x", "postgres://c:d@db.example.test/x"],
+      "redis": [],
+      "origins": ["http://localhost:3002"],
+      "allowed": false
+    },
+    {
+      "name": "Redis elsewhere",
+      "mode": "development",
+      "databases": ["postgres://a:b@localhost/x"],
+      "redis": ["redis://10.20.30.2:6379"],
+      "origins": ["http://localhost:3000"],
+      "allowed": false
+    },
+    {
+      "name": "a name that starts like a loopback address",
+      "mode": "development",
+      "databases": ["postgres://c:d@127.db.example.test/academy"],
+      "redis": [],
+      "origins": ["http://localhost:3002"],
+      "allowed": false
+    },
+    {
+      "name": "an own address that starts like a loopback address",
+      "mode": "development",
+      "databases": ["postgres://a:b@localhost/x"],
+      "redis": [],
+      "origins": ["http://127.evil.example:4000"],
+      "allowed": false
+    },
+    {
+      "name": "a database on a subdomain of localhost (its client asks the DNS)",
+      "mode": "development",
+      "databases": ["postgres://a:b@db.localhost/x"],
+      "redis": [],
+      "origins": ["http://localhost:3002"],
+      "allowed": false
+    },
+    {
+      "name": "the failover drill with one host elsewhere",
+      "mode": "development",
+      "databases": ["postgres://academy@127.0.0.1:5442,10.20.30.2:5432/academy"],
+      "redis": [],
+      "origins": [],
+      "allowed": false
+    },
+    {
+      "name": "the failover drill with an empty host",
+      "mode": "development",
+      "databases": ["postgres://academy@127.0.0.1:5442,/academy"],
+      "redis": [],
+      "origins": [],
+      "allowed": false
+    },
+    {
+      "name": "tests against a database elsewhere",
+      "mode": "test",
+      "databases": ["postgres://a:b@10.20.30.2:5432/x"],
+      "redis": [],
+      "origins": [],
+      "allowed": false
+    },
+    {
+      "name": "a mode nobody knows",
+      "mode": "staging",
+      "databases": ["postgres://a:b@localhost/x"],
+      "redis": [],
+      "origins": ["http://localhost:3000"],
+      "allowed": false
+    },
+    {
+      "name": "an address that isn't one",
+      "mode": "development",
+      "databases": ["not a url"],
+      "redis": [],
+      "origins": ["http://localhost:3000"],
+      "allowed": false
+    }
+  ]
+}

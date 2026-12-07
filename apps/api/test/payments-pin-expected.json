@@ -1,0 +1,999 @@
+{
+  "adyenCase": {
+    "result": [
+      {
+        "ok": {
+          "id": "PL1",
+          "url": "https://pay.adyen.test/PL1"
+        }
+      },
+      {
+        "ok": "LE1"
+      },
+      {
+        "ok": {
+          "id": "AH1",
+          "status": "active"
+        }
+      },
+      {
+        "ok": {
+          "id": "TR1",
+          "status": "authorised",
+          "reason": null
+        }
+      },
+      {
+        "error": {
+          "type": "AdyenError",
+          "status": 422,
+          "code": "30_002",
+          "message": "Invalid transfer: amount too high"
+        }
+      }
+    ],
+    "sent": [
+      {
+        "method": "POST",
+        "url": "https://adyen.test/checkout/v71/paymentLinks",
+        "headers": {
+          "x-api-key": "ck-1",
+          "content-type": "application/json",
+          "idempotency-key": "order-order-1"
+        },
+        "body": "{\"merchantAccount\":\"AcademyMA\",\"reference\":\"order-1\",\"amount\":{\"value\":4900,\"currency\":\"EUR\"},\"description\":\"Course\",\"returnUrl\":\"https://web/back\",\"shopperEmail\":\"a@example.com\",\"shopperLocale\":\"de-DE\",\"metadata\":{\"academy_order\":\"order-1\",\"academy_tenant\":\"tenant-1\"},\"blockedPaymentMethods\":[\"klarna\",\"klarna_paynow\",\"klarna_account\",\"klarna_b2b\"]}"
+      },
+      {
+        "method": "POST",
+        "url": "https://adyen.test/lem/v3/legalEntities",
+        "headers": {
+          "x-api-key": "lk-1",
+          "content-type": "application/json",
+          "idempotency-key": "le-tenant-1"
+        },
+        "body": "{\"type\":\"organization\",\"reference\":\"tenant-1\",\"organization\":{\"legalName\":\"Seller OÜ\",\"registeredAddress\":{\"country\":\"EE\",\"street\":\"Road 1\",\"postalCode\":\"10111\",\"city\":\"Example City\"},\"vatNumber\":\"EE1\"}}"
+      },
+      {
+        "method": "GET",
+        "url": "https://adyen.test/bcl/v2/accountHolders/AH%201",
+        "headers": {
+          "x-api-key": "pk-1"
+        },
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "https://adyen.test/btl/v4/transfers",
+        "headers": {
+          "x-api-key": "pk-1",
+          "content-type": "application/json",
+          "idempotency-key": "share-1"
+        },
+        "body": "{\"amount\":{\"value\":1200,\"currency\":\"EUR\"},\"balanceAccountId\":\"BA_LIABLE\",\"counterparty\":{\"balanceAccountId\":\"BA_ORG\"},\"category\":\"internal\",\"reference\":\"share-1\",\"description\":\"Share\"}"
+      },
+      {
+        "method": "POST",
+        "url": "https://adyen.test/btl/v4/transfers",
+        "headers": {
+          "x-api-key": "pk-1",
+          "content-type": "application/json",
+          "idempotency-key": "payout-1"
+        },
+        "body": "{\"amount\":{\"value\":1200,\"currency\":\"EUR\"},\"balanceAccountId\":\"BA_ORG\",\"counterparty\":{\"transferInstrumentId\":\"SE1\"},\"category\":\"bank\",\"priority\":\"regular\",\"reference\":\"payout-1\",\"referenceForBeneficiary\":\"PayoutMP20261\",\"description\":\"Payout MP-2026-1\"}"
+      }
+    ]
+  },
+  "mollieCase": {
+    "result": [
+      {
+        "ok": {
+          "id": "tr_1",
+          "checkoutUrl": "https://mollie.test/pay/tr_1"
+        }
+      },
+      {
+        "ok": {
+          "id": "tr_1",
+          "status": "paid"
+        }
+      },
+      {
+        "ok": "cst_1"
+      },
+      {
+        "ok": {
+          "id": "sub_b",
+          "metadata": {
+            "academy_offer_purchase": "p-1"
+          }
+        }
+      },
+      {
+        "ok": null
+      },
+      {
+        "ok": {
+          "id": "tr_1",
+          "status": "paid"
+        }
+      },
+      {
+        "ok": {
+          "id": "tr_1",
+          "status": "paid"
+        }
+      },
+      {
+        "error": {
+          "type": "MollieError",
+          "status": 404,
+          "code": null,
+          "message": "No payment exists with token tr_missing."
+        }
+      }
+    ],
+    "sent": [
+      {
+        "method": "POST",
+        "url": "https://mollie.test/v2/payments",
+        "headers": {
+          "authorization": "Bearer tok",
+          "content-type": "application/json",
+          "idempotency-key": "order-order-1"
+        },
+        "body": "{\"amount\":{\"currency\":\"EUR\",\"value\":\"49.00\"},\"description\":\"Course\",\"redirectUrl\":\"https://web/ok\",\"cancelUrl\":\"https://web/cancel\",\"webhookUrl\":\"https://api/hook\",\"metadata\":{\"academy_order\":\"order-1\",\"academy_tenant\":\"tenant-1\"},\"locale\":\"fr_FR\",\"profileId\":\"pfl_1\",\"testmode\":true,\"applicationFee\":{\"amount\":{\"currency\":\"EUR\",\"value\":\"3.00\"},\"description\":\"Academy order-1\"}}"
+      },
+      {
+        "method": "GET",
+        "url": "https://mollie.test/v2/payments/tr_1?testmode=true",
+        "headers": {
+          "authorization": "Bearer tok"
+        },
+        "body": null
+      },
+      {
+        "method": "POST",
+        "url": "https://mollie.test/v2/customers",
+        "headers": {
+          "authorization": "Bearer tok",
+          "content-type": "application/json",
+          "idempotency-key": "customer-p-1"
+        },
+        "body": "{\"name\":\"Mia Buyer\",\"email\":\"m@example.com\",\"metadata\":{\"p\":\"1\"},\"locale\":\"de_DE\"}"
+      },
+      {
+        "method": "GET",
+        "url": "https://mollie.test/v2/customers/cst_1/subscriptions?limit=250&testmode=true",
+        "headers": {
+          "authorization": "Bearer tok"
+        },
+        "body": null
+      },
+      {
+        "method": "GET",
+        "url": "https://mollie.test/v2/customers/cst_1/subscriptions?limit=250",
+        "headers": {
+          "authorization": "Bearer tok"
+        },
+        "body": null
+      },
+      {
+        "method": "PATCH",
+        "url": "https://mollie.test/v2/customers/cst_1/subscriptions/sub_b",
+        "headers": {
+          "authorization": "Bearer tok",
+          "content-type": "application/json"
+        },
+        "body": "{\"amount\":{\"currency\":\"EUR\",\"value\":\"19.90\"},\"testmode\":true}"
+      },
+      {
+        "method": "PATCH",
+        "url": "https://mollie.test/v2/customers/cst_1/subscriptions/sub_b",
+        "headers": {
+          "authorization": "Bearer tok",
+          "content-type": "application/json"
+        },
+        "body": "{\"amount\":{\"currency\":\"EUR\",\"value\":\"29.90\"}}"
+      },
+      {
+        "method": "GET",
+        "url": "https://mollie.test/v2/payments/tr_missing",
+        "headers": {
+          "authorization": "Bearer tok"
+        },
+        "body": null
+      }
+    ]
+  },
+  "stripeCase": {
+    "result": [
+      {
+        "ok": {
+          "id": "cs_1",
+          "url": "https://checkout.stripe.test/cs_1"
+        }
+      },
+      {
+        "ok": {
+          "id": "cs_1",
+          "url": "https://checkout.stripe.test/cs_1"
+        }
+      },
+      {
+        "ok": {
+          "id": "cs_1",
+          "url": "https://checkout.stripe.test/cs_1"
+        }
+      },
+      {
+        "ok": {
+          "id": "cs_1",
+          "url": "https://checkout.stripe.test/cs_1"
+        }
+      },
+      {
+        "ok": {
+          "id": "cs_1",
+          "url": "https://checkout.stripe.test/cs_1"
+        }
+      },
+      {
+        "ok": {
+          "id": "cs_1",
+          "url": "https://checkout.stripe.test/cs_1"
+        }
+      },
+      {
+        "error": {
+          "type": "StripeError",
+          "status": 400,
+          "code": null,
+          "message": "No such coupon"
+        }
+      }
+    ],
+    "sent": [
+      {
+        "method": "POST",
+        "url": "https://stripe.test/v1/checkout/sessions",
+        "headers": {
+          "authorization": "Bearer sk_test_1",
+          "content-type": "application/x-www-form-urlencoded",
+          "idempotency-key": "checkout-order-1"
+        },
+        "body": "mode=payment&line_items%5B0%5D%5Bquantity%5D=1&line_items%5B0%5D%5Bprice_data%5D%5Bcurrency%5D=eur&line_items%5B0%5D%5Bprice_data%5D%5Bunit_amount%5D=4900&line_items%5B0%5D%5Bprice_data%5D%5Bproduct_data%5D%5Bname%5D=Course&line_items%5B0%5D%5Bprice_data%5D%5Btax_behavior%5D=inclusive&customer_email=b%40example.com&client_reference_id=order-1&success_url=https%3A%2F%2Fweb%2Fok&cancel_url=https%3A%2F%2Fweb%2Fcancel&metadata%5Border_id%5D=order-1&metadata%5Btenant_id%5D=tenant-1&payment_intent_data%5Bmetadata%5D%5Border_id%5D=order-1&payment_intent_data%5Bmetadata%5D%5Btenant_id%5D=tenant-1&expires_at=1780318800&locale=auto&automatic_tax%5Benabled%5D=true&billing_address_collection=required&tax_id_collection%5Benabled%5D=true&invoice_creation%5Benabled%5D=true&invoice_creation%5Binvoice_data%5D%5Bfooter%5D=No+VAT%3A+small+business"
+      },
+      {
+        "method": "POST",
+        "url": "https://stripe.test/v1/checkout/sessions",
+        "headers": {
+          "authorization": "Bearer sk_test_1",
+          "content-type": "application/x-www-form-urlencoded",
+          "idempotency-key": "checkout-order-1"
+        },
+        "body": "mode=payment&line_items%5B0%5D%5Bquantity%5D=1&line_items%5B0%5D%5Bprice_data%5D%5Bcurrency%5D=eur&line_items%5B0%5D%5Bprice_data%5D%5Bunit_amount%5D=4900&line_items%5B0%5D%5Bprice_data%5D%5Bproduct_data%5D%5Bname%5D=Course&customer_email=b%40example.com&client_reference_id=order-1&success_url=https%3A%2F%2Fweb%2Fok&cancel_url=https%3A%2F%2Fweb%2Fcancel&metadata%5Border_id%5D=order-1&metadata%5Btenant_id%5D=tenant-1&payment_intent_data%5Bmetadata%5D%5Border_id%5D=order-1&payment_intent_data%5Bmetadata%5D%5Btenant_id%5D=tenant-1&expires_at=1780318800&locale=de&billing_address_collection=required&tax_id_collection%5Benabled%5D=true&invoice_creation%5Benabled%5D=true"
+      },
+      {
+        "method": "POST",
+        "url": "https://stripe.test/v1/checkout/sessions",
+        "headers": {
+          "authorization": "Bearer sk_test_1",
+          "content-type": "application/x-www-form-urlencoded",
+          "idempotency-key": "checkout-order-1"
+        },
+        "body": "mode=payment&line_items%5B0%5D%5Bquantity%5D=1&line_items%5B0%5D%5Bprice_data%5D%5Bcurrency%5D=eur&line_items%5B0%5D%5Bprice_data%5D%5Bunit_amount%5D=4900&line_items%5B0%5D%5Bprice_data%5D%5Bproduct_data%5D%5Bname%5D=Course&line_items%5B0%5D%5Bprice_data%5D%5Bproduct_data%5D%5Bdescription%5D=A+long+course&customer_email=b%40example.com&client_reference_id=order-1&success_url=https%3A%2F%2Fweb%2Fok&cancel_url=https%3A%2F%2Fweb%2Fcancel&metadata%5Border_id%5D=order-1&metadata%5Btenant_id%5D=tenant-1&payment_intent_data%5Bmetadata%5D%5Border_id%5D=order-1&payment_intent_data%5Bmetadata%5D%5Btenant_id%5D=tenant-1&payment_intent_data%5Bapplication_fee_amount%5D=490&payment_intent_data%5Bon_behalf_of%5D=acct_1&payment_intent_data%5Btransfer_data%5D%5Bdestination%5D=acct_1&expires_at=1780318800&locale=en&billing_address_collection=required&tax_id_collection%5Benabled%5D=true&invoice_creation%5Benabled%5D=true&invoice_creation%5Binvoice_data%5D%5Bfooter%5D=No+VAT%3A+small+business&invoice_creation%5Binvoice_data%5D%5Bissuer%5D%5Btype%5D=account&invoice_creation%5Binvoice_data%5D%5Bissuer%5D%5Baccount%5D=acct_1&discounts%5B0%5D%5Bcoupon%5D=co_1&excluded_payment_method_types%5B0%5D=klarna&custom_text%5Bsubmit%5D%5Bmessage%5D=I+waive+my+right+of+withdrawal"
+      },
+      {
+        "method": "POST",
+        "url": "https://stripe.test/v1/checkout/sessions",
+        "headers": {
+          "authorization": "Bearer sk_test_1",
+          "content-type": "application/x-www-form-urlencoded",
+          "idempotency-key": "checkout-order-1"
+        },
+        "body": "mode=payment&line_items%5B0%5D%5Bquantity%5D=1&line_items%5B0%5D%5Bprice_data%5D%5Bcurrency%5D=eur&line_items%5B0%5D%5Bprice_data%5D%5Bunit_amount%5D=4900&line_items%5B0%5D%5Bprice_data%5D%5Bproduct_data%5D%5Bname%5D=Course&customer_email=b%40example.com&client_reference_id=order-1&success_url=https%3A%2F%2Fweb%2Fok&cancel_url=https%3A%2F%2Fweb%2Fcancel&metadata%5Border_id%5D=order-1&metadata%5Btenant_id%5D=tenant-1&payment_intent_data%5Bmetadata%5D%5Border_id%5D=order-1&payment_intent_data%5Bmetadata%5D%5Btenant_id%5D=tenant-1&payment_intent_data%5Bapplication_fee_amount%5D=100&payment_intent_data%5Bon_behalf_of%5D=acct_2&payment_intent_data%5Btransfer_data%5D%5Bdestination%5D=acct_2&expires_at=1780318800&locale=auto&billing_address_collection=required&tax_id_collection%5Benabled%5D=true&invoice_creation%5Benabled%5D=true&invoice_creation%5Binvoice_data%5D%5Bissuer%5D%5Btype%5D=account&invoice_creation%5Binvoice_data%5D%5Bissuer%5D%5Baccount%5D=acct_2"
+      },
+      {
+        "method": "POST",
+        "url": "https://stripe.test/v1/checkout/sessions",
+        "headers": {
+          "authorization": "Bearer sk_test_1",
+          "content-type": "application/x-www-form-urlencoded",
+          "idempotency-key": "checkout-order-1",
+          "Stripe-Account": "acct_3"
+        },
+        "body": "mode=payment&line_items%5B0%5D%5Bquantity%5D=1&line_items%5B0%5D%5Bprice_data%5D%5Bcurrency%5D=eur&line_items%5B0%5D%5Bprice_data%5D%5Bunit_amount%5D=4900&line_items%5B0%5D%5Bprice_data%5D%5Bproduct_data%5D%5Bname%5D=Course&customer_email=b%40example.com&client_reference_id=order-1&success_url=https%3A%2F%2Fweb%2Fok&cancel_url=https%3A%2F%2Fweb%2Fcancel&metadata%5Border_id%5D=order-1&metadata%5Btenant_id%5D=tenant-1&payment_intent_data%5Bmetadata%5D%5Border_id%5D=order-1&payment_intent_data%5Bmetadata%5D%5Btenant_id%5D=tenant-1&payment_intent_data%5Bapplication_fee_amount%5D=490&expires_at=1780318800&locale=auto&billing_address_collection=required&tax_id_collection%5Benabled%5D=true"
+      },
+      {
+        "method": "POST",
+        "url": "https://stripe.test/v1/checkout/sessions",
+        "headers": {
+          "authorization": "Bearer sk_test_1",
+          "content-type": "application/x-www-form-urlencoded",
+          "idempotency-key": "checkout-order-1"
+        },
+        "body": "mode=payment&line_items%5B0%5D%5Bquantity%5D=1&line_items%5B0%5D%5Bprice_data%5D%5Bcurrency%5D=eur&line_items%5B0%5D%5Bprice_data%5D%5Bunit_amount%5D=4900&line_items%5B0%5D%5Bprice_data%5D%5Bproduct_data%5D%5Bname%5D=Course&customer_email=b%40example.com&client_reference_id=order-1&success_url=https%3A%2F%2Fweb%2Fok&cancel_url=https%3A%2F%2Fweb%2Fcancel&metadata%5Border_id%5D=order-1&metadata%5Btenant_id%5D=tenant-1&payment_intent_data%5Bmetadata%5D%5Border_id%5D=order-1&payment_intent_data%5Bmetadata%5D%5Btenant_id%5D=tenant-1&expires_at=1780318800&locale=auto&billing_address_collection=required&tax_id_collection%5Benabled%5D=true"
+      },
+      {
+        "method": "POST",
+        "url": "https://stripe.test/v1/checkout/sessions",
+        "headers": {
+          "authorization": "Bearer sk_test_1",
+          "content-type": "application/x-www-form-urlencoded",
+          "idempotency-key": "checkout-order-bad"
+        },
+        "body": "mode=payment&line_items%5B0%5D%5Bquantity%5D=1&line_items%5B0%5D%5Bprice_data%5D%5Bcurrency%5D=eur&line_items%5B0%5D%5Bprice_data%5D%5Bunit_amount%5D=4900&line_items%5B0%5D%5Bprice_data%5D%5Bproduct_data%5D%5Bname%5D=Course&line_items%5B0%5D%5Bprice_data%5D%5Btax_behavior%5D=inclusive&customer_email=b%40example.com&client_reference_id=order-bad&success_url=https%3A%2F%2Fweb%2Fok&cancel_url=https%3A%2F%2Fweb%2Fcancel&metadata%5Border_id%5D=order-bad&metadata%5Btenant_id%5D=tenant-1&payment_intent_data%5Bmetadata%5D%5Border_id%5D=order-bad&payment_intent_data%5Bmetadata%5D%5Btenant_id%5D=tenant-1&expires_at=1780318800&locale=auto&automatic_tax%5Benabled%5D=true&billing_address_collection=required&tax_id_collection%5Benabled%5D=true&invoice_creation%5Benabled%5D=true&invoice_creation%5Binvoice_data%5D%5Bfooter%5D=No+VAT%3A+small+business"
+      }
+    ]
+  },
+  "voucherCase": [
+    {
+      "result": {
+        "error": {
+          "type": "HttpError",
+          "status": 409,
+          "code": "voucher_invalid",
+          "message": "this voucher code isn't valid"
+        }
+      },
+      "queries": [
+        {
+          "text": "select v.*, (select count(*) from platform_voucher_redemptions r where r.voucher_id = v.id and (r.way = 'later' or case r.kind when 'premium' then exists (select 1 from premium_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'organisation_plan' then exists (select 1 from organisation_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'course_request' then exists (select 1 from course_orders t where t.id = r.target_id and (t.status not in ('pending', 'expired', 'failed') or t.created_at > now() - interval '1 hour')) when 'points' then true end))::int as redeemed, (select count(*) from platform_voucher_redemptions r where r.voucher_id = v.id and (r.way = 'later' or case r.kind when 'premium' then exists (select 1 from premium_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'organisation_plan' then exists (select 1 from organisation_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'course_request' then exists (select 1 from course_orders t where t.id = r.target_id and (t.status not in ('pending', 'expired', 'failed') or t.created_at > now() - interval '1 hour')) when 'points' then true end) and r.account_id = $)::int as mine from platform_vouchers v where v.code = $",
+          "values": ["acc-1", "SPRING"]
+        }
+      ]
+    },
+    {
+      "result": {
+        "error": {
+          "type": "HttpError",
+          "status": 409,
+          "code": "voucher_invalid",
+          "message": "this voucher code isn't valid"
+        }
+      },
+      "queries": [
+        {
+          "text": "select v.*, (select count(*) from platform_voucher_redemptions r where r.voucher_id = v.id and (r.way = 'later' or case r.kind when 'premium' then exists (select 1 from premium_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'organisation_plan' then exists (select 1 from organisation_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'course_request' then exists (select 1 from course_orders t where t.id = r.target_id and (t.status not in ('pending', 'expired', 'failed') or t.created_at > now() - interval '1 hour')) when 'points' then true end))::int as redeemed, (select count(*) from platform_voucher_redemptions r where r.voucher_id = v.id and (r.way = 'later' or case r.kind when 'premium' then exists (select 1 from premium_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'organisation_plan' then exists (select 1 from organisation_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'course_request' then exists (select 1 from course_orders t where t.id = r.target_id and (t.status not in ('pending', 'expired', 'failed') or t.created_at > now() - interval '1 hour')) when 'points' then true end) and r.account_id = $)::int as mine from platform_vouchers v where v.code = $",
+          "values": ["acc-1", "SPRING"]
+        }
+      ]
+    },
+    {
+      "result": {
+        "error": {
+          "type": "HttpError",
+          "status": 409,
+          "code": "voucher_invalid",
+          "message": "this voucher code isn't valid"
+        }
+      },
+      "queries": [
+        {
+          "text": "select v.*, (select count(*) from platform_voucher_redemptions r where r.voucher_id = v.id and (r.way = 'later' or case r.kind when 'premium' then exists (select 1 from premium_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'organisation_plan' then exists (select 1 from organisation_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'course_request' then exists (select 1 from course_orders t where t.id = r.target_id and (t.status not in ('pending', 'expired', 'failed') or t.created_at > now() - interval '1 hour')) when 'points' then true end))::int as redeemed, (select count(*) from platform_voucher_redemptions r where r.voucher_id = v.id and (r.way = 'later' or case r.kind when 'premium' then exists (select 1 from premium_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'organisation_plan' then exists (select 1 from organisation_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'course_request' then exists (select 1 from course_orders t where t.id = r.target_id and (t.status not in ('pending', 'expired', 'failed') or t.created_at > now() - interval '1 hour')) when 'points' then true end) and r.account_id = $)::int as mine from platform_vouchers v where v.code = $",
+          "values": ["acc-1", "SPRING"]
+        }
+      ]
+    },
+    {
+      "result": {
+        "error": {
+          "type": "HttpError",
+          "status": 409,
+          "code": "voucher_invalid",
+          "message": "this voucher code isn't valid"
+        }
+      },
+      "queries": [
+        {
+          "text": "select v.*, (select count(*) from platform_voucher_redemptions r where r.voucher_id = v.id and (r.way = 'later' or case r.kind when 'premium' then exists (select 1 from premium_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'organisation_plan' then exists (select 1 from organisation_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'course_request' then exists (select 1 from course_orders t where t.id = r.target_id and (t.status not in ('pending', 'expired', 'failed') or t.created_at > now() - interval '1 hour')) when 'points' then true end))::int as redeemed, (select count(*) from platform_voucher_redemptions r where r.voucher_id = v.id and (r.way = 'later' or case r.kind when 'premium' then exists (select 1 from premium_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'organisation_plan' then exists (select 1 from organisation_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'course_request' then exists (select 1 from course_orders t where t.id = r.target_id and (t.status not in ('pending', 'expired', 'failed') or t.created_at > now() - interval '1 hour')) when 'points' then true end) and r.tenant_id = $)::int as mine from platform_vouchers v where v.code = $",
+          "values": ["t-1", "SPRING"]
+        }
+      ]
+    },
+    {
+      "result": {
+        "error": {
+          "type": "HttpError",
+          "status": 409,
+          "code": "voucher_expired",
+          "message": "this voucher has expired"
+        }
+      },
+      "queries": [
+        {
+          "text": "select v.*, (select count(*) from platform_voucher_redemptions r where r.voucher_id = v.id and (r.way = 'later' or case r.kind when 'premium' then exists (select 1 from premium_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'organisation_plan' then exists (select 1 from organisation_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'course_request' then exists (select 1 from course_orders t where t.id = r.target_id and (t.status not in ('pending', 'expired', 'failed') or t.created_at > now() - interval '1 hour')) when 'points' then true end))::int as redeemed, (select count(*) from platform_voucher_redemptions r where r.voucher_id = v.id and (r.way = 'later' or case r.kind when 'premium' then exists (select 1 from premium_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'organisation_plan' then exists (select 1 from organisation_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'course_request' then exists (select 1 from course_orders t where t.id = r.target_id and (t.status not in ('pending', 'expired', 'failed') or t.created_at > now() - interval '1 hour')) when 'points' then true end) and r.account_id = $)::int as mine from platform_vouchers v where v.code = $",
+          "values": ["acc-1", "SPRING"]
+        }
+      ]
+    },
+    {
+      "result": {
+        "error": {
+          "type": "HttpError",
+          "status": 409,
+          "code": "voucher_redeemed",
+          "message": "you have already redeemed this voucher"
+        }
+      },
+      "queries": [
+        {
+          "text": "select v.*, (select count(*) from platform_voucher_redemptions r where r.voucher_id = v.id and (r.way = 'later' or case r.kind when 'premium' then exists (select 1 from premium_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'organisation_plan' then exists (select 1 from organisation_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'course_request' then exists (select 1 from course_orders t where t.id = r.target_id and (t.status not in ('pending', 'expired', 'failed') or t.created_at > now() - interval '1 hour')) when 'points' then true end))::int as redeemed, (select count(*) from platform_voucher_redemptions r where r.voucher_id = v.id and (r.way = 'later' or case r.kind when 'premium' then exists (select 1 from premium_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'organisation_plan' then exists (select 1 from organisation_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'course_request' then exists (select 1 from course_orders t where t.id = r.target_id and (t.status not in ('pending', 'expired', 'failed') or t.created_at > now() - interval '1 hour')) when 'points' then true end) and r.account_id = $)::int as mine from platform_vouchers v where v.code = $",
+          "values": ["acc-1", "SPRING"]
+        }
+      ]
+    },
+    {
+      "result": {
+        "error": {
+          "type": "HttpError",
+          "status": 409,
+          "code": "voucher_used_up",
+          "message": "this voucher has been used up"
+        }
+      },
+      "queries": [
+        {
+          "text": "select v.*, (select count(*) from platform_voucher_redemptions r where r.voucher_id = v.id and (r.way = 'later' or case r.kind when 'premium' then exists (select 1 from premium_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'organisation_plan' then exists (select 1 from organisation_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'course_request' then exists (select 1 from course_orders t where t.id = r.target_id and (t.status not in ('pending', 'expired', 'failed') or t.created_at > now() - interval '1 hour')) when 'points' then true end))::int as redeemed, (select count(*) from platform_voucher_redemptions r where r.voucher_id = v.id and (r.way = 'later' or case r.kind when 'premium' then exists (select 1 from premium_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'organisation_plan' then exists (select 1 from organisation_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'course_request' then exists (select 1 from course_orders t where t.id = r.target_id and (t.status not in ('pending', 'expired', 'failed') or t.created_at > now() - interval '1 hour')) when 'points' then true end) and r.account_id = $)::int as mine from platform_vouchers v where v.code = $",
+          "values": ["acc-1", "SPRING"]
+        }
+      ]
+    },
+    {
+      "result": {
+        "error": {
+          "type": "HttpError",
+          "status": 409,
+          "code": "voucher_not_for_this",
+          "message": "this voucher is for something else"
+        }
+      },
+      "queries": [
+        {
+          "text": "select v.*, (select count(*) from platform_voucher_redemptions r where r.voucher_id = v.id and (r.way = 'later' or case r.kind when 'premium' then exists (select 1 from premium_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'organisation_plan' then exists (select 1 from organisation_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'course_request' then exists (select 1 from course_orders t where t.id = r.target_id and (t.status not in ('pending', 'expired', 'failed') or t.created_at > now() - interval '1 hour')) when 'points' then true end))::int as redeemed, (select count(*) from platform_voucher_redemptions r where r.voucher_id = v.id and (r.way = 'later' or case r.kind when 'premium' then exists (select 1 from premium_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'organisation_plan' then exists (select 1 from organisation_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'course_request' then exists (select 1 from course_orders t where t.id = r.target_id and (t.status not in ('pending', 'expired', 'failed') or t.created_at > now() - interval '1 hour')) when 'points' then true end) and r.account_id = $)::int as mine from platform_vouchers v where v.code = $",
+          "values": ["acc-1", "SPRING"]
+        }
+      ]
+    },
+    {
+      "result": {
+        "error": {
+          "type": "HttpError",
+          "status": 409,
+          "code": "voucher_currency",
+          "message": "this voucher is in another currency"
+        }
+      },
+      "queries": [
+        {
+          "text": "select v.*, (select count(*) from platform_voucher_redemptions r where r.voucher_id = v.id and (r.way = 'later' or case r.kind when 'premium' then exists (select 1 from premium_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'organisation_plan' then exists (select 1 from organisation_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'course_request' then exists (select 1 from course_orders t where t.id = r.target_id and (t.status not in ('pending', 'expired', 'failed') or t.created_at > now() - interval '1 hour')) when 'points' then true end))::int as redeemed, (select count(*) from platform_voucher_redemptions r where r.voucher_id = v.id and (r.way = 'later' or case r.kind when 'premium' then exists (select 1 from premium_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'organisation_plan' then exists (select 1 from organisation_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'course_request' then exists (select 1 from course_orders t where t.id = r.target_id and (t.status not in ('pending', 'expired', 'failed') or t.created_at > now() - interval '1 hour')) when 'points' then true end) and r.account_id = $)::int as mine from platform_vouchers v where v.code = $",
+          "values": ["acc-1", "SPRING"]
+        }
+      ]
+    },
+    {
+      "result": {
+        "voucherId": "v-1",
+        "discountCents": 330
+      },
+      "queries": [
+        {
+          "text": "select v.*, (select count(*) from platform_voucher_redemptions r where r.voucher_id = v.id and (r.way = 'later' or case r.kind when 'premium' then exists (select 1 from premium_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'organisation_plan' then exists (select 1 from organisation_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'course_request' then exists (select 1 from course_orders t where t.id = r.target_id and (t.status not in ('pending', 'expired', 'failed') or t.created_at > now() - interval '1 hour')) when 'points' then true end))::int as redeemed, (select count(*) from platform_voucher_redemptions r where r.voucher_id = v.id and (r.way = 'later' or case r.kind when 'premium' then exists (select 1 from premium_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'organisation_plan' then exists (select 1 from organisation_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'course_request' then exists (select 1 from course_orders t where t.id = r.target_id and (t.status not in ('pending', 'expired', 'failed') or t.created_at > now() - interval '1 hour')) when 'points' then true end) and r.account_id = $)::int as mine from platform_vouchers v where v.code = $",
+          "values": ["acc-1", "SPRING"]
+        }
+      ]
+    },
+    {
+      "result": {
+        "voucherId": "v-1",
+        "discountCents": 1000
+      },
+      "queries": [
+        {
+          "text": "select v.*, (select count(*) from platform_voucher_redemptions r where r.voucher_id = v.id and (r.way = 'later' or case r.kind when 'premium' then exists (select 1 from premium_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'organisation_plan' then exists (select 1 from organisation_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'course_request' then exists (select 1 from course_orders t where t.id = r.target_id and (t.status not in ('pending', 'expired', 'failed') or t.created_at > now() - interval '1 hour')) when 'points' then true end))::int as redeemed, (select count(*) from platform_voucher_redemptions r where r.voucher_id = v.id and (r.way = 'later' or case r.kind when 'premium' then exists (select 1 from premium_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'organisation_plan' then exists (select 1 from organisation_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'course_request' then exists (select 1 from course_orders t where t.id = r.target_id and (t.status not in ('pending', 'expired', 'failed') or t.created_at > now() - interval '1 hour')) when 'points' then true end) and r.account_id = $)::int as mine from platform_vouchers v where v.code = $",
+          "values": ["acc-1", "SPRING"]
+        }
+      ]
+    },
+    {
+      "result": {
+        "error": {
+          "type": "HttpError",
+          "status": 409,
+          "code": "voucher_minimum",
+          "message": "this voucher leaves too little to pay online"
+        }
+      },
+      "queries": [
+        {
+          "text": "select v.*, (select count(*) from platform_voucher_redemptions r where r.voucher_id = v.id and (r.way = 'later' or case r.kind when 'premium' then exists (select 1 from premium_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'organisation_plan' then exists (select 1 from organisation_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'course_request' then exists (select 1 from course_orders t where t.id = r.target_id and (t.status not in ('pending', 'expired', 'failed') or t.created_at > now() - interval '1 hour')) when 'points' then true end))::int as redeemed, (select count(*) from platform_voucher_redemptions r where r.voucher_id = v.id and (r.way = 'later' or case r.kind when 'premium' then exists (select 1 from premium_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'organisation_plan' then exists (select 1 from organisation_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'course_request' then exists (select 1 from course_orders t where t.id = r.target_id and (t.status not in ('pending', 'expired', 'failed') or t.created_at > now() - interval '1 hour')) when 'points' then true end) and r.account_id = $)::int as mine from platform_vouchers v where v.code = $",
+          "values": ["acc-1", "SPRING"]
+        }
+      ]
+    },
+    {
+      "result": {
+        "voucherId": "v-1",
+        "discountCents": 1000
+      },
+      "queries": [
+        {
+          "text": "select v.*, (select count(*) from platform_voucher_redemptions r where r.voucher_id = v.id and (r.way = 'later' or case r.kind when 'premium' then exists (select 1 from premium_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'organisation_plan' then exists (select 1 from organisation_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'course_request' then exists (select 1 from course_orders t where t.id = r.target_id and (t.status not in ('pending', 'expired', 'failed') or t.created_at > now() - interval '1 hour')) when 'points' then true end))::int as redeemed, (select count(*) from platform_voucher_redemptions r where r.voucher_id = v.id and (r.way = 'later' or case r.kind when 'premium' then exists (select 1 from premium_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'organisation_plan' then exists (select 1 from organisation_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'course_request' then exists (select 1 from course_orders t where t.id = r.target_id and (t.status not in ('pending', 'expired', 'failed') or t.created_at > now() - interval '1 hour')) when 'points' then true end) and r.account_id = $)::int as mine from platform_vouchers v where v.code = $",
+          "values": ["acc-1", "SPRING"]
+        }
+      ]
+    },
+    {
+      "result": {
+        "voucherId": "v-1",
+        "discountCents": 200
+      },
+      "queries": [
+        {
+          "text": "select v.*, (select count(*) from platform_voucher_redemptions r where r.voucher_id = v.id and (r.way = 'later' or case r.kind when 'premium' then exists (select 1 from premium_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'organisation_plan' then exists (select 1 from organisation_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'course_request' then exists (select 1 from course_orders t where t.id = r.target_id and (t.status not in ('pending', 'expired', 'failed') or t.created_at > now() - interval '1 hour')) when 'points' then true end))::int as redeemed, (select count(*) from platform_voucher_redemptions r where r.voucher_id = v.id and (r.way = 'later' or case r.kind when 'premium' then exists (select 1 from premium_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'organisation_plan' then exists (select 1 from organisation_subscriptions t where t.id = r.target_id and (t.status not in ('pending', 'expired') or t.created_at > now() - interval '1 hour')) when 'course_request' then exists (select 1 from course_orders t where t.id = r.target_id and (t.status not in ('pending', 'expired', 'failed') or t.created_at > now() - interval '1 hour')) when 'points' then true end) and r.tenant_id = $)::int as mine from platform_vouchers v where v.code = $",
+          "values": ["t-1", "SPRING"]
+        }
+      ]
+    }
+  ],
+  "sellerCase": [
+    {
+      "view": {
+        "ok": {
+          "legalName": null,
+          "addressLine1": null,
+          "addressLine2": null,
+          "postalCode": null,
+          "city": null,
+          "country": null,
+          "taxNumberHint": null,
+          "vatNumber": null,
+          "registrationNumber": null,
+          "ibanHint": null,
+          "vatNote": null,
+          "chargesVat": true,
+          "selfBilling": {
+            "needed": true,
+            "agreedAt": null,
+            "agreedBy": null
+          },
+          "required": ["legal_name", "address", "country", "iban"],
+          "missing": ["legal_name", "address", "country", "iban"],
+          "complete": false,
+          "updatedAt": null
+        }
+      },
+      "queries": [
+        {
+          "text": "select * from marketplace_sellers where tenant_id = $",
+          "values": ["t-1"]
+        }
+      ]
+    },
+    {
+      "view": {
+        "ok": {
+          "legalName": "Seller OÜ",
+          "addressLine1": "Road 1",
+          "addressLine2": null,
+          "postalCode": "10111",
+          "city": "Example City",
+          "country": "EE",
+          "taxNumberHint": "…1234",
+          "vatNumber": "EE100",
+          "registrationNumber": "1234567",
+          "ibanHint": "…9876",
+          "vatNote": "VAT charged",
+          "chargesVat": false,
+          "selfBilling": {
+            "needed": true,
+            "agreedAt": "2026-03-01T10:00:00.000Z",
+            "agreedBy": "Ann Admin"
+          },
+          "required": ["legal_name", "address", "country", "iban"],
+          "missing": [],
+          "complete": true,
+          "updatedAt": "2026-03-02T10:00:00.000Z"
+        }
+      },
+      "queries": [
+        {
+          "text": "select * from marketplace_sellers where tenant_id = $",
+          "values": ["t-1"]
+        },
+        {
+          "text": "select name from users where id = $",
+          "values": ["u-1"]
+        }
+      ]
+    },
+    {
+      "view": {
+        "ok": {
+          "legalName": "Seller OÜ",
+          "addressLine1": "Road 1",
+          "addressLine2": null,
+          "postalCode": "10111",
+          "city": null,
+          "country": "EE",
+          "taxNumberHint": "…1234",
+          "vatNumber": "EE100",
+          "registrationNumber": "1234567",
+          "ibanHint": "…9876",
+          "vatNote": "VAT charged",
+          "chargesVat": true,
+          "selfBilling": {
+            "needed": true,
+            "agreedAt": null,
+            "agreedBy": null
+          },
+          "required": ["legal_name", "address", "country", "iban"],
+          "missing": ["address", "iban"],
+          "complete": false,
+          "updatedAt": "2026-03-02T10:00:00.000Z"
+        }
+      },
+      "queries": [
+        {
+          "text": "select * from marketplace_sellers where tenant_id = $",
+          "values": ["t-1"]
+        }
+      ]
+    },
+    {
+      "view": {
+        "ok": {
+          "legalName": null,
+          "addressLine1": "Road 1",
+          "addressLine2": null,
+          "postalCode": "10111",
+          "city": "Example City",
+          "country": "EE",
+          "taxNumberHint": "…1234",
+          "vatNumber": "EE100",
+          "registrationNumber": "1234567",
+          "ibanHint": "…9876",
+          "vatNote": "VAT charged",
+          "chargesVat": false,
+          "selfBilling": {
+            "needed": false,
+            "agreedAt": "2026-03-01T10:00:00.000Z",
+            "agreedBy": "Ann Admin"
+          },
+          "required": ["legal_name", "address", "country"],
+          "missing": ["legal_name"],
+          "complete": false,
+          "updatedAt": "2026-03-02T10:00:00.000Z"
+        }
+      },
+      "queries": [
+        {
+          "text": "select * from marketplace_sellers where tenant_id = $",
+          "values": ["t-1"]
+        },
+        {
+          "text": "select name from users where id = $",
+          "values": ["u-1"]
+        }
+      ]
+    },
+    {
+      "view": {
+        "ok": {
+          "legalName": "Seller OÜ",
+          "addressLine1": "Road 1",
+          "addressLine2": "Floor 2",
+          "postalCode": "10111",
+          "city": "Example City",
+          "country": "EE",
+          "taxNumberHint": "…1234",
+          "vatNumber": "EE100",
+          "registrationNumber": "1234567",
+          "ibanHint": "…9876",
+          "vatNote": "VAT charged",
+          "chargesVat": false,
+          "selfBilling": {
+            "needed": false,
+            "agreedAt": "2026-03-01T10:00:00.000Z",
+            "agreedBy": null
+          },
+          "required": ["legal_name", "address", "country"],
+          "missing": [],
+          "complete": true,
+          "updatedAt": "2026-03-02T10:00:00.000Z"
+        }
+      },
+      "queries": [
+        {
+          "text": "select * from marketplace_sellers where tenant_id = $",
+          "values": ["t-1"]
+        },
+        {
+          "text": "select name from users where id = $",
+          "values": ["u-gone"]
+        }
+      ]
+    }
+  ],
+  "mangopayCase": [
+    {
+      "result": {
+        "ok": {
+          "ref": "PO1",
+          "paidCents": 2000
+        }
+      },
+      "queries": [
+        {
+          "text": "select mangopay_user_id as user_id, mangopay_wallet_id as wallet_id, mangopay_recipient_id as recipient_id, mangopay_status as status from organisation_payments where tenant_id = $",
+          "values": ["t-1"]
+        },
+        {
+          "text": "select (coalesce(sum(share_cents) filter (where kind = 'transfer'), 0) - coalesce(sum(share_cents) filter (where kind = 'payout'), 0))::int as cents from marketplace_mangopay_moves where tenant_id = $ and status <> 'failed'",
+          "values": ["t-1"]
+        },
+        {
+          "text": "select o.id as order_id, o.mangopay_payer_id as payer_id, o.mangopay_wallet_id as wallet_id, ((select coalesce(sum(e.share_cents), 0) from marketplace_entries e where e.order_id = o.id and e.kind in ('sale', 'refund', 'dispute', 'dispute_won')) - (select coalesce(sum(m.share_cents), 0) from marketplace_mangopay_moves m where m.order_id = o.id and m.kind = 'transfer' and m.status <> 'failed'))::int as share_left, (o.amount_cents - (select coalesce(-sum(e.gross_cents), 0) from marketplace_entries e where e.order_id = o.id and e.kind = 'refund') - (select coalesce(sum(m.debited_cents), 0) from marketplace_mangopay_moves m where m.order_id = o.id and m.kind in ('transfer', 'settlement') and m.status <> 'failed'))::int as wallet_left from orders o where o.id in (select order_id from marketplace_entries where payout_id = $ and order_id is not null) and o.payment_provider = 'mangopay' and o.mangopay_payin_id is not null and o.paid_at is not null and not exists (select 1 from marketplace_mangopay_disputes d where d.order_id = o.id and d.status <> 'CLOSED') order by o.paid_at",
+          "values": ["po-1"]
+        },
+        {
+          "text": "insert into marketplace_mangopay_moves (payout_id, tenant_id, order_id, kind, mangopay_id, debited_cents, fees_cents, share_cents, status, failed_reason) values ($, $, $, 'transfer', $, $, $, $, $, $) on conflict (mangopay_id) do nothing",
+          "values": ["po-1", "t-1", "o1", "T1", 1000, 100, 900, "succeeded", null]
+        },
+        {
+          "text": "insert into marketplace_mangopay_moves (payout_id, tenant_id, order_id, kind, mangopay_id, debited_cents, fees_cents, share_cents, status, failed_reason) values ($, $, $, 'transfer', $, $, $, $, $, $) on conflict (mangopay_id) do nothing",
+          "values": ["po-1", "t-1", "o3", "T3", 600, 0, 600, "failed", null]
+        },
+        {
+          "text": "insert into marketplace_mangopay_moves (payout_id, tenant_id, order_id, kind, mangopay_id, debited_cents, fees_cents, share_cents, status, failed_reason) values ($, $, $, 'transfer', $, $, $, $, $, $) on conflict (mangopay_id) do nothing",
+          "values": ["po-1", "t-1", "o5", "T5", 500, 0, 500, "created", null]
+        },
+        {
+          "text": "insert into marketplace_mangopay_moves (payout_id, tenant_id, order_id, kind, mangopay_id, debited_cents, fees_cents, share_cents, status, failed_reason) values ($, $, $, 'transfer', $, $, $, $, $, $) on conflict (mangopay_id) do nothing",
+          "values": ["po-1", "t-1", "o6", "T6", 900, 0, 900, "succeeded", null]
+        },
+        {
+          "text": "insert into marketplace_mangopay_moves (payout_id, tenant_id, kind, mangopay_id, debited_cents, share_cents, status, failed_reason) values ($, $, 'payout', $, $, $, $, $)",
+          "values": ["po-1", "t-1", "PO1", 2000, 2000, "created", null]
+        }
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "url": "https://mangopay.test/v2.01/oauth/token",
+          "body": "grant_type=client_credentials"
+        },
+        {
+          "method": "POST",
+          "url": "https://mangopay.test/v2.01/academy/transfers",
+          "body": "{\"AuthorId\":\"P-o1\",\"DebitedWalletId\":\"W-o1\",\"CreditedWalletId\":\"W-ORG\",\"DebitedFunds\":{\"Currency\":\"EUR\",\"Amount\":1000},\"Fees\":{\"Currency\":\"EUR\",\"Amount\":100},\"Tag\":\"academy-payout:po-1:o1\"}"
+        },
+        {
+          "method": "POST",
+          "url": "https://mangopay.test/v2.01/academy/transfers",
+          "body": "{\"AuthorId\":\"P-o3\",\"DebitedWalletId\":\"W-o3\",\"CreditedWalletId\":\"W-ORG\",\"DebitedFunds\":{\"Currency\":\"EUR\",\"Amount\":600},\"Fees\":{\"Currency\":\"EUR\",\"Amount\":0},\"Tag\":\"academy-payout:po-1:o3\"}"
+        },
+        {
+          "method": "POST",
+          "url": "https://mangopay.test/v2.01/academy/transfers",
+          "body": "{\"AuthorId\":\"P-o4\",\"DebitedWalletId\":\"W-o4\",\"CreditedWalletId\":\"W-ORG\",\"DebitedFunds\":{\"Currency\":\"EUR\",\"Amount\":1000},\"Fees\":{\"Currency\":\"EUR\",\"Amount\":300},\"Tag\":\"academy-payout:po-1:o4\"}"
+        },
+        {
+          "method": "POST",
+          "url": "https://mangopay.test/v2.01/academy/transfers",
+          "body": "{\"AuthorId\":\"P-o5\",\"DebitedWalletId\":\"W-o5\",\"CreditedWalletId\":\"W-ORG\",\"DebitedFunds\":{\"Currency\":\"EUR\",\"Amount\":500},\"Fees\":{\"Currency\":\"EUR\",\"Amount\":0},\"Tag\":\"academy-payout:po-1:o5\"}"
+        },
+        {
+          "method": "POST",
+          "url": "https://mangopay.test/v2.01/academy/transfers",
+          "body": "{\"AuthorId\":\"P-o6\",\"DebitedWalletId\":\"W-o6\",\"CreditedWalletId\":\"W-ORG\",\"DebitedFunds\":{\"Currency\":\"EUR\",\"Amount\":900},\"Fees\":{\"Currency\":\"EUR\",\"Amount\":0},\"Tag\":\"academy-payout:po-1:o6\"}"
+        },
+        {
+          "method": "POST",
+          "url": "https://mangopay.test/v2.01/academy/payouts/bankwire",
+          "body": "{\"AuthorId\":\"U1\",\"DebitedWalletId\":\"W-ORG\",\"RecipientId\":\"R1\",\"DebitedFunds\":{\"Currency\":\"EUR\",\"Amount\":2000},\"Fees\":{\"Currency\":\"EUR\",\"Amount\":0},\"BankWireRef\":\"MP000042\",\"Tag\":\"academy-payout:po-1\"}"
+        }
+      ]
+    },
+    {
+      "result": {
+        "ok": {
+          "ref": "PO2",
+          "paidCents": 3000
+        }
+      },
+      "queries": [
+        {
+          "text": "select mangopay_user_id as user_id, mangopay_wallet_id as wallet_id, mangopay_recipient_id as recipient_id, mangopay_status as status from organisation_payments where tenant_id = $",
+          "values": ["t-1"]
+        },
+        {
+          "text": "select (coalesce(sum(share_cents) filter (where kind = 'transfer'), 0) - coalesce(sum(share_cents) filter (where kind = 'payout'), 0))::int as cents from marketplace_mangopay_moves where tenant_id = $ and status <> 'failed'",
+          "values": ["t-1"]
+        },
+        {
+          "text": "select o.id as order_id, o.mangopay_payer_id as payer_id, o.mangopay_wallet_id as wallet_id, ((select coalesce(sum(e.share_cents), 0) from marketplace_entries e where e.order_id = o.id and e.kind in ('sale', 'refund', 'dispute', 'dispute_won')) - (select coalesce(sum(m.share_cents), 0) from marketplace_mangopay_moves m where m.order_id = o.id and m.kind = 'transfer' and m.status <> 'failed'))::int as share_left, (o.amount_cents - (select coalesce(-sum(e.gross_cents), 0) from marketplace_entries e where e.order_id = o.id and e.kind = 'refund') - (select coalesce(sum(m.debited_cents), 0) from marketplace_mangopay_moves m where m.order_id = o.id and m.kind in ('transfer', 'settlement') and m.status <> 'failed'))::int as wallet_left from orders o where o.id in (select order_id from marketplace_entries where payout_id = $ and order_id is not null) and o.payment_provider = 'mangopay' and o.mangopay_payin_id is not null and o.paid_at is not null and not exists (select 1 from marketplace_mangopay_disputes d where d.order_id = o.id and d.status <> 'CLOSED') order by o.paid_at",
+          "values": ["po-1"]
+        },
+        {
+          "text": "insert into marketplace_mangopay_moves (payout_id, tenant_id, kind, mangopay_id, debited_cents, share_cents, status, failed_reason) values ($, $, 'payout', $, $, $, $, $)",
+          "values": ["po-1", "t-1", "PO2", 3000, 3000, "succeeded", null]
+        }
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "url": "https://mangopay.test/v2.01/oauth/token",
+          "body": "grant_type=client_credentials"
+        },
+        {
+          "method": "POST",
+          "url": "https://mangopay.test/v2.01/academy/payouts/bankwire",
+          "body": "{\"AuthorId\":\"U1\",\"DebitedWalletId\":\"W-ORG\",\"RecipientId\":\"R1\",\"DebitedFunds\":{\"Currency\":\"EUR\",\"Amount\":3000},\"Fees\":{\"Currency\":\"EUR\",\"Amount\":0},\"BankWireRef\":\"MP000042\",\"Tag\":\"academy-payout:po-1\"}"
+        }
+      ]
+    },
+    {
+      "result": {
+        "error": "Mangopay refused the bank wire: Bank refused"
+      },
+      "queries": [
+        {
+          "text": "select mangopay_user_id as user_id, mangopay_wallet_id as wallet_id, mangopay_recipient_id as recipient_id, mangopay_status as status from organisation_payments where tenant_id = $",
+          "values": ["t-1"]
+        },
+        {
+          "text": "select (coalesce(sum(share_cents) filter (where kind = 'transfer'), 0) - coalesce(sum(share_cents) filter (where kind = 'payout'), 0))::int as cents from marketplace_mangopay_moves where tenant_id = $ and status <> 'failed'",
+          "values": ["t-1"]
+        },
+        {
+          "text": "select o.id as order_id, o.mangopay_payer_id as payer_id, o.mangopay_wallet_id as wallet_id, ((select coalesce(sum(e.share_cents), 0) from marketplace_entries e where e.order_id = o.id and e.kind in ('sale', 'refund', 'dispute', 'dispute_won')) - (select coalesce(sum(m.share_cents), 0) from marketplace_mangopay_moves m where m.order_id = o.id and m.kind = 'transfer' and m.status <> 'failed'))::int as share_left, (o.amount_cents - (select coalesce(-sum(e.gross_cents), 0) from marketplace_entries e where e.order_id = o.id and e.kind = 'refund') - (select coalesce(sum(m.debited_cents), 0) from marketplace_mangopay_moves m where m.order_id = o.id and m.kind in ('transfer', 'settlement') and m.status <> 'failed'))::int as wallet_left from orders o where o.id in (select order_id from marketplace_entries where payout_id = $ and order_id is not null) and o.payment_provider = 'mangopay' and o.mangopay_payin_id is not null and o.paid_at is not null and not exists (select 1 from marketplace_mangopay_disputes d where d.order_id = o.id and d.status <> 'CLOSED') order by o.paid_at",
+          "values": ["po-1"]
+        },
+        {
+          "text": "insert into marketplace_mangopay_moves (payout_id, tenant_id, order_id, kind, mangopay_id, debited_cents, fees_cents, share_cents, status, failed_reason) values ($, $, $, 'transfer', $, $, $, $, $, $) on conflict (mangopay_id) do nothing",
+          "values": ["po-1", "t-1", "o1", "T1", 1000, 100, 900, "succeeded", null]
+        },
+        {
+          "text": "insert into marketplace_mangopay_moves (payout_id, tenant_id, kind, mangopay_id, debited_cents, share_cents, status, failed_reason) values ($, $, 'payout', $, $, $, $, $)",
+          "values": ["po-1", "t-1", "PO3", 900, 900, "failed", "Bank refused"]
+        }
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "url": "https://mangopay.test/v2.01/oauth/token",
+          "body": "grant_type=client_credentials"
+        },
+        {
+          "method": "POST",
+          "url": "https://mangopay.test/v2.01/academy/transfers",
+          "body": "{\"AuthorId\":\"P-o1\",\"DebitedWalletId\":\"W-o1\",\"CreditedWalletId\":\"W-ORG\",\"DebitedFunds\":{\"Currency\":\"EUR\",\"Amount\":1000},\"Fees\":{\"Currency\":\"EUR\",\"Amount\":100},\"Tag\":\"academy-payout:po-1:o1\"}"
+        },
+        {
+          "method": "POST",
+          "url": "https://mangopay.test/v2.01/academy/payouts/bankwire",
+          "body": "{\"AuthorId\":\"U1\",\"DebitedWalletId\":\"W-ORG\",\"RecipientId\":\"R1\",\"DebitedFunds\":{\"Currency\":\"EUR\",\"Amount\":900},\"Fees\":{\"Currency\":\"EUR\",\"Amount\":0},\"BankWireRef\":\"MP000042\",\"Tag\":\"academy-payout:po-1\"}"
+        }
+      ]
+    },
+    {
+      "result": {
+        "error": "Mangopay refused the bank wire: 002998"
+      },
+      "queries": [
+        {
+          "text": "select mangopay_user_id as user_id, mangopay_wallet_id as wallet_id, mangopay_recipient_id as recipient_id, mangopay_status as status from organisation_payments where tenant_id = $",
+          "values": ["t-1"]
+        },
+        {
+          "text": "select (coalesce(sum(share_cents) filter (where kind = 'transfer'), 0) - coalesce(sum(share_cents) filter (where kind = 'payout'), 0))::int as cents from marketplace_mangopay_moves where tenant_id = $ and status <> 'failed'",
+          "values": ["t-1"]
+        },
+        {
+          "text": "select o.id as order_id, o.mangopay_payer_id as payer_id, o.mangopay_wallet_id as wallet_id, ((select coalesce(sum(e.share_cents), 0) from marketplace_entries e where e.order_id = o.id and e.kind in ('sale', 'refund', 'dispute', 'dispute_won')) - (select coalesce(sum(m.share_cents), 0) from marketplace_mangopay_moves m where m.order_id = o.id and m.kind = 'transfer' and m.status <> 'failed'))::int as share_left, (o.amount_cents - (select coalesce(-sum(e.gross_cents), 0) from marketplace_entries e where e.order_id = o.id and e.kind = 'refund') - (select coalesce(sum(m.debited_cents), 0) from marketplace_mangopay_moves m where m.order_id = o.id and m.kind in ('transfer', 'settlement') and m.status <> 'failed'))::int as wallet_left from orders o where o.id in (select order_id from marketplace_entries where payout_id = $ and order_id is not null) and o.payment_provider = 'mangopay' and o.mangopay_payin_id is not null and o.paid_at is not null and not exists (select 1 from marketplace_mangopay_disputes d where d.order_id = o.id and d.status <> 'CLOSED') order by o.paid_at",
+          "values": ["po-1"]
+        },
+        {
+          "text": "insert into marketplace_mangopay_moves (payout_id, tenant_id, order_id, kind, mangopay_id, debited_cents, fees_cents, share_cents, status, failed_reason) values ($, $, $, 'transfer', $, $, $, $, $, $) on conflict (mangopay_id) do nothing",
+          "values": ["po-1", "t-1", "o1", "T1", 1000, 100, 900, "succeeded", null]
+        },
+        {
+          "text": "insert into marketplace_mangopay_moves (payout_id, tenant_id, kind, mangopay_id, debited_cents, share_cents, status, failed_reason) values ($, $, 'payout', $, $, $, $, $)",
+          "values": ["po-1", "t-1", "PO4", 900, 900, "failed", "002998"]
+        }
+      ],
+      "requests": [
+        {
+          "method": "POST",
+          "url": "https://mangopay.test/v2.01/oauth/token",
+          "body": "grant_type=client_credentials"
+        },
+        {
+          "method": "POST",
+          "url": "https://mangopay.test/v2.01/academy/transfers",
+          "body": "{\"AuthorId\":\"P-o1\",\"DebitedWalletId\":\"W-o1\",\"CreditedWalletId\":\"W-ORG\",\"DebitedFunds\":{\"Currency\":\"EUR\",\"Amount\":1000},\"Fees\":{\"Currency\":\"EUR\",\"Amount\":100},\"Tag\":\"academy-payout:po-1:o1\"}"
+        },
+        {
+          "method": "POST",
+          "url": "https://mangopay.test/v2.01/academy/payouts/bankwire",
+          "body": "{\"AuthorId\":\"U1\",\"DebitedWalletId\":\"W-ORG\",\"RecipientId\":\"R1\",\"DebitedFunds\":{\"Currency\":\"EUR\",\"Amount\":900},\"Fees\":{\"Currency\":\"EUR\",\"Amount\":0},\"BankWireRef\":\"MP000042\",\"Tag\":\"academy-payout:po-1\"}"
+        }
+      ]
+    },
+    {
+      "result": {
+        "error": "no money of this organisation's sales left in the buyers' wallets to pay out"
+      },
+      "queries": [
+        {
+          "text": "select mangopay_user_id as user_id, mangopay_wallet_id as wallet_id, mangopay_recipient_id as recipient_id, mangopay_status as status from organisation_payments where tenant_id = $",
+          "values": ["t-1"]
+        },
+        {
+          "text": "select (coalesce(sum(share_cents) filter (where kind = 'transfer'), 0) - coalesce(sum(share_cents) filter (where kind = 'payout'), 0))::int as cents from marketplace_mangopay_moves where tenant_id = $ and status <> 'failed'",
+          "values": ["t-1"]
+        },
+        {
+          "text": "select o.id as order_id, o.mangopay_payer_id as payer_id, o.mangopay_wallet_id as wallet_id, ((select coalesce(sum(e.share_cents), 0) from marketplace_entries e where e.order_id = o.id and e.kind in ('sale', 'refund', 'dispute', 'dispute_won')) - (select coalesce(sum(m.share_cents), 0) from marketplace_mangopay_moves m where m.order_id = o.id and m.kind = 'transfer' and m.status <> 'failed'))::int as share_left, (o.amount_cents - (select coalesce(-sum(e.gross_cents), 0) from marketplace_entries e where e.order_id = o.id and e.kind = 'refund') - (select coalesce(sum(m.debited_cents), 0) from marketplace_mangopay_moves m where m.order_id = o.id and m.kind in ('transfer', 'settlement') and m.status <> 'failed'))::int as wallet_left from orders o where o.id in (select order_id from marketplace_entries where payout_id = $ and order_id is not null) and o.payment_provider = 'mangopay' and o.mangopay_payin_id is not null and o.paid_at is not null and not exists (select 1 from marketplace_mangopay_disputes d where d.order_id = o.id and d.status <> 'CLOSED') order by o.paid_at",
+          "values": ["po-1"]
+        }
+      ],
+      "requests": []
+    },
+    {
+      "result": {
+        "error": "the organisation's Mangopay account can't be paid out yet"
+      },
+      "queries": [
+        {
+          "text": "select mangopay_user_id as user_id, mangopay_wallet_id as wallet_id, mangopay_recipient_id as recipient_id, mangopay_status as status from organisation_payments where tenant_id = $",
+          "values": ["t-1"]
+        }
+      ],
+      "requests": []
+    },
+    {
+      "result": {
+        "error": "the organisation's Mangopay account can't be paid out yet"
+      },
+      "queries": [
+        {
+          "text": "select mangopay_user_id as user_id, mangopay_wallet_id as wallet_id, mangopay_recipient_id as recipient_id, mangopay_status as status from organisation_payments where tenant_id = $",
+          "values": ["t-1"]
+        }
+      ],
+      "requests": []
+    },
+    {
+      "result": {
+        "error": "the organisation's Mangopay account can't be paid out yet"
+      },
+      "queries": [
+        {
+          "text": "select mangopay_user_id as user_id, mangopay_wallet_id as wallet_id, mangopay_recipient_id as recipient_id, mangopay_status as status from organisation_payments where tenant_id = $",
+          "values": ["t-1"]
+        }
+      ],
+      "requests": []
+    }
+  ],
+  "statementCase": [
+    {
+      "sha256": "d2da6fbcbc23435423ba427d13a8d632e112d0fa3fa2e412ebcdacd4597976b4",
+      "bytes": 19217
+    },
+    {
+      "sha256": "8c4ad59826be67d2fa0cce5d4f1dd191bd4372a9267eaaba2da070b421e3f5e0",
+      "bytes": 29100
+    },
+    {
+      "sha256": "3e764fb6608613667b0aec246d33a5f15ade0d61b302e5203a0b8a0ed2a1228e",
+      "bytes": 14271
+    },
+    {
+      "sha256": "6cf5bbfea8401ec2f7b877ee1ccd3919decad1651af4d74e5b65d26a44ad856e",
+      "bytes": 18521
+    }
+  ]
+}

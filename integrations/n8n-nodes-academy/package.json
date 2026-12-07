@@ -1,0 +1,43 @@
+{
+  "name": "n8n-nodes-academy",
+  "version": "0.1.0",
+  "description": "n8n nodes for the Academy: a trigger for the academy's webhooks and actions for people, enrollments, teams, trainings and certificates.",
+  "license": "MIT",
+  "private": true,
+  "keywords": [
+    "n8n-community-node-package",
+    "lms",
+    "training",
+    "compliance"
+  ],
+  "main": "index.js",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && node scripts/copy-icons.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "n8n": {
+    "n8nNodesApiVersion": 1,
+    "strict": true,
+    "credentials": [
+      "dist/credentials/AcademyApi.credentials.js"
+    ],
+    "nodes": [
+      "dist/nodes/Academy/Academy.node.js",
+      "dist/nodes/AcademyTrigger/AcademyTrigger.node.js"
+    ]
+  },
+  "devDependencies": {
+    "@academy/contracts": "workspace:*",
+    "@types/node": "^26.6.4",
+    "n8n-workflow": "2.42.0",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.3"
+  },
+  "peerDependencies": {
+    "n8n-workflow": "*"
+  }
+}

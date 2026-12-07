@@ -1,0 +1,44 @@
+{
+  "commit": "367d7e90b61b5181f9861b852bb8b9d7a7d2954a",
+  "recorded": "2026-11-20",
+  "note": "High and critical advisories remaining at the pinned OpenReel commit after reviewed overrides. The public distribution additionally pins tar 8.1.3 and DOMPurify 3.5.1. Each remaining advisory records why it stays; anything new or a new pin fails the build.",
+  "advisories": [
+    {
+      "package": "sharp",
+      "id": "GHSA-f88m-g3jw-g9cj",
+      "severity": "high",
+      "reason": "Node-only native image library pulled in by @huggingface/transformers for its Node build; the browser bundle never loads it. The fix (0.35) is a new major the transformers release does not take yet."
+    },
+    {
+      "package": "sharp",
+      "id": "GHSA-rgj7-g3m4-5g8c",
+      "severity": "high",
+      "reason": "Node-only native image library pulled in by @huggingface/transformers for its Node build; the browser bundle never loads it. The fix (0.35) is a new major the transformers release does not take yet."
+    },
+    {
+      "package": "sharp",
+      "id": "GHSA-wq5f-xc86-pv6w",
+      "severity": "high",
+      "reason": "Node-only native image library pulled in by @huggingface/transformers for its Node build; the browser bundle never loads it. The fix (0.35) is a new major the transformers release does not take yet."
+    },
+    {
+      "package": "zod",
+      "id": "GHSA-mrhx-c7xc-m3w5",
+      "severity": "high",
+      "reason": "zod 3.25.76 only in OpenReel's desktop and image apps, which the Academy does not build; no fix within zod 3 (the fix is 4.6.6)."
+    }
+  ],
+  "licences": [
+    {
+      "package": "@imgly/background-removal",
+      "licence": "Unknown",
+      "found": "AGPL-3.0 (LICENSE.md in the package), not in the editor bundle (only OpenReel's apps/image, which is not built). Kept; the bundle check in build-editor.mjs fails if staticimgly or @imgly/ reaches the built editor."
+    },
+    {
+      "package": "css-mediaquery",
+      "licence": "BSD",
+      "found": "BSD-3-Clause (Yahoo! 2014, LICENSE in the package); allowed."
+    }
+  ],
+  "licencesNote": "Licences the rules (scripts/licence-check.mjs) don't read as allowed, each checked at the source and reviewed. GSAP and the Paper shaders (@paper-design/shaders, PolyForm Shield) are out of the editor (editor/academy.patch); the bundle check fails if either comes back. Nothing new gets in."
+}

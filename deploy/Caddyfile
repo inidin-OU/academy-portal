@@ -1,0 +1,35 @@
+# Caddy obtains and renews HTTPS certificates automatically.
+# DNS: point both names (A/AAAA records) at this server before starting Caddy.
+
+portal.academy.example.com {
+	encode zstd gzip
+	reverse_proxy 127.0.0.1:3000
+}
+
+api.academy.example.com {
+	encode zstd gzip
+	# Websockets (live updates, co-editing) and streamed AI answers pass through as is.
+	# No upload size limit here: the API enforces MAX_UPLOAD_BYTES (videos can be large).
+	# /readyz names the cell, the region and the running release: only this machine may ask (the health
+	# check of the container goes to the API directly; the admin console reads 127.0.0.1:4000/readyz).
+	@readyz_outside {
+		path /readyz
+		not remote_ip 127.0.0.1 ::1
+	}
+	respond @readyz_outside 403
+	reverse_proxy 127.0.0.1:4000
+}
+
+rtc.academy.example.com {
+	# LiveKit media server: signaling over WebSocket. Audio and video themselves go straight
+	# to the server over UDP 50000-60000 (or TCP 7881 / TURN on 3478), not through Caddy.
+	reverse_proxy 127.0.0.1:7880
+}
+
+relay.academy.example.com {
+	# The live relay (ADR 0334): browsers connect here for a live conversation or real-time
+	# recognition, never to the provider. Only its WebSocket path; no access log.
+	@session path /v1/session
+	reverse_proxy @session 127.0.0.1:4180
+	respond 404
+}

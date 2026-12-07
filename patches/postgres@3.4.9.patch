@@ -1,0 +1,98 @@
+diff --git a/cjs/src/connection.js b/cjs/src/connection.js
+index 07f6716702ac888215c86ad6e0071aaf55ae519c..e1d13fa8921578a12f3a6cf636cd084a5f8027ee 100644
+--- a/cjs/src/connection.js
++++ b/cjs/src/connection.js
+@@ -163,6 +163,13 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+     if (q.cancelled)
+       return
+ 
++    if (!socket) {
++      // Keep reporting "accepted" so the pool leaves this connection in the
++      // closed queue (to reconnect) rather than parking it as full.
++      queryError(q, Errors.connection('CONNECTION_CLOSED', options))
++      return true
++    }
++
+     try {
+       q.state = backend
+       query
+@@ -172,6 +179,9 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+       build(q)
+-      return write(toBuffer(q))
++      const writable = write(toBuffer(q))
++      // A buffered write still sent BEGIN: reserve even under backpressure.
++      const executed = q.options.onexecute && q.options.onexecute(connection)
++      return writable
+         && !q.describeFirst
+         && !q.cursorFn
+         && sent.length < max_pipeline
+-        && (!q.options.onexecute || q.options.onexecute(connection))
++        && (!q.options.onexecute || executed)
+@@ -252,6 +262,10 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+   }
+ 
+   function nextWrite(fn) {
++    if (!socket) {
++      chunk = nextWriteTimer = null
++      return false
++    }
+     const x = socket.write(chunk, fn)
+     nextWriteTimer !== null && clearImmediate(nextWriteTimer)
+     chunk = nextWriteTimer = null
+@@ -451,6 +465,7 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+       return reconnect()
+ 
+     !hadError && (query || sent.length) && error(Errors.connection('CONNECTION_CLOSED', options, socket))
++    query = null
+     closedTime = performance.now()
+     hadError && options.shared.retries++
+     delay = (typeof backoff === 'function' ? backoff(options.shared.retries) : backoff) * 1000
+diff --git a/src/connection.js b/src/connection.js
+index 1b1cccde43b4570d5d071d6ffaab2669b3c2065a..f2cc6f788f8e68f78ba9809fbfa7dcc8ca3cc313 100644
+--- a/src/connection.js
++++ b/src/connection.js
+@@ -163,6 +163,13 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+     if (q.cancelled)
+       return
+ 
++    if (!socket) {
++      // Keep reporting "accepted" so the pool leaves this connection in the
++      // closed queue (to reconnect) rather than parking it as full.
++      queryError(q, Errors.connection('CONNECTION_CLOSED', options))
++      return true
++    }
++
+     try {
+       q.state = backend
+       query
+@@ -172,6 +179,9 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+       build(q)
+-      return write(toBuffer(q))
++      const writable = write(toBuffer(q))
++      // A buffered write still sent BEGIN: reserve even under backpressure.
++      const executed = q.options.onexecute && q.options.onexecute(connection)
++      return writable
+         && !q.describeFirst
+         && !q.cursorFn
+         && sent.length < max_pipeline
+-        && (!q.options.onexecute || q.options.onexecute(connection))
++        && (!q.options.onexecute || executed)
+@@ -252,6 +262,10 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+   }
+ 
+   function nextWrite(fn) {
++    if (!socket) {
++      chunk = nextWriteTimer = null
++      return false
++    }
+     const x = socket.write(chunk, fn)
+     nextWriteTimer !== null && clearImmediate(nextWriteTimer)
+     chunk = nextWriteTimer = null
+@@ -451,6 +465,7 @@ function Connection(options, queues = {}, { onopen = noop, onend = noop, onclose
+       return reconnect()
+ 
+     !hadError && (query || sent.length) && error(Errors.connection('CONNECTION_CLOSED', options, socket))
++    query = null
+     closedTime = performance.now()
+     hadError && options.shared.retries++
+     delay = (typeof backoff === 'function' ? backoff(options.shared.retries) : backoff) * 1000

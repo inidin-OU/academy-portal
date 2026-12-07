@@ -1,0 +1,35 @@
+export default {
+  format: "Inhaltsformat",
+  importHint:
+    "cmi5-ZIP (cmi5.xml), Tin-Can-/xAPI-ZIP (tincan.xml) oder eine vollständige H5P-Datei einschließlich Bibliotheken hochladen. Ein Ersatzpaket ist neuer Inhalt; bisherige Lernstände bleiben als Verlauf erhalten.",
+  importPackage: "Paket importieren",
+  packageHint:
+    "Bearbeiten Sie alle Einheiten. Der Inhalt speichert den Lernstand und meldet den Abschluss. Mit Start setzen Sie fort oder wechseln zur ausgewählten Einheit.",
+  unit: "Einheit",
+  startPackage: "Starten oder fortsetzen",
+  intro: "Ein externes Lernwerkzeug über LTI 1.3 verbinden. Ergebnisse gehören zur gestarteten Kursversion.",
+  tool: "Lernwerkzeug",
+  disabled: "Deaktiviert",
+  target: "Registrierte Zieladresse",
+  threshold: "Erforderliches Ergebnis (%)",
+  custom: "Zusätzliche Parameter (JSON)",
+  save: "Verknüpfung speichern",
+  manage: "LTI-Werkzeuge verwalten",
+  registration:
+    "Diese Plattformadressen beim Anbieter hinterlegen. Nur dessen öffentlichen RSA-Schlüsselsatz importieren, niemals einen privaten Schlüssel. Die Werkzeug-ID ist zugleich Client-ID und Deployment-ID.",
+  name: "Name",
+  login: "Adresse für den OIDC-Anmeldestart",
+  redirects: "Erlaubte Rückgabe- und Zieladressen (eine je Zeile)",
+  keys: "Öffentlicher RSA-Schlüsselsatz (JWKS-JSON)",
+  register: "Werkzeug registrieren",
+  disable: "Werkzeug deaktivieren",
+  enable: "Werkzeug aktivieren",
+  rotate: "Öffentliche Schlüssel ersetzen",
+  saved: "Gespeichert.",
+  startHint:
+    "Der externe Anbieter erhält eine pseudonyme Kennung und den Kurskontext. Ergebnisse werden automatisch zurückgemeldet. Kehren Sie nach der Bearbeitung hierher zurück.",
+  prepare: "Start vorbereiten",
+  open: "Lernwerkzeug öffnen",
+  refresh: "Lernstand aktualisieren",
+  saveFirst: "Die Lerneinheit zuerst speichern, anschließend den Inhalt einrichten.",
+};

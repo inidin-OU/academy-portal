@@ -1,0 +1,269 @@
+/*
+ * The workplace page (ADR 0549): plain CSS, light and dark, usable from 375 px up.
+ * This file: the colours, the page frame, the header, the navigation and the shared controls. views.css,
+ * linked after it in index.html, holds the views (mail, calendar, contacts and files, assistant) and the
+ * narrow screens; the two files are one style sheet in that order.
+ */
+:root {
+  --bg: #f6f7f9;
+  --panel: #ffffff;
+  --text: #1c2430;
+  --muted: #5d6878;
+  --line: #dde2e8;
+  --accent: #1f5fbf;
+  --accent-soft: #e6eefb;
+  --warn: #8a5300;
+  --warn-soft: #fff4e0;
+  --danger: #b3261e;
+  --danger-soft: #fdecea;
+  --ok: #1d7a46;
+  --agent: #6a3fb5;
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14181e;
+    --panel: #1c222a;
+    --text: #e6eaf0;
+    --muted: #9aa5b4;
+    --line: #2f3742;
+    --accent: #7aa8f0;
+    --accent-soft: #22324b;
+    --warn: #f0b860;
+    --warn-soft: #3a2d17;
+    --danger: #f08a80;
+    --danger-soft: #3d1f1d;
+    --ok: #6fcf97;
+    --agent: #b59af0;
+  }
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  font:
+    15px/1.45 system-ui,
+    sans-serif;
+  background: var(--bg);
+  color: var(--text);
+}
+button,
+.button,
+select,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+button,
+.button {
+  border: 1px solid var(--line);
+  background: var(--panel);
+  border-radius: 6px;
+  padding: 6px 12px;
+  cursor: pointer;
+  min-height: 36px;
+}
+button.primary,
+.button.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #fff;
+}
+button.ghost {
+  background: transparent;
+}
+button.danger {
+  color: var(--danger);
+}
+button.active {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+input,
+select,
+textarea {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 8px;
+  background: var(--panel);
+  width: 100%;
+}
+.muted {
+  color: var(--muted);
+}
+/* Read by screen readers, not shown; a field hidden like this stays in the tab order. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+/* Where the keyboard is, always visible. */
+:focus-visible,
+.sr-only:focus-visible + label.button {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+main:focus,
+h2:focus,
+h3:focus {
+  outline: none;
+}
+main:focus-visible,
+h2:focus-visible,
+h3:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.skip {
+  position: absolute;
+  left: 8px;
+  top: -48px;
+  padding: 8px 12px;
+  background: var(--panel);
+  border: 1px solid var(--accent);
+  border-radius: 6px;
+  z-index: 10;
+}
+.skip:focus {
+  top: 8px;
+}
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.brand {
+  display: flex;
+  flex-direction: column;
+}
+.scenario {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.scenario select {
+  width: auto;
+  max-width: 220px;
+}
+.tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 6px 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+}
+.tabs button {
+  border: 0;
+  white-space: nowrap;
+}
+.count {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+  font-size: 12px;
+}
+.banner {
+  margin: 8px 16px;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.banner.error {
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+main {
+  padding: 12px 16px 32px;
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+.toolbar input[type="text"] {
+  width: auto;
+  flex: 1 1 140px;
+}
+.spacer {
+  flex: 1;
+}
+.badge {
+  display: inline-block;
+  font-size: 12px;
+  padding: 1px 8px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  margin-left: 6px;
+}
+.badge.confidential,
+select.confidential {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+.badge.public,
+select.public {
+  border-color: var(--ok);
+  color: var(--ok);
+}
+.badge.external,
+.badge.untrusted {
+  border-color: var(--warn);
+  color: var(--warn);
+  background: var(--warn-soft);
+}
+.badge.agent {
+  border-color: var(--agent);
+  color: var(--agent);
+}
+.warning {
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.hint {
+  font-size: 13px;
+  color: var(--muted);
+}
+.error {
+  color: var(--danger);
+}
+pre {
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: var(--bg);
+  padding: 8px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+.md p {
+  margin: 0 0 0.7em;
+  white-space: pre-wrap;
+}
+.md .link {
+  color: var(--accent);
+  text-decoration: underline;
+}

@@ -1,0 +1,122 @@
+{
+  "id": "academy.fileshare",
+  "name": {
+    "en": "File server",
+    "de": "File-Server",
+    "fr": "Serveur de fichiers",
+    "es": "Servidor de archivos",
+    "it": "File server"
+  },
+  "description": {
+    "en": "Reads documents from file shares (Windows/SMB shares, NFS) and local folders. Runs where it can reach them, inside your network.",
+    "de": "Liest Dokumente von Dateifreigaben (Windows/SMB, NFS) und lokalen Ordnern. Läuft dort, wo es sie erreicht: in Ihrem Netz.",
+    "fr": "Lit les documents des partages de fichiers (Windows/SMB, NFS) et des dossiers locaux. Fonctionne là où il les atteint, dans votre réseau.",
+    "es": "Lee documentos de recursos compartidos (Windows/SMB, NFS) y carpetas locales. Se ejecuta donde puede alcanzarlos, dentro de su red.",
+    "it": "Legge i documenti da condivisioni di file (Windows/SMB, NFS) e cartelle locali. Funziona dove le raggiunge, nella vostra rete."
+  },
+  "version": "1.0.0",
+  "protocol": 1,
+  "publisher": "Academy",
+  "contentTypes": ["document"],
+  "capabilities": { "sync": true, "delta": false, "browse": true, "fetch": true, "query": true, "permissions": true },
+  "settings": [
+    {
+      "key": "root",
+      "type": "path",
+      "label": {
+        "en": "Shared folder",
+        "de": "Freigegebener Ordner",
+        "fr": "Dossier partagé",
+        "es": "Carpeta compartida",
+        "it": "Cartella condivisa"
+      },
+      "help": {
+        "en": "The folder the connector may read, e.g. \\\\fileserver\\docs or /mnt/docs. Nothing outside it is read. Set where the connector runs (CONNECTOR_ROOT).",
+        "de": "Der Ordner, den der Connector lesen darf, z. B. \\\\fileserver\\docs oder /mnt/docs. Außerhalb davon wird nichts gelesen. Wird beim Connector gesetzt (CONNECTOR_ROOT).",
+        "fr": "Le dossier que le connecteur peut lire, p. ex. \\\\fileserver\\docs ou /mnt/docs. Rien en dehors n'est lu. Défini là où le connecteur fonctionne (CONNECTOR_ROOT).",
+        "es": "La carpeta que el conector puede leer, p. ej. \\\\fileserver\\docs o /mnt/docs. No se lee nada fuera de ella. Se define donde se ejecuta el conector (CONNECTOR_ROOT).",
+        "it": "La cartella che il connettore può leggere, ad es. \\\\fileserver\\docs o /mnt/docs. Nulla al di fuori viene letto. Si imposta dove gira il connettore (CONNECTOR_ROOT)."
+      },
+      "required": true,
+      "scope": "local"
+    },
+    {
+      "key": "linkPrefix",
+      "type": "string",
+      "label": {
+        "en": "Path for people",
+        "de": "Pfad für Personen",
+        "fr": "Chemin pour les personnes",
+        "es": "Ruta para las personas",
+        "it": "Percorso per le persone"
+      },
+      "help": {
+        "en": "How people reach the shared folder (e.g. \\\\fileserver\\docs) when the connector sees it under another path, as in a container. Links to originals start with it.",
+        "de": "Wie Personen den freigegebenen Ordner erreichen (z. B. \\\\fileserver\\docs), wenn der Connector ihn unter einem anderen Pfad sieht, etwa im Container. Verweise auf Originale beginnen damit.",
+        "fr": "Comment les personnes atteignent le dossier partagé (p. ex. \\\\fileserver\\docs) quand le connecteur le voit sous un autre chemin, comme dans un conteneur. Les liens vers les originaux commencent ainsi.",
+        "es": "Cómo llegan las personas a la carpeta compartida (p. ej. \\\\fileserver\\docs) cuando el conector la ve con otra ruta, como en un contenedor. Los enlaces a los originales empiezan así.",
+        "it": "Come le persone raggiungono la cartella condivisa (ad es. \\\\fileserver\\docs) quando il connettore la vede con un altro percorso, come in un container. I collegamenti agli originali iniziano così."
+      },
+      "placeholder": "\\\\fileserver\\docs",
+      "scope": "portal"
+    },
+    {
+      "key": "readPermissions",
+      "type": "boolean",
+      "label": {
+        "en": "Read NTFS permissions",
+        "de": "NTFS-Berechtigungen lesen",
+        "fr": "Lire les autorisations NTFS",
+        "es": "Leer los permisos NTFS",
+        "it": "Leggi le autorizzazioni NTFS"
+      },
+      "help": {
+        "en": "Reports who may read each file (Windows: Get-Acl; Linux: getcifsacl on a CIFS mount). People are matched by their Windows SIDs through Microsoft Entra, or by teams you assign to the groups.",
+        "de": "Meldet, wer jede Datei lesen darf (Windows: Get-Acl; Linux: getcifsacl auf einem CIFS-Mount). Personen werden über ihre Windows-SIDs aus Microsoft Entra zugeordnet oder über Teams, die Sie den Gruppen zuweisen."
+      },
+      "default": true,
+      "scope": "portal"
+    }
+  ],
+  "sourceSettings": [
+    {
+      "key": "path",
+      "type": "path",
+      "label": { "en": "Folder", "de": "Ordner", "fr": "Dossier", "es": "Carpeta", "it": "Cartella" },
+      "help": {
+        "en": "A folder inside the shared folder; empty for all of it.",
+        "de": "Ein Ordner im freigegebenen Ordner; leer für alles.",
+        "fr": "Un dossier dans le dossier partagé ; vide pour tout.",
+        "es": "Una carpeta dentro de la carpeta compartida; vacío para todo.",
+        "it": "Una cartella dentro la cartella condivisa; vuoto per tutto."
+      },
+      "browse": true
+    },
+    {
+      "key": "include",
+      "type": "list",
+      "label": { "en": "Include", "de": "Einschließen", "fr": "Inclure", "es": "Incluir", "it": "Includi" },
+      "help": {
+        "en": "Patterns of files to read, one per line: ** any folders, * any name, {a,b} either.",
+        "de": "Muster der Dateien, die gelesen werden, eins pro Zeile: ** beliebige Ordner, * beliebiger Name, {a,b} eines davon.",
+        "fr": "Motifs des fichiers à lire, un par ligne : ** n'importe quels dossiers, * n'importe quel nom, {a,b} l'un ou l'autre.",
+        "es": "Patrones de los archivos que se leen, uno por línea: ** cualquier carpeta, * cualquier nombre, {a,b} uno de ellos.",
+        "it": "Modelli dei file da leggere, uno per riga: ** qualsiasi cartella, * qualsiasi nome, {a,b} uno dei due."
+      },
+      "default": ["**/*.{pdf,docx,pptx,xlsx,md,txt,html,htm}"]
+    },
+    {
+      "key": "exclude",
+      "type": "list",
+      "label": { "en": "Leave out", "de": "Auslassen", "fr": "Exclure", "es": "Excluir", "it": "Escludi" },
+      "help": {
+        "en": "Patterns of files and folders to leave out, e.g. **/Personnel/**.",
+        "de": "Muster von Dateien und Ordnern, die ausgelassen werden, z. B. **/Personal/**.",
+        "fr": "Motifs des fichiers et dossiers à exclure, p. ex. **/Personnel/**.",
+        "es": "Patrones de archivos y carpetas que se excluyen, p. ej. **/Personal/**.",
+        "it": "Modelli di file e cartelle da escludere, ad es. **/Personale/**."
+      },
+      "default": ["**/~$*", "**/*.tmp"]
+    }
+  ]
+}

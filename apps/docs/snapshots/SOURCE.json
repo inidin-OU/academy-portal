@@ -1,0 +1,12 @@
+{
+  "console": {
+    "ref": "gitea/main",
+    "commit": "82dc92ba4ec75cf6afe2ad769030a32fafdb33e1",
+    "files": 289
+  },
+  "lab-node": {
+    "ref": "gitea/main",
+    "commit": "71e60e4fc3f94e9be56016e5fddaeb24e74035ab",
+    "files": 1
+  }
+}

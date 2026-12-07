@@ -1,0 +1,37 @@
+# The zone shaker's tests (ADR 0535): API test files, as `vitest run` in apps/api takes them, that must come out
+# the same with the database sessions in Pacific/Auckland and Node in America/Los_Angeles (scripts/zone-shaker.sh).
+# A file goes on the list once every calendar boundary it reaches names its zone. The list grows with the bundles
+# of the time-zone plan (Z1 time module, Z3–Z5 the three stages); a file only leaves it when the test is removed.
+test/platform-zone.test.ts
+test/lab-org-limits.test.ts
+test/hr.test.ts
+test/calendar.test.ts
+test/companion-career.test.ts
+test/pro-features.test.ts
+test/platform-retention.test.ts
+test/platform-retention-records.test.ts
+test/provider-deletions.test.ts
+test/provider-deletions-organisations.test.ts
+test/contract-duties.test.ts
+test/erasure-end-to-end.test.ts
+test/erasure-end-to-end-organisations.test.ts
+test/time-calendar.test.ts
+test/time-sql.test.ts
+test/time-zones-people.test.ts
+test/zone-operation.test.ts
+test/host-move.test.ts
+test/zone-organisation.test.ts
+test/lab-stats.test.ts
+test/knowledge-validity.test.ts
+test/training-reports.test.ts
+test/report-definitions.test.ts
+test/zone-person.test.ts
+test/zone-deadlines.test.ts
+test/beta-plan-mail.test.ts
+test/hr-evidence.test.ts
+test/training-records.test.ts
+test/zone-person-events.test.ts
+test/zone-certificates.test.ts
+test/zone-company.test.ts
+test/dsa-recipients.test.ts
+test/sso-admin-pin-connections.test.ts

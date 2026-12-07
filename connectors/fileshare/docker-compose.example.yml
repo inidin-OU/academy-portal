@@ -1,0 +1,30 @@
+# The file share connector next to a file server (docs/connectors.md). Copy, fill in, then:
+#   docker compose up -d
+services:
+  connector:
+    build:
+      context: ../..
+      dockerfile: connectors/fileshare/Dockerfile
+    restart: unless-stopped
+    environment:
+      # The portal's API address and the token shown when the connector was added there.
+      PORTAL_URL: https://api.academy.example.com
+      CONNECTOR_TOKEN: ck_xxxxxxxx
+      CONNECTOR_ROOT: /data
+      # With a document reader next to it, files are read here and only their text leaves your
+      # network (sources with "Markdown only" need it).
+      # DOCLING_URL: http://docling:5001
+    volumes:
+      - share:/data:ro
+
+  # docling:
+  #   image: quay.io/docling-project/docling-serve-cpu:v1.36.0
+  #   restart: unless-stopped
+
+volumes:
+  # The Windows/SMB share, mounted read-only. For NFS: type nfs, o "addr=fileserver,ro", device ":/export/docs".
+  share:
+    driver_opts:
+      type: cifs
+      device: "//fileserver/docs"
+      o: "username=svc-academy,password=change-me,ro,vers=3.0"

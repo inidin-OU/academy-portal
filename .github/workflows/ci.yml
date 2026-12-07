@@ -1,0 +1,178 @@
+name: CI
+
+# The checks of the public repository on GitHub (ADR 0180): every pull request and every push to main
+# is formatted, linted, typechecked, built and tested (PostgreSQL 17 with pgvector, Redis), with the
+# portal's smoke test, and its dependencies' licences and known vulnerabilities checked. It needs no
+# secret, no variable and no runner of its own: GitHub's hosted runner and public images only.
+# The maintainers' CI (.gitea/workflows/ci.yml) runs the same checks and some more: the choice of test
+# files by the test impact map, the steps as root (lab sandbox, failover drill) and the learning
+# standards in a browser. Gitea reads only .gitea/workflows while it exists, so this file never runs
+# there.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    # A newer run of the same pull request cancels the older one; on main every commit runs.
+    concurrency:
+      group: ci-${{ github.event.pull_request.number || github.sha }}
+      cancel-in-progress: true
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      # The servers' Node release (deploy/node-release.env, ADR 0441), exactly.
+      - name: Read the Node version
+        id: node
+        run: echo "version=$(sed -n 's/^NODE_VERSION=//p' deploy/node-release.env)" >> "$GITHUB_OUTPUT"
+
+      # pnpm at the version package.json names (packageManager).
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: ${{ steps.node.outputs.version }}
+          cache: pnpm
+
+      # Node 26 ships no corepack (the editor's build and the audit run pnpm through it): from npm,
+      # at the version scripts/release/pins.mjs pins.
+      - name: corepack
+        run: |
+          npm install -g --prefix "$RUNNER_TEMP/corepack" --no-audit --no-fund corepack@0.36.0
+          echo "$RUNNER_TEMP/corepack/bin" >> "$GITHUB_PATH"
+
+      # The same images as the maintainers' CI, by digest. pgvector for knowledge search (ADR 0017).
+      # The test setup drops and rebuilds the whole schema in one transaction, and the API tests run
+      # in several workers, each with its own copy of the database (ADR 0360): more locks and
+      # connections than the defaults. A database thrown away after the job needs no flush to disk.
+      - name: Start PostgreSQL 17 and Redis
+        timeout-minutes: 5
+        run: |
+          docker run -d --name academy-redis -p 127.0.0.1:6379:6379 redis:7@sha256:2e3eb11462c4e3759e6972678dd051d150ff54b1e60714b3c33b701260172a90
+          docker run -d --name academy-pg -p 127.0.0.1:5432:5432 \
+            -e POSTGRES_USER=academy -e POSTGRES_PASSWORD=academy -e POSTGRES_DB=academy_test \
+            --shm-size=1g pgvector/pgvector:0.8.7-pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd \
+            postgres -c max_locks_per_transaction=1024 -c max_connections=300 -c shared_buffers=256MB -c fsync=off -c synchronous_commit=off -c full_page_writes=off
+          for i in $(seq 1 60); do
+            # Over TCP: while the image initialises the database, its server listens on the socket only.
+            if docker exec academy-pg pg_isready -q -h 127.0.0.1 -U academy && docker exec academy-redis redis-cli ping >/dev/null; then
+              echo "TEST_DATABASE_URL=postgres://academy:academy@127.0.0.1:5432/academy_test" >> "$GITHUB_ENV"
+              # From database 1 on: the API test workers take 1, 2, 3 … (ADR 0360).
+              echo "TEST_REDIS_URL=redis://127.0.0.1:6379/1" >> "$GITHUB_ENV"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs academy-pg | tail -30
+          exit 1
+
+      - name: Install dependencies
+        timeout-minutes: 10
+        run: pnpm install --frozen-lockfile
+
+      - name: Format and lint
+        run: pnpm format:check && pnpm lint
+
+      # ffmpeg and ffprobe 7.0.2 for video processing, from a static ffmpeg image fixed by its digest
+      # (the same build as the maintainers' CI).
+      - name: Install ffmpeg
+        timeout-minutes: 8
+        env:
+          FFMPEG_IMAGE: mwader/static-ffmpeg:7.0.2@sha256:d9b22f65c2049d73bf8ae556bb4c5c7d45e9fb85939d87951ed98f22b0f19105
+        run: |
+          dir="$RUNNER_TEMP/ffmpeg"
+          mkdir -p "$dir"
+          docker create --name academy-ffmpeg "$FFMPEG_IMAGE" >/dev/null
+          docker cp academy-ffmpeg:/ffmpeg "$dir/ffmpeg"
+          docker cp academy-ffmpeg:/ffprobe "$dir/ffprobe"
+          docker rm -f academy-ffmpeg >/dev/null
+          echo "$dir" >> "$GITHUB_PATH"
+          "$dir/ffmpeg" -version | sed -n 1p
+
+      # Content Credentials (ADR 0290): the C2PA library's native part, checked against its pinned
+      # SHA-256. Its tests sign with a test certificate; they are skipped where it can't be fetched or
+      # doesn't load, so either only warns.
+      - name: Fetch the C2PA library
+        timeout-minutes: 5
+        run: |
+          if ! lib=$(node deploy/c2pa-binary.mjs "$RUNNER_TOOL_CACHE/academy-c2pa"); then
+            echo "::warning::the C2PA library could not be fetched: its signing tests are skipped"
+          elif node -e 'require(process.argv[1])' "$lib" 2>/dev/null; then
+            echo "C2PA_LIBRARY_PATH=$lib" >> "$GITHUB_ENV"
+          else
+            echo "::warning::the C2PA library doesn't load on this runner: its signing tests are skipped"
+          fi
+
+      # ADR 0427: every new migration says whether the running code survives it (expand) or not (contract).
+      - name: Every new migration says its class
+        timeout-minutes: 1
+        run: node scripts/release/migration-classes.mjs --check
+
+      - name: Typecheck
+        timeout-minutes: 10
+        run: pnpm typecheck
+
+      # No production dependency with a known high or critical advisory, unless it is mitigated another
+      # way and has no fix yet (security/vulnerability-exceptions.json, ADR 0322): pnpm audit with the
+      # same exceptions as the maintainers' CI.
+      - name: Check dependencies for known vulnerabilities
+        timeout-minutes: 3
+        run: node scripts/vulnerability-check.mjs --offline --production
+
+      # The same for what only builds, tests or writes the docs, with 90 days to fix; and every CVE's
+      # rating in NIST's vulnerability database counts where it is stricter (ADR 0322).
+      - name: Check all dependencies against the NVD
+        timeout-minutes: 10
+        run: pnpm vulnerabilities:check
+
+      # Every production dependency's licence must go with AGPLv3 (ADR 0178).
+      - name: Check dependency licences
+        timeout-minutes: 2
+        run: pnpm licences:check
+
+      # The video editor (OpenReel plus the Academy patch) takes minutes to build: kept while it doesn't
+      # change. A pull request's cache stays with its own branch.
+      - name: Restore the video editor build
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: apps/web/public/editor
+          key: editor-${{ hashFiles('apps/web/editor/**') }}
+
+      - name: Build
+        timeout-minutes: 25
+        run: pnpm build
+
+      # The deploy scripts parse, and the built portal renders with its organisations kept apart.
+      - name: Verify portal rendering and domain isolation
+        timeout-minutes: 3
+        run: |
+          bash -n deploy/install-portals.sh
+          # deploy/update.sh and its parts (bash -n checks only the first file it is given)
+          for f in deploy/update.sh deploy/update/*.sh; do bash -n "$f"; done
+          bash -n deploy/install-c2pa.sh
+          bash -n deploy/install-openbao.sh
+          pnpm --filter @academy/api exec tsx scripts/portal-smoke.ts
+
+      - name: Test
+        # Every package's tests and the whole API suite, in 4 workers, each on its own copy of the
+        # database (ADR 0360).
+        timeout-minutes: 60
+        env:
+          API_TEST_WORKERS: "4"
+        run: pnpm test
+
+      - name: Stop PostgreSQL and Redis
+        if: always()
+        run: docker rm -f academy-pg academy-redis >/dev/null 2>&1 || true

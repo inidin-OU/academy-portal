@@ -1,0 +1,68 @@
+// Made by `pnpm i18n:translate` (ADR 0240): change the English text, or overrides/et.json, not this file.
+import type en from "../en/inbox";
+import type { Widen } from "../../types";
+
+export default {
+  title: "Sõnumid",
+  subtitleLearner:
+    "Kirjutage inimestele, kellega koos õpite ja töötate: nad on loetletud vahekaardil „Kontaktid“. Ka õppetunnis esitatud küsimused jõuavad siia.",
+  subtitleStaff:
+    "Siia jõuavad õppijate ja kolleegide sõnumid, õppetundidest pärit küsimused ja otsetundidest saadud vastused.",
+  newMessage: "Uus sõnum",
+  empty: "Sõnumeid pole veel.",
+  pick: "Valige vasakult vestlus.",
+  back: "Kõik sõnumid",
+  unread: "{count, plural, one {# lugemata sõnum} other {# lugemata sõnumit}}",
+  kinds: {
+    direct: "Sõnum",
+    question: "Kursuse küsimus",
+    live: "Otsetund",
+  },
+  onlyYou: "Ainult teie",
+  with: "Koos",
+  you: "Teie",
+  formerMember: "Endine liige",
+  reply: "Vasta",
+  replyPlaceholder: "Kirjutage vastus… (Ctrl+Enter saadab)",
+  send: "Saada",
+  typing: "{name} kirjutab…",
+  typingSeveral: "{names} kirjutavad…",
+  readBy: "Lugenud: {names}",
+  readByAll: "Kõik on lugenud",
+  noReplyLive:
+    "Need on otsetunni vastused kõigile osalejatele. Kui soovite midagi küsida, kirjutage koolitajale uus sõnum.",
+  to: "Kellele",
+  toHintLearner: "Kõik, keda leiate kontaktidest.",
+  searchPeople: "Otsi nime järgi…",
+  removeRecipient: "Eemalda {name}",
+  subject: "Teema",
+  message: "Sõnum",
+  askedIn: "Küsimuse koht",
+  fromLive: "Pärit",
+  liveSession: "Otsetund",
+  atSlide: "slaid {n}",
+  atTime: "kell {time}",
+  open: "Ava",
+  tabs: {
+    conversations: "Vestlused",
+    contacts: "Kontaktid",
+  },
+  contacts: {
+    search: "Otsi kontakte",
+    searchColleagues: "Otsi kolleege nime või e-posti aadressi järgi…",
+    searchMine: "Otsi oma koolitajaid ja kursusekaaslasi…",
+    noResults: "Ei leitud kedagi.",
+    empty: "Teie koolitajad ja kursusekaaslased ilmuvad siia pärast kursuse või otsetunni broneerimist.",
+    emptyColleagues: "Otsige kolleege ülalt. Siin kuvatakse ka teie klassid, kursused ja meeskond.",
+    classTeachers: "Õpetajad · {name}",
+    classmates: "Klassikaaslased · {name}",
+    course: "Kursus · {title}",
+    live: "Otsetund · {title}",
+    manager: "Minu juht",
+    reports: "Mulle alluvad",
+    peers: "Minu meeskond",
+    admins: "Administraatorid",
+    write: "Kirjuta",
+    writeTo: "Kirjuta isikule {name}",
+  },
+} satisfies Widen<typeof en>;

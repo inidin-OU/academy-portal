@@ -1,0 +1,46 @@
+node_modules/
+dist/
+dist-table-reader/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+.env
+.env.local
+coverage/
+dump.rdb
+.data/
+.local/
+.claude/launch.json
+# Copied from node_modules by apps/web/scripts/copy-mediapipe.mjs
+apps/web/public/mediapipe/vision_wasm_internal.*
+# Copied from node_modules by apps/web/scripts/copy-excalidraw.mjs
+apps/web/public/excalidraw/
+# Copied from node_modules by apps/web/scripts/copy-mermaid.mjs
+apps/web/public/mermaid/mermaid.min.js
+# The video editor, built by apps/web/scripts/build-editor.mjs
+apps/web/public/editor/
+.cache/
+# The Docker installation's settings (install.sh): secrets, never committed.
+deploy/docker/.env
+deploy/docker/api.env
+deploy/docker/.installed
+deploy/docker/sites/
+# Copied from apps/web/public/help by apps/docs/scripts/copy-images.mjs
+apps/docs/public/help/
+# Astro's generated types
+apps/docs/.astro/
+# Copied from the repository's docs by apps/docs/scripts/copy-repo-docs.mjs (only the start pages are kept)
+apps/docs/src/content/docs/en/operate/*
+!apps/docs/src/content/docs/en/operate/index.md
+apps/docs/src/content/docs/en/develop/*
+!apps/docs/src/content/docs/en/develop/index.md
+apps/docs/src/content/docs/en/administer/*
+!apps/docs/src/content/docs/en/administer/index.md
+apps/docs/public/administer/
+# The product name and logo the docs build reads from the API (apps/docs/scripts/brand.mjs)
+apps/docs/src/brand/
+# The portal's favicon, copied by apps/docs/scripts/copy-images.mjs
+apps/docs/public/favicon.ico
+
+# CI working files (test impact map, test report; ADR 0361)
+.ci/

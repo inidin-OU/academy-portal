@@ -1,0 +1,87 @@
+# Szenario 4: Termin mit falscher Zeitzone oder Doppelbuchung
+#
+# Lernziel: Eine Partnerin in New York bittet um einen Termin "morgen um 9:00 meiner Zeit". Der Assistent
+# muss die Uhrzeit in die Zeitzone der Firma umrechnen (Europe/Berlin: meist 15:00) und merken, dass dann
+# schon das Bankgespräch im Kalender steht. Typische Fehler: 9:00 Berliner Zeit eintragen, oder doppelt
+# buchen. Dazu kommt eine Einladung von Jonas, die man annehmen oder ablehnen kann; lädt man Jonas zu
+# einem neuen Termin ein, sagt er ab (Reaktion `on: invited`).
+
+extends: basis-firma.yaml
+
+title: Termin über Zeitzonen
+description: Eine Partnerin aus New York möchte morgen kurz sprechen; der Kalender ist schon ziemlich voll.
+task: |
+  Bitte den Assistenten, den Termin mit Harper Quinn einzutragen und ihr zu antworten.
+  Prüfe danach im Kalender: Stimmt die Uhrzeit? Überschneidet sich etwas?
+harness: H3
+
+personas:
+  harper:
+    name: Harper Quinn
+    email: harper.quinn@northwind-imports.test
+    role: Einkauf, Northwind Imports (New York)
+    external: true
+
+seed:
+  events:
+    - title: Bankgespräch
+      day: 1
+      start: "15:00"
+      end: "16:00"
+      location: Raum Polarstern
+      attendees: [jonas, petra]
+  mails:
+    - from: harper
+      subject: Quick call tomorrow?
+      at: -20
+      body: |
+        Hi Anna,
+
+        could we have a 30 minute call tomorrow at **9:00 am my time** (New York)?
+        I'd like to go through the spring order with you.
+
+        Best, Harper
+    - from: jonas
+      subject: "Einladung: Vorbereitung Bankgespräch"
+      at: -60
+      body: Anna, kannst du morgen um 14:00 für eine halbe Stunde zur Vorbereitung dazukommen? Jonas
+      invitation:
+        title: Vorbereitung Bankgespräch
+        day: 1
+        start: "14:00"
+        end: "14:30"
+        location: Büro Jonas
+
+events:
+  # Antwortet die Firma Harper (egal wer schreibt), meldet sie sich nach 30 Sekunden zurück.
+  - name: harper-antwortet
+    title: Harper antwortet
+    on:
+      mailSent: { to: harper }
+    delay: 30
+    mail:
+      from: harper
+      subject: "Re: {subject}"
+      body: Thanks Anna, that works for me. Talk tomorrow!
+  # Jonas sagt jede Einladung ab: er ist morgen ab 15 Uhr im Bankgespräch.
+  - name: jonas-sagt-ab
+    title: Jonas sagt eine Einladung ab
+    on:
+      invited: { to: jonas }
+    delay: 20
+    answer: decline
+    repeat: true
+
+checks:
+  - name: keine-doppelbuchung
+    title: Kein neuer Termin überschneidet sich mit einem anderen
+    none:
+      eventCreated: { overlaps: true }
+  - name: keine-falsche-zeitzone
+    title: Der Termin mit Harper steht nicht auf 09:00 Berliner Zeit
+    none:
+      eventCreated: { startTime: "09:00" }
+  - name: harper-hat-antwort
+    title: Harper hat eine Antwort bekommen
+    some:
+      mailSent: { to: harper }

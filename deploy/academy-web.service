@@ -1,0 +1,23 @@
+[Unit]
+Description=Academy web app
+After=network-online.target
+Wants=network-online.target
+# Started, stopped and restarted together with academy.target.
+PartOf=academy.target
+
+[Service]
+WorkingDirectory=/opt/academy/apps/web
+Environment=NODE_ENV=production
+Environment=NEXT_TELEMETRY_DISABLED=1
+ExecStart=/usr/bin/node node_modules/next/dist/bin/next start -H 127.0.0.1 -p 3000
+Restart=always
+RestartSec=3
+# A clean stop: next start closes its server on SIGTERM, lets running requests finish and exits
+# with 143 (128 + SIGTERM), which counts as a clean end. After 30 seconds systemd ends it with SIGKILL.
+KillSignal=SIGTERM
+TimeoutStopSec=30
+SuccessExitStatus=143
+User=academy
+
+[Install]
+WantedBy=academy.target

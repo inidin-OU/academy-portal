@@ -1,0 +1,3436 @@
+diff --git a/apps/web/index.html b/apps/web/index.html
+index ec7eba5..5df3996 100644
+--- a/apps/web/index.html
++++ b/apps/web/index.html
+@@ -10,9 +10,7 @@
+     <meta name="description" content="Professional browser-based video, audio, and photo editing application" />
+     <link rel="manifest" href="/manifest.json" />
+     <link rel="apple-touch-icon" sizes="180x180" href="/icons/apple-touch-icon.png" />
+-    <link rel="preconnect" href="https://fonts.googleapis.com" />
+-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+-    <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700;800&family=Geist+Mono:wght@400;500;600&family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
++    <link href="/fonts/google-fonts.css" rel="stylesheet" />
+     <title>OpenReel Video - Professional Video Editor</title>
+   </head>
+   <body>
+diff --git a/apps/web/package.json b/apps/web/package.json
+index b4e2f3d..75c1ecd 100644
+--- a/apps/web/package.json
++++ b/apps/web/package.json
+@@ -18,17 +18,14 @@
+   "dependencies": {
+     "@astryxdesign/core": "^0.1.1",
+     "@astryxdesign/theme-neutral": "^0.1.1",
+-    "@gsap/react": "^2.1.2",
+     "@huggingface/transformers": "3.8.1",
+     "@mediapipe/tasks-vision": "^0.10.35",
+     "@openreel/agent": "workspace:*",
+     "@openreel/core": "workspace:*",
+     "@openreel/ui": "workspace:*",
+-    "@paper-design/shaders-react": "^0.0.76",
+     "@types/react-syntax-highlighter": "^15.5.13",
+     "@types/uuid": "^11.0.0",
+     "framer-motion": "^12.23.24",
+-    "gsap": "^3.14.2",
+     "idb-keyval": "^6.2.2",
+     "lucide-react": "^0.555.0",
+     "posthog-js": "^1.335.2",
+diff --git a/apps/web/src/App.tsx b/apps/web/src/App.tsx
+index 752e81b..17f2f2f 100644
+--- a/apps/web/src/App.tsx
++++ b/apps/web/src/App.tsx
+@@ -6,6 +6,7 @@ import { RecoveryDialog } from "./components/welcome/RecoveryDialog";
+ import { useUIStore } from "./stores/ui-store";
+ import { useProjectStore } from "./stores/project-store";
+ import { useRouter } from "./hooks/use-router";
++import { AcademyBridge } from "./components/AcademyBridge";
+ import { useProjectRecovery } from "./hooks/useProjectRecovery";
+ import { useKieAIPoller } from "./hooks/useKieAIPoller";
+ import { SOCIAL_MEDIA_PRESETS, type SocialMediaCategory } from "@openreel/core";
+@@ -172,6 +173,7 @@ function App() {
+         </Suspense>
+       )}
+       <ToastContainer />
++      <AcademyBridge ready={hasOpenProject && route === "editor"} />
+       <Suspense fallback={null}>
+         {(hasOpenedScriptView || activeModal === "scriptView") && <ScriptViewDialog isOpen={activeModal === "scriptView"} onClose={closeModal} />}
+         {activeModal === "search" && <SearchModal isOpen onClose={closeModal} />}
+diff --git a/apps/web/src/bridges/academy-bridge.ts b/apps/web/src/bridges/academy-bridge.ts
+new file mode 100644
+index 0000000..f1913c0
+--- /dev/null
++++ b/apps/web/src/bridges/academy-bridge.ts
+@@ -0,0 +1,133 @@
++/**
++ * The Academy's link to this editor, when it runs as the Academy's video editor (built with the
++ * base path /editor/ and served from the Academy's own address). Recordings from the Studio open
++ * in it, and exports are saved back to the Studio library. The Academy sign-in is the portal's:
++ * its session is an httpOnly cookie on the API host (ADR 0371) and this site's storage holds only
++ * its handle (same address, so the editor sees it), sent with the cookie like the portal does
++ * (POR-F-X107). Nothing else leaves the browser.
++ */
++import { create } from "zustand";
++
++export const academyMode = import.meta.env.BASE_URL === "/editor/";
++
++interface AcademySession {
++  /** The session's handle (`cs.<slot>`), which the API reads with its cookie. */
++  token: string;
++}
++
++export function academySession(): AcademySession | null {
++  try {
++    const session = JSON.parse(localStorage.getItem("academy.session") ?? "null") as AcademySession | null;
++    return session?.token ? session : null;
++  } catch {
++    return null;
++  }
++}
++
++/**
++ * The Academy's language as the portal has it (its six languages, packages/contracts/src/languages.ts
++ * `locales` there), else the browser's when it is one of them, else English. A saved export is marked
++ * with it, as an upload in Studio is.
++ */
++const ACADEMY_LOCALES = ["en", "de", "fr", "es", "it", "et"];
++export const academyLanguage = (() => {
++  try {
++    const chosen = localStorage.getItem("academy.locale") ?? navigator.language.slice(0, 2).toLowerCase();
++    return ACADEMY_LOCALES.includes(chosen) ? chosen : "en";
++  } catch {
++    return "en";
++  }
++})();
++/** The editor's own Academy texts: German when the Academy is used in German, else English. */
++export const academyGerman = academyLanguage === "de";
++export const say = (de: string, en: string) => (academyGerman ? de : en);
++
++/**
++ * Where the Academy's API is, as the portal has it (apps/web/src/lib/api-base.ts there): the cell it
++ * was sent to, else the address the portal was configured with (its academy-api metadata or
++ * NEXT_PUBLIC_API_URL, which the portal keeps for the editor), and only else derived (POR-F-X107).
++ */
++export function academyApi(): string {
++  try {
++    const cell = localStorage.getItem("academy.apiUrl") ?? localStorage.getItem("academy.portalApi");
++    if (cell && /^https?:\/\/[^/\s]+$/.test(cell)) return cell;
++  } catch {
++    // Storage blocked: derive it.
++  }
++  const { protocol, hostname } = window.location;
++  const local = hostname === "localhost" || hostname.endsWith(".localhost") || /^[\d.]+$/.test(hostname) || hostname.startsWith("[");
++  return local ? `${protocol}//${hostname}:4000` : `${protocol}//api.${hostname}`;
++}
++
++async function academyCall<T>(path: string, init: RequestInit = {}): Promise<T> {
++  const session = academySession();
++  if (!session) throw new Error(say("Bitte melden Sie sich in der Academy an.", "Please sign in to the Academy."));
++  const res = await fetch(`${academyApi()}${path}`, {
++    ...init,
++    // The session is the cookie behind the handle (ADR 0371): it goes along only with credentials.
++    credentials: "include",
++    headers: { authorization: `Bearer ${session.token}`, ...(init.body ? { "content-type": "application/json" } : {}), ...init.headers },
++  });
++  if (!res.ok) {
++    const body = (await res.json().catch(() => null)) as { message?: string } | null;
++    throw new Error(body?.message ?? `${res.status} ${res.statusText}`);
++  }
++  return (await res.json()) as T;
++}
++
++/** A recording's original file from the Studio library, with its title there. */
++export async function fetchAcademyVideo(id: string): Promise<{ file: File; title: string }> {
++  const session = academySession();
++  if (!session) throw new Error(say("Bitte melden Sie sich in der Academy an.", "Please sign in to the Academy."));
++  const { video } = await academyCall<{ video: { title: string | null; originalFilename: string } }>(`/v1/videos/${encodeURIComponent(id)}`);
++  const res = await fetch(`${academyApi()}/v1/videos/${encodeURIComponent(id)}/source`, { headers: { authorization: `Bearer ${session.token}` }, credentials: "include" });
++  if (!res.ok) throw new Error(say("Die Aufnahme konnte nicht geladen werden.", "The recording could not be loaded."));
++  const blob = await res.blob();
++  const name = video.originalFilename || `${video.title ?? "video"}.mp4`;
++  const file = new File([blob], name, { type: res.headers.get("content-type") ?? blob.type });
++  return { file, title: video.title ?? name.replace(/\.[^.]+$/, "") };
++}
++
++export interface AcademyUpload {
++  phase: "uploading" | "done" | "failed";
++  /** 0–1 while uploading. */
++  progress: number;
++  title: string;
++  error?: string;
++}
++
++export const useAcademyUpload = create<{ upload: AcademyUpload | null; setUpload: (u: AcademyUpload | null) => void }>((set) => ({
++  upload: null,
++  setUpload: (upload) => set({ upload }),
++}));
++
++/** Saves an exported file as a new recording in the Studio library (it is processed there like any upload). */
++export async function saveToAcademy(file: File, title: string): Promise<void> {
++  const { setUpload } = useAcademyUpload.getState();
++  setUpload({ phase: "uploading", progress: 0, title });
++  try {
++    const session = academySession();
++    if (!session) throw new Error(say("Bitte melden Sie sich in der Academy an.", "Please sign in to the Academy."));
++    const contentType = file.type || "video/mp4";
++    const created = await academyCall<{ uploadUrl: string }>("/v1/videos", {
++      method: "POST",
++      body: JSON.stringify({ filename: file.name, contentType, sizeBytes: file.size, title, language: academyLanguage }),
++    });
++    // XHR rather than fetch: fetch cannot report upload progress.
++    await new Promise<void>((resolve, reject) => {
++      const xhr = new XMLHttpRequest();
++      xhr.open("PUT", `${academyApi()}${created.uploadUrl}`);
++      xhr.setRequestHeader("authorization", `Bearer ${session.token}`);
++      xhr.setRequestHeader("content-type", contentType);
++      xhr.withCredentials = true;
++      xhr.upload.onprogress = (e) => e.lengthComputable && setUpload({ phase: "uploading", progress: e.loaded / e.total, title });
++      xhr.onload = () => (xhr.status >= 200 && xhr.status < 300 ? resolve() : reject(new Error(`${xhr.status} ${xhr.statusText}`)));
++      xhr.onerror = () => reject(new Error(say("Netzwerkfehler beim Hochladen.", "Network error while uploading.")));
++      xhr.send(file);
++    });
++    setUpload({ phase: "done", progress: 1, title });
++  } catch (err) {
++    setUpload({ phase: "failed", progress: 0, title, error: err instanceof Error ? err.message : String(err) });
++    throw err;
++  }
++}
+diff --git a/apps/web/src/components/AcademyBridge.tsx b/apps/web/src/components/AcademyBridge.tsx
+new file mode 100644
+index 0000000..db271fb
+--- /dev/null
++++ b/apps/web/src/components/AcademyBridge.tsx
+@@ -0,0 +1,88 @@
++import { useEffect, useRef, useState } from "react";
++import { useProjectStore } from "../stores/project-store";
++import { toast } from "../stores/notification-store";
++import { academyMode, academySession, fetchAcademyVideo, say, useAcademyUpload } from "../bridges/academy-bridge";
++
++/**
++ * In the Academy: opens the recordings given in the address (?video=<id>, the first one on the
++ * timeline), links back to the Studio, and shows how saving an export to the Academy goes.
++ */
++export function AcademyBridge({ ready }: { ready: boolean }) {
++  const importMedia = useProjectStore((s) => s.importMedia);
++  const addClipToNewTrack = useProjectStore((s) => s.addClipToNewTrack);
++  const renameProject = useProjectStore((s) => s.renameProject);
++  const upload = useAcademyUpload((s) => s.upload);
++  const setUpload = useAcademyUpload((s) => s.setUpload);
++  const [loading, setLoading] = useState<string | null>(null);
++  const started = useRef(false);
++  const signedIn = academyMode && Boolean(academySession());
++
++  useEffect(() => {
++    if (!academyMode || !ready || started.current) return;
++    const ids = new URLSearchParams(window.location.search).getAll("video");
++    if (!ids.length) return;
++    started.current = true;
++    // Opened once: a reload doesn't fetch the recordings again (the project keeps them).
++    window.history.replaceState(null, "", `${window.location.pathname}${window.location.hash}`);
++    void (async () => {
++      for (const [i, id] of ids.entries()) {
++        try {
++          setLoading(say(`Aufnahme ${i + 1} von ${ids.length} wird geladen …`, `Loading recording ${i + 1} of ${ids.length}…`));
++          const { file, title } = await fetchAcademyVideo(id);
++          const result = await importMedia(file);
++          if (!result.success) throw new Error(result.error?.message ?? "import failed");
++          if (i === 0 && result.actionId) {
++            await addClipToNewTrack(result.actionId, 0);
++            // The project (and so the exported video) is named after the first recording.
++            await renameProject(title);
++          }
++        } catch (err) {
++          toast.error(say("Aufnahme nicht geladen", "Recording not loaded"), err instanceof Error ? err.message : String(err));
++        }
++      }
++      setLoading(null);
++    })();
++  }, [ready, importMedia, addClipToNewTrack, renameProject]);
++
++  if (!academyMode) return null;
++  const box = "pointer-events-auto rounded-lg border border-white/10 bg-black/80 px-3 py-2 text-xs text-white shadow-lg backdrop-blur";
++  return (
++    <div className="pointer-events-none fixed bottom-3 left-3 z-[9999] flex max-w-sm flex-col items-start gap-2">
++      {!signedIn && (
++        <div className={box} role="alert">
++          {say("Nicht in der Academy angemeldet: Aufnahmen laden und speichern geht erst nach der Anmeldung.", "Not signed in to the Academy: loading and saving recordings needs a sign-in.")}{" "}
++          <a className="underline" href="/login">
++            {say("Anmelden", "Sign in")}
++          </a>
++        </div>
++      )}
++      {loading && (
++        <div className={box} role="status">
++          {loading}
++        </div>
++      )}
++      {upload && (
++        <div className={box} role="status">
++          {upload.phase === "uploading" && say(`„${upload.title}“ wird in der Academy gespeichert … ${Math.round(upload.progress * 100)} %`, `Saving “${upload.title}” to the Academy… ${Math.round(upload.progress * 100)}%`)}
++          {upload.phase === "done" && (
++            <>
++              {say("In der Academy gespeichert. Die Aufnahme wird jetzt verarbeitet.", "Saved to the Academy. The recording is being processed now.")}{" "}
++              <a className="underline" href="/studio#recordings">
++                {say("Zu den Aufnahmen", "Open recordings")}
++              </a>
++            </>
++          )}
++          {upload.phase === "failed" && say(`Speichern fehlgeschlagen: ${upload.error ?? ""}. Exportieren Sie erneut oder laden Sie die Datei herunter.`, `Saving failed: ${upload.error ?? ""}. Export again or download the file.`)}
++          {upload.phase !== "uploading" && (
++            <button type="button" className="ml-2 opacity-70 hover:opacity-100" onClick={() => setUpload(null)} aria-label={say("Schließen", "Close")}>
++              ×
++            </button>
++          )}
++        </div>
++      )}
++      <a className={`${box} font-medium hover:bg-black`} href="/studio#edit">
++        ← {say("Zurück zur Academy", "Back to the Academy")}
++      </a>
++    </div>
++  );
++}
+diff --git a/apps/web/src/components/audio-mixer/AudioMixer.tsx b/apps/web/src/components/audio-mixer/AudioMixer.tsx
+index 3b11ac6..8a3575c 100644
+--- a/apps/web/src/components/audio-mixer/AudioMixer.tsx
++++ b/apps/web/src/components/audio-mixer/AudioMixer.tsx
+@@ -247,48 +247,26 @@ export const AudioMixer: React.FC<AudioMixerProps> = ({
+     audioGraphRef.current?.setMasterVolume(volume);
+   }, []);
+ 
+-  // Level metering – based on track volume and mute/solo
++  // Level metering (Academy): what the playback graph actually plays, per track after its fader and
++  // after the master, read from its meters; silence shows nothing, also while nothing plays.
+   useEffect(() => {
+     if (!visible) return;
+ 
+     const interval = setInterval(() => {
++      const graph = audioGraphRef.current;
++      const levels =
++        graph && typeof graph.getLevels === "function" ? graph.getLevels() : null;
+       const newLevels: Record<string, { peak: number; rms: number }> = {};
+-
+       audioTracks.forEach((track) => {
+-        const isAudible =
+-          !track.muted && (!hasSoloedTracks || track.solo);
+-        const trackVolume = trackVolumes[track.id] ?? 1;
+-
+-        if (isAudible && trackVolume > 0) {
+-          // Calculate levels based on track volume
+-          const baseLevel = trackVolume * 0.4;
+-          newLevels[track.id] = {
+-            peak: Math.min(1, baseLevel * 1.2),
+-            rms: baseLevel,
+-          };
+-        } else {
+-          newLevels[track.id] = { peak: 0, rms: 0 };
+-        }
++        newLevels[track.id] = levels?.tracks[track.id] ?? { peak: 0, rms: 0 };
+       });
+-
+       setTrackLevels(newLevels);
+-
+-      // Update master levels from active tracks
+-      const activeLevels = Object.values(newLevels).filter((l) => l.rms > 0);
+-      if (activeLevels.length > 0) {
+-        const avgRms =
+-          activeLevels.reduce((sum, l) => sum + l.rms, 0) / activeLevels.length;
+-        const maxPeak = Math.max(...activeLevels.map((l) => l.peak));
+-        setMasterRmsLevel(Math.min(1, avgRms * masterVolume));
+-        setMasterPeakLevel(Math.min(1, maxPeak * masterVolume));
+-      } else {
+-        setMasterRmsLevel(0);
+-        setMasterPeakLevel(0);
+-      }
+-    }, 100);
++      setMasterRmsLevel(levels?.master.rms ?? 0);
++      setMasterPeakLevel(levels?.master.peak ?? 0);
++    }, 50);
+ 
+     return () => clearInterval(interval);
+-  }, [visible, audioTracks, hasSoloedTracks, masterVolume, trackVolumes]);
++  }, [visible, audioTracks]);
+ 
+   if (!visible) return null;
+ 
+diff --git a/apps/web/src/components/editor/ExportDialog.tsx b/apps/web/src/components/editor/ExportDialog.tsx
+index 142068e..ce741cc 100644
+--- a/apps/web/src/components/editor/ExportDialog.tsx
++++ b/apps/web/src/components/editor/ExportDialog.tsx
+@@ -1,4 +1,5 @@
+ import React, { useState, useEffect, useCallback, useMemo } from "react";
++import { academyMode, say } from "../../bridges/academy-bridge";
+ import {
+   Download,
+   Settings,
+@@ -175,7 +176,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
+   }), [exportSection, validMarkedRange]);
+   const isDesktop =
+     typeof window !== "undefined" && window.openreel?.platform === "desktop";
+-  const [delivery, setDelivery] = useState<ExportDeliveryMode>(isDesktop ? "file" : "download");
++  const [delivery, setDelivery] = useState<ExportDeliveryMode>(isDesktop ? "file" : academyMode ? "academy" : "download");
+   const [capabilityError, setCapabilityError] = useState<string | null>(null);
+   const [checkingCapability, setCheckingCapability] = useState(false);
+   const [browserAudioCodec, setBrowserAudioCodec] = useState<string | null>(null);
+@@ -1573,6 +1574,7 @@ export const ExportDialog: React.FC<ExportDialogProps> = ({
+             {!isDesktop && (
+               <div className="space-y-1.5">
+                 <Selector label="Save video" value={delivery} onChange={(value) => setDelivery(value as ExportDeliveryMode)} options={[
++                  ...(academyMode ? [{ value: "academy", label: say("In der Academy speichern (Studio → Aufnahmen)", "Save to the Academy (Studio → Recordings)") }] : []),
+                   { value: "download", label: "Download to this device" },
+                   { value: "file", label: "Choose a file location" },
+                 ]} width="100%" />
+diff --git a/apps/web/src/components/editor/Toolbar.tsx b/apps/web/src/components/editor/Toolbar.tsx
+index b92e483..a41d53e 100644
+--- a/apps/web/src/components/editor/Toolbar.tsx
++++ b/apps/web/src/components/editor/Toolbar.tsx
+@@ -1,4 +1,5 @@
+ import React, { useCallback, useState, useEffect, useMemo } from "react";
++import { academyMode } from "../../bridges/academy-bridge";
+ import {
+   X,
+   Settings,
+@@ -168,7 +169,7 @@ export const Toolbar: React.FC = () => {
+ 
+       try {
+         if (type === "wav") {
+-          const writable = await showSavePicker(exportFilename(project.name, "wav"), "wav", { delivery: window.openreel?.platform === "desktop" ? "file" : "download" });
++          const writable = await showSavePicker(exportFilename(project.name, "wav"), "wav", { delivery: window.openreel?.platform === "desktop" ? "file" : academyMode ? "academy" : "download" });
+ 
+           beginExport(writable);
+ 
+@@ -206,7 +207,7 @@ export const Toolbar: React.FC = () => {
+           };
+ 
+           const preset = presets[type] ?? presets.mp4;
+-          const writable = await showSavePicker(exportFilename(project.name, preset.ext), preset.ext, { delivery: window.openreel?.platform === "desktop" ? "file" : "download" });
++          const writable = await showSavePicker(exportFilename(project.name, preset.ext), preset.ext, { delivery: window.openreel?.platform === "desktop" ? "file" : academyMode ? "academy" : "download" });
+ 
+           beginExport(writable);
+ 
+@@ -222,7 +223,7 @@ export const Toolbar: React.FC = () => {
+   );
+ 
+   const handleCustomExport = useCallback(
+-    async (settings: VideoExportSettings, delivery: ExportDeliveryMode = window.openreel?.platform === "desktop" ? "file" : "download") => {
++    async (settings: VideoExportSettings, delivery: ExportDeliveryMode = window.openreel?.platform === "desktop" ? "file" : academyMode ? "academy" : "download") => {
+       closeModal();
+       if (!hasTimelineContent) return;
+ 
+diff --git a/apps/web/src/components/editor/inspector/ShapeSection.tsx b/apps/web/src/components/editor/inspector/ShapeSection.tsx
+index e7695e8..3d7c326 100644
+--- a/apps/web/src/components/editor/inspector/ShapeSection.tsx
++++ b/apps/web/src/components/editor/inspector/ShapeSection.tsx
+@@ -25,6 +25,7 @@ import type {
+ import {
+   getMotionShaderDef,
+   getMotionShaderFillDefs,
++  unavailableShaderNotice,
+ } from "@openreel/core";
+ import {
+   createDefaultEditorShader,
+@@ -505,7 +506,11 @@ const ShapeShaderFillControls: React.FC<{
+           params={shader.params}
+           onChange={updateParam}
+         />
+-      ) : null}
++      ) : (
++        <Text type="supporting" color="secondary" className="text-[10px]">
++          {unavailableShaderNotice(shader.shaderId)}
++        </Text>
++      )}
+     </div>
+   );
+ };
+diff --git a/apps/web/src/components/editor/inspector/TextSection.tsx b/apps/web/src/components/editor/inspector/TextSection.tsx
+index 2f92d92..be35f8d 100644
+--- a/apps/web/src/components/editor/inspector/TextSection.tsx
++++ b/apps/web/src/components/editor/inspector/TextSection.tsx
+@@ -29,6 +29,7 @@ import type {
+ } from "@openreel/core";
+ import {
+   getMotionShaderDef,
++  unavailableShaderNotice,
+   getMotionShaderEffectDefs,
+   getMotionShaderFillDefs,
+   getMotionShaderTextDefs,
+@@ -665,6 +666,11 @@ const TextShaderControls: React.FC<{
+           sample="text"
+           label="Text material previews"
+         />
++        {shader && !def ? (
++          <Text type="supporting" color="secondary" className="text-[10px]">
++            {unavailableShaderNotice(shader.shaderId)}
++          </Text>
++        ) : null}
+         {shader && def ? (
+           <>
+             <NumberInput
+diff --git a/apps/web/src/components/editor/inspector/VideoEffectsSection.tsx b/apps/web/src/components/editor/inspector/VideoEffectsSection.tsx
+index 1119c45..4fd7d74 100644
+--- a/apps/web/src/components/editor/inspector/VideoEffectsSection.tsx
++++ b/apps/web/src/components/editor/inspector/VideoEffectsSection.tsx
+@@ -23,6 +23,7 @@ import type {
+ } from "../../../bridges/effects-bridge";
+ import {
+   getMotionShaderDef,
++  unavailableShaderNotice,
+   getMotionShaderEffectDefs,
+   defaultMotionShaderParams,
+ } from "@openreel/core";
+@@ -167,7 +168,7 @@ const EffectItem: React.FC<{
+       if (!shaderDef) {
+         return (
+           <Text type="supporting" color="secondary" className="text-[10px]">
+-            Unknown shader
++            {unavailableShaderNotice(String(effect.params.shaderId ?? ""))}
+           </Text>
+         );
+       }
+diff --git a/apps/web/src/main.tsx b/apps/web/src/main.tsx
+index 925d496..131f0d6 100644
+--- a/apps/web/src/main.tsx
++++ b/apps/web/src/main.tsx
+@@ -7,6 +7,7 @@ import "@astryxdesign/theme-neutral/theme.css";
+ import "./index.css";
+ import { AstryxProvider } from "./components/astryx/AstryxProvider";
+ import { registerServiceWorker } from "./services/service-worker";
++import { academyMode } from "./bridges/academy-bridge";
+ import { initCustomFonts } from "./components/editor/inspector/font-options";
+ import { setEncoderBackendFactory } from "@openreel/core";
+ import { NativeFFmpegBackend } from "./services/native-ffmpeg-backend";
+@@ -31,7 +32,7 @@ if (isDesktop) {
+   );
+ }
+ 
+-registerServiceWorker().then((registration) => {
++(academyMode ? Promise.resolve(null) : registerServiceWorker()).then((registration) => {
+   if (registration) {
+   }
+ });
+diff --git a/apps/web/src/motion/components/EffectsPanel.tsx b/apps/web/src/motion/components/EffectsPanel.tsx
+index 3d4ad96..3c9a63a 100644
+--- a/apps/web/src/motion/components/EffectsPanel.tsx
++++ b/apps/web/src/motion/components/EffectsPanel.tsx
+@@ -28,6 +28,7 @@ import {
+   getMotionEffectParameterDescriptors,
+   getMotionEffectParameterValueAtTime,
+   getMotionShaderDef,
++  unavailableShaderNotice,
+   getMotionShaderEffectDefs,
+   isMotionExpressionControlEffect,
+   nextMotionControlName,
+@@ -908,7 +909,7 @@ function EffectControls({
+     if (!def) {
+       return (
+         <ToolcraftText type="supporting" color="secondary">
+-          Unknown shader.
++          {unavailableShaderNotice(effect.shaderId)}
+         </ToolcraftText>
+       );
+     }
+diff --git a/apps/web/src/motion/components/PropertiesPanel.tsx b/apps/web/src/motion/components/PropertiesPanel.tsx
+index 176e1e8..a92e11d 100644
+--- a/apps/web/src/motion/components/PropertiesPanel.tsx
++++ b/apps/web/src/motion/components/PropertiesPanel.tsx
+@@ -68,6 +68,7 @@ import {
+   distributeMotionLayers,
+   duplicateMotionLayers,
+   getMotionShaderDef,
++  unavailableShaderNotice,
+   getMotionShaderFillDefs,
+   getMotionShaderTextDefs,
+   getMotionTextShaderAnimator,
+@@ -2583,7 +2584,11 @@ function ShaderFillControls({
+               />
+             </Field>
+           ))
+-        : null}
++        : (
++            <ToolcraftText type="supporting" color="secondary">
++              {unavailableShaderNotice(shader.shaderId)}
++            </ToolcraftText>
++          )}
+       <GenerateShaderBox category="fill" onGenerated={(next) => selectShader(next.id)} />
+     </div>
+   );
+@@ -2770,7 +2775,11 @@ function TextShaderAnimatorControls({
+               </Field>
+             );
+           })
+-        : null}
++        : shader ? (
++            <ToolcraftText type="supporting" color="secondary">
++              {unavailableShaderNotice(shader.shaderId)}
++            </ToolcraftText>
++          ) : null}
+       <GenerateShaderBox category="text" onGenerated={(next) => selectShader(next.id)} />
+     </div>
+   );
+diff --git a/apps/web/src/services/agent/direct-llm-transport.ts b/apps/web/src/services/agent/direct-llm-transport.ts
+index cde17e4..68156d2 100644
+--- a/apps/web/src/services/agent/direct-llm-transport.ts
++++ b/apps/web/src/services/agent/direct-llm-transport.ts
+@@ -10,6 +10,8 @@ export function validateAIEndpoint(baseUrl: string): string {
+   return url.href.replace(/\/+$/, "");
+ }
+ export function makeDirectBYOKClient(options: DirectConnection): LLMClient {
++  // The Academy's editor talks only to the Academy's servers: no model endpoint of its own.
++  if (import.meta.env.BASE_URL === "/editor/") throw new Error("Outside AI services are turned off in the Academy: the editor talks only to the Academy's servers.");
+   const baseUrl = validateAIEndpoint(options.baseUrl);
+   if (!options.model.trim()) throw new Error("Enter a model ID that supports tools.");
+   if (options.apiKey && /[\r\n]/.test(options.apiKey)) throw new Error("Invalid API key.");
+diff --git a/apps/web/src/services/api-proxy.ts b/apps/web/src/services/api-proxy.ts
+index c3d0d2c..d5e04ce 100644
+--- a/apps/web/src/services/api-proxy.ts
++++ b/apps/web/src/services/api-proxy.ts
+@@ -91,6 +91,8 @@ export async function apiFetch(
+   apiKey: string,
+   options: ApiFetchOptions = {},
+ ): Promise<Response> {
++  // The Academy's editor talks only to the Academy's servers: no outside AI service, no compatible endpoint.
++  if (import.meta.env.BASE_URL === "/editor/") throw new Error("Outside AI services are turned off in the Academy: the editor talks only to the Academy's servers.");
+   const { baseUrl, ...requestOptions } = options;
+   const extraHeaders = (options.headers ?? {}) as Record<string, string>;
+ 
+diff --git a/apps/web/src/services/export-runner.ts b/apps/web/src/services/export-runner.ts
+index cd650db..3c65809 100644
+--- a/apps/web/src/services/export-runner.ts
++++ b/apps/web/src/services/export-runner.ts
+@@ -1,4 +1,5 @@
+ import { useCallback, useEffect, useRef, useState } from "react";
++import { saveToAcademy } from "../bridges/academy-bridge";
+ import { ensureProjectFonts } from "./project-fonts";
+ import {
+   getExportEngine,
+@@ -17,7 +18,7 @@ export interface ExportRunnerState {
+ }
+ 
+ export type ExportContainer = "mp4" | "webm" | "mov" | "wav";
+-export type ExportDeliveryMode = "download" | "file";
++export type ExportDeliveryMode = "download" | "file" | "academy";
+ 
+ const MIME_BY_EXT: Record<string, string> = {
+   mp4: "video/mp4",
+@@ -192,6 +193,7 @@ async function sweepStaleOpfsTemps(root: OpfsDirHandle, now: number): Promise<vo
+ 
+ async function createOpfsDownloadWritable(
+   filename: string,
++  deliver?: (file: File) => Promise<void>,
+ ): Promise<FileSystemWritableFileStream | null> {
+   const root = await getOpfsRoot();
+   if (!root) return null;
+@@ -232,6 +234,14 @@ async function createOpfsDownloadWritable(
+         await root.removeEntry(tmpName).catch(() => undefined);
+         throw new Error("Export produced an empty file");
+       }
++      if (deliver) {
++        try {
++          await deliver(new File([file], filename, { type: file.type }));
++        } finally {
++          await root.removeEntry(tmpName).catch(() => undefined);
++        }
++        return;
++      }
+       triggerAnchorDownload(file, filename, () => {
+         root.removeEntry(tmpName).catch(() => undefined);
+       });
+@@ -250,6 +260,7 @@ async function createOpfsDownloadWritable(
+ function createBufferedDownloadWritable(
+   filename: string,
+   mime: string,
++  deliver?: (file: File) => Promise<void>,
+ ): FileSystemWritableFileStream {
+   let buffer = new Uint8Array(1024 * 1024);
+   let length = 0;
+@@ -290,7 +301,8 @@ function createBufferedDownloadWritable(
+     async close() {
+       checkOpen();
+       if (!length) throw new Error("Export produced an empty file");
+-      triggerAnchorDownload(new Blob([buffer.slice(0, length)], { type: mime }), filename);
++      if (deliver) await deliver(new File([buffer.slice(0, length)], filename, { type: mime }));
++      else triggerAnchorDownload(new Blob([buffer.slice(0, length)], { type: mime }), filename);
+       finished = true;
+       buffer = new Uint8Array(0);
+     },
+@@ -319,6 +331,10 @@ export async function createDownloadWritable(
+ ): Promise<FileSystemWritableFileStream> {
+   const ext = filename.split(".").pop() || "mp4";
+   if (options?.delivery === "download") return createFallbackWritable(filename, mime);
++  if (options?.delivery === "academy") {
++    const deliver = (file: File) => saveToAcademy(file, filename.replace(/\.[^.]+$/, ""));
++    return (await createOpfsDownloadWritable(filename, deliver)) ?? createBufferedDownloadWritable(filename, mime, deliver);
++  }
+ 
+   if (typeof window.openreel?.fs?.showSaveDialog === "function") {
+     const chosen = await window.openreel.fs.showSaveDialog({
+diff --git a/apps/web/src/services/kieai/client.ts b/apps/web/src/services/kieai/client.ts
+index 230d868..febabd0 100644
+--- a/apps/web/src/services/kieai/client.ts
++++ b/apps/web/src/services/kieai/client.ts
+@@ -19,6 +19,8 @@ export const KIEAI_API_BASE_URL = "https://api.kie.ai";
+ export const KIEAI_SECRET_ID = "kie-ai";
+ 
+ async function getApiKey(): Promise<string> {
++  // The Academy's editor talks only to the Academy's servers.
++  if (import.meta.env.BASE_URL === "/editor/") throw new KieAIError(403, "KieAI is turned off in the Academy: the editor talks only to the Academy's servers.");
+   const key = await getSecret(KIEAI_SECRET_ID);
+   if (!key) {
+     throw new KieAIError(
+diff --git a/apps/web/src/services/multicam-face-reactions.ts b/apps/web/src/services/multicam-face-reactions.ts
+index 9a96908..f58e291 100644
+--- a/apps/web/src/services/multicam-face-reactions.ts
++++ b/apps/web/src/services/multicam-face-reactions.ts
+@@ -6,10 +6,14 @@ import type {
+ import { detectMulticamReactionCues } from "@openreel/core";
+ import type { ResolvedMulticamSource } from "../components/editor/inspector/multicam-workflow";
+ 
+-const FACE_MODEL =
+-  "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
+-const VISION_WASM =
+-  "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm";
++// The Academy serves MediaPipe and its model itself (/editor/vendor/, copied at build time).
++const ACADEMY_VENDOR = import.meta.env.BASE_URL === "/editor/" && typeof location !== "undefined" ? new URL("/editor/vendor/", location.href).href : null;
++const FACE_MODEL = ACADEMY_VENDOR
++  ? `${ACADEMY_VENDOR}models/face_landmarker.task`
++  : "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
++const VISION_WASM = ACADEMY_VENDOR
++  ? `${ACADEMY_VENDOR}mediapipe/wasm`
++  : "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm";
+ 
+ function waitFor(video: HTMLVideoElement, event: "loadedmetadata" | "seeked"): Promise<void> {
+   return new Promise((resolve, reject) => {
+diff --git a/apps/web/src/services/project-fonts.ts b/apps/web/src/services/project-fonts.ts
+index dae2f72..a298949 100644
+--- a/apps/web/src/services/project-fonts.ts
++++ b/apps/web/src/services/project-fonts.ts
+@@ -7,7 +7,8 @@ export interface ProjectFont { family: string; weight: string; sample: string }
+ 
+ function loadStylesheet(family: string): Promise<void> {
+   const spec = GOOGLE_FONT_SPECS[family];
+-  if (!spec || initialFamilies.has(family) || window.openreel?.platform === "desktop") return Promise.resolve();
++  // Desktop and the Academy (/editor/) load every font from the vendored fonts/google-fonts.css instead of Google.
++  if (!spec || initialFamilies.has(family) || window.openreel?.platform === "desktop" || import.meta.env.BASE_URL === "/editor/") return Promise.resolve();
+   const pending = pendingStylesheets.get(family);
+   if (pending) return pending;
+   const promise = new Promise<void>((resolve, reject) => {
+diff --git a/apps/web/src/services/share-service.ts b/apps/web/src/services/share-service.ts
+index cb55553..bf82989 100644
+--- a/apps/web/src/services/share-service.ts
++++ b/apps/web/src/services/share-service.ts
+@@ -26,6 +26,7 @@ export async function uploadForSharing(
+   filename: string,
+   onProgress?: UploadProgressCallback,
+ ): Promise<ShareResult> {
++  if (import.meta.env.BASE_URL === "/editor/") throw new Error("Sharing through the OpenReel cloud is turned off in the Academy.");
+   const formData = new FormData();
+   formData.append("file", blob, filename);
+ 
+diff --git a/apps/web/src/services/template-cloud-service.ts b/apps/web/src/services/template-cloud-service.ts
+index 0834837..be0fa4d 100644
+--- a/apps/web/src/services/template-cloud-service.ts
++++ b/apps/web/src/services/template-cloud-service.ts
+@@ -4,6 +4,9 @@ import type {
+   ScriptableTemplate,
+ } from "@openreel/core";
+ 
++
++/** In the Academy nothing goes to the OpenReel cloud: the organisation's material stays with the organisation. */
++const cloudAllowed = import.meta.env.BASE_URL !== "/editor/";
+ import { OPENREEL_CLOUD_URL } from "../config/api-endpoints";
+ 
+ const CLOUD_API_URL = OPENREEL_CLOUD_URL;
+@@ -20,6 +23,7 @@ export class TemplateCloudService {
+   }
+ 
+   async listTemplates(): Promise<CloudTemplate[]> {
++    if (!cloudAllowed) return [];
+     try {
+       const response = await fetch(`${this.apiUrl}/templates`);
+       if (!response.ok) {
+@@ -34,6 +38,7 @@ export class TemplateCloudService {
+   }
+ 
+   async getTemplate(id: string): Promise<Template | null> {
++    if (!cloudAllowed) return null;
+     try {
+       const response = await fetch(`${this.apiUrl}/templates/${id}`);
+       if (!response.ok) {
+@@ -50,6 +55,7 @@ export class TemplateCloudService {
+   async uploadTemplate(
+     template: Template,
+   ): Promise<{ success: boolean; error?: string }> {
++    if (!cloudAllowed) return { success: false, error: "Sharing templates with the OpenReel cloud is turned off in the Academy." };
+     try {
+       const response = await fetch(`${this.apiUrl}/templates`, {
+         method: "POST",
+@@ -100,6 +106,7 @@ export class TemplateCloudService {
+   }
+ 
+   async checkHealth(): Promise<boolean> {
++    if (!cloudAllowed) return false;
+     try {
+       const response = await fetch(`${this.apiUrl}/health`);
+       return response.ok;
+@@ -109,6 +116,7 @@ export class TemplateCloudService {
+   }
+ 
+   async listScriptableTemplates(): Promise<ScriptableTemplate[]> {
++    if (!cloudAllowed) return [];
+     try {
+       const response = await fetch(`${this.apiUrl}/templates/scriptable`);
+       if (!response.ok) {
+@@ -123,6 +131,7 @@ export class TemplateCloudService {
+   }
+ 
+   async getScriptableTemplate(id: string): Promise<ScriptableTemplate | null> {
++    if (!cloudAllowed) return null;
+     try {
+       const response = await fetch(`${this.apiUrl}/templates/scriptable/${id}`);
+       if (!response.ok) {
+diff --git a/apps/web/src/workers/whisper-worker.ts b/apps/web/src/workers/whisper-worker.ts
+index 0445f31..7b59b0c 100644
+--- a/apps/web/src/workers/whisper-worker.ts
++++ b/apps/web/src/workers/whisper-worker.ts
+@@ -10,10 +10,19 @@ import {
+ 
+ const MODEL_HOST = "https://media.openreel.video/models/";
+ 
+-env.allowLocalModels = false;
+-env.allowRemoteModels = true;
+-env.remoteHost = MODEL_HOST;
+-env.remotePathTemplate = "{model}/resolve/{revision}/";
++if (import.meta.env.BASE_URL === "/editor/") {
++  // The Academy: the runtime and the models only from its own host (/editor/vendor/), never a CDN.
++  // The models are not part of the build; without them local transcription says it can't load.
++  env.allowLocalModels = true;
++  env.allowRemoteModels = false;
++  env.localModelPath = new URL("/editor/vendor/models/", self.location.href).href;
++  if (env.backends.onnx.wasm) env.backends.onnx.wasm.wasmPaths = new URL("/editor/vendor/transformers/", self.location.href).href;
++} else {
++  env.allowLocalModels = false;
++  env.allowRemoteModels = true;
++  env.remoteHost = MODEL_HOST;
++  env.remotePathTemplate = "{model}/resolve/{revision}/";
++}
+ env.useBrowserCache = true;
+ 
+ interface WhisperOutput {
+diff --git a/packages/agent/src/registry.paper-shaders.test.ts b/packages/agent/src/registry.paper-shaders.test.ts
+deleted file mode 100644
+index f2f222e..0000000
+--- a/packages/agent/src/registry.paper-shaders.test.ts
++++ /dev/null
+@@ -1,227 +0,0 @@
+-import { describe, it, expect } from "vitest";
+-import { HeadlessHost } from "./headless-host";
+-import { executeTool } from "./executor";
+-import { makeEmptyProject } from "./test-fixtures";
+-import { DEFAULT_MOTION_TRANSFORM } from "@openreel/core/motion/types";
+-import { getMotionLayerPropertyKeyframes } from "@openreel/core/motion/motion-keyframes";
+-import type {
+-  MotionComposition,
+-  MotionLayer,
+-  MotionShapeLayer,
+-} from "@openreel/core/motion/types";
+-import type { Project } from "@openreel/core/types/project";
+-
+-interface ShaderInfo {
+-  readonly id: string;
+-  readonly name: string;
+-  readonly category: string;
+-  readonly collection: string | null;
+-  readonly params: readonly { readonly name: string; readonly type?: string }[];
+-}
+-
+-interface ListShadersData {
+-  readonly fills?: readonly ShaderInfo[];
+-  readonly effects?: readonly ShaderInfo[];
+-  readonly text?: readonly ShaderInfo[];
+-}
+-
+-function asListData(value: unknown): ListShadersData {
+-  if (!value || typeof value !== "object") {
+-    throw new Error("Expected shader list data");
+-  }
+-  return value as ListShadersData;
+-}
+-
+-interface AddShaderEffectData {
+-  readonly effectId?: string;
+-  readonly shaderId?: string;
+-  readonly params?: Record<string, number>;
+-}
+-
+-function asAddEffectData(value: unknown): AddShaderEffectData {
+-  if (!value || typeof value !== "object") {
+-    throw new Error("Expected add shader effect data");
+-  }
+-  return value as AddShaderEffectData;
+-}
+-
+-function projectWithShape(): Project {
+-  const shape: MotionShapeLayer = {
+-    id: "layer-shape",
+-    type: "shape",
+-    name: "Shape",
+-    startTime: 0,
+-    duration: 4,
+-    visible: true,
+-    locked: false,
+-    transform: DEFAULT_MOTION_TRANSFORM,
+-    keyframes: [],
+-    shapeType: "rectangle",
+-    width: 200,
+-    height: 120,
+-    style: {
+-      fill: { type: "solid", color: "#14b8a6", opacity: 0.8 },
+-      stroke: { color: "#ffffff", width: 0, opacity: 1 },
+-    },
+-  };
+-  const composition: MotionComposition = {
+-    id: "comp-paper",
+-    name: "Comp",
+-    width: 1280,
+-    height: 720,
+-    frameRate: 30,
+-    duration: 4,
+-    backgroundColor: "#101820",
+-    layers: [shape as MotionLayer],
+-    assets: [],
+-    variables: [],
+-    markers: [],
+-    createdAt: 1,
+-    modifiedAt: 1,
+-  };
+-  return { ...makeEmptyProject(), motionCompositions: [composition] } as unknown as Project;
+-}
+-
+-function shapeLayer(host: HeadlessHost): MotionShapeLayer {
+-  const comp = host
+-    .getProject()
+-    .motionCompositions!.find((candidate) => candidate.id === "comp-paper")!;
+-  return comp.layers.find((layer) => layer.id === "layer-shape") as MotionShapeLayer;
+-}
+-
+-describe("list_motion_shaders (Paper collection)", () => {
+-  it("returns paper fill defs carrying the Paper collection field", async () => {
+-    const host = new HeadlessHost(makeEmptyProject());
+-    const res = await executeTool("list_motion_shaders", {}, host);
+-    expect(res.ok).toBe(true);
+-    const data = asListData(res.data);
+-
+-    const mesh = data.fills?.find((fill) => fill.id === "paper-mesh-gradient");
+-    expect(mesh).toBeDefined();
+-    expect(mesh!.category).toBe("fill");
+-    expect(mesh!.collection).toBe("Paper");
+-
+-    const halftone = data.effects?.find((effect) => effect.id === "paper-halftone-dots");
+-    expect(halftone).toBeDefined();
+-    expect(halftone!.collection).toBe("Paper");
+-  });
+-
+-  it("filters to only the Paper collection with collection='Paper'", async () => {
+-    const host = new HeadlessHost(makeEmptyProject());
+-    const res = await executeTool("list_motion_shaders", { collection: "Paper" }, host);
+-    expect(res.ok).toBe(true);
+-    const data = asListData(res.data);
+-
+-    const allReturned = [
+-      ...(data.fills ?? []),
+-      ...(data.effects ?? []),
+-      ...(data.text ?? []),
+-    ];
+-    expect(allReturned.length).toBeGreaterThan(0);
+-    expect(allReturned.every((entry) => entry.collection === "Paper")).toBe(true);
+-    expect(data.fills?.some((fill) => fill.id === "liquid-metal")).toBeFalsy();
+-    expect(data.fills?.some((fill) => fill.id === "paper-mesh-gradient")).toBe(true);
+-  });
+-
+-  it("returns an empty list (not an error) for an unknown collection", async () => {
+-    const host = new HeadlessHost(makeEmptyProject());
+-    const res = await executeTool(
+-      "list_motion_shaders",
+-      { collection: "Nonexistent" },
+-      host,
+-    );
+-    expect(res.ok).toBe(true);
+-    const data = asListData(res.data);
+-    expect(data.fills ?? []).toEqual([]);
+-    expect(data.effects ?? []).toEqual([]);
+-    expect(data.text ?? []).toEqual([]);
+-  });
+-
+-  it("combines category and collection filters", async () => {
+-    const host = new HeadlessHost(makeEmptyProject());
+-    const res = await executeTool(
+-      "list_motion_shaders",
+-      { category: "fill", collection: "Paper" },
+-      host,
+-    );
+-    expect(res.ok).toBe(true);
+-    const data = asListData(res.data);
+-    expect(data.effects).toBeUndefined();
+-    expect(data.text).toBeUndefined();
+-    expect(data.fills!.length).toBeGreaterThan(0);
+-    expect(
+-      data.fills!.every((fill) => fill.category === "fill" && fill.collection === "Paper"),
+-    ).toBe(true);
+-  });
+-});
+-
+-describe("paper shader fills + effects via MCP", () => {
+-  it("set_motion_shader_fill stores a paper fill with resolved defaults", async () => {
+-    const host = new HeadlessHost(projectWithShape());
+-    const res = await executeTool(
+-      "set_motion_shader_fill",
+-      {
+-        compositionId: "comp-paper",
+-        layerId: "layer-shape",
+-        shaderId: "paper-mesh-gradient",
+-        params: { distortion: 0.4 },
+-      },
+-      host,
+-    );
+-    expect(res.ok).toBe(true);
+-    const layer = shapeLayer(host);
+-    expect(layer.style.fill.type).toBe("shader");
+-    expect(layer.style.fill.shader?.shaderId).toBe("paper-mesh-gradient");
+-    expect(layer.style.fill.shader?.params.distortion).toBe(0.4);
+-    expect(layer.style.fill.shader?.params.swirl).toBe(0.6);
+-  });
+-
+-  it("add_motion_shader_effect adds a paper effect shader", async () => {
+-    const host = new HeadlessHost(projectWithShape());
+-    const res = await executeTool(
+-      "add_motion_shader_effect",
+-      { compositionId: "comp-paper", layerId: "layer-shape", shaderId: "paper-halftone-dots" },
+-      host,
+-    );
+-    expect(res.ok).toBe(true);
+-    const data = asAddEffectData(res.data);
+-    expect(typeof data.effectId).toBe("string");
+-    const layer = shapeLayer(host);
+-    const effect = (layer.effects ?? []).find((candidate) => candidate.id === data.effectId);
+-    expect(effect).toBeDefined();
+-    expect(effect!.type).toBe("shader");
+-    expect((effect as { shaderId?: string }).shaderId).toBe("paper-halftone-dots");
+-    expect((effect as { params: Record<string, number> }).params.size).toBe(0.5);
+-  });
+-
+-  it("keyframes a paper effect param via effect.<id>.<param>", async () => {
+-    const host = new HeadlessHost(projectWithShape());
+-    const added = await executeTool(
+-      "add_motion_shader_effect",
+-      { compositionId: "comp-paper", layerId: "layer-shape", shaderId: "paper-halftone-dots" },
+-      host,
+-    );
+-    expect(added.ok).toBe(true);
+-    const effectId = asAddEffectData(added.data).effectId!;
+-    const property = `effect.${effectId}.radius`;
+-
+-    const first = await executeTool(
+-      "add_motion_keyframe",
+-      { compositionId: "comp-paper", layerId: "layer-shape", property, time: 0, value: 0.2 },
+-      host,
+-    );
+-    expect(first.ok).toBe(true);
+-    const second = await executeTool(
+-      "add_motion_keyframe",
+-      { compositionId: "comp-paper", layerId: "layer-shape", property, time: 1, value: 0.9 },
+-      host,
+-    );
+-    expect(second.ok).toBe(true);
+-
+-    const layer = shapeLayer(host);
+-    const keyframes = getMotionLayerPropertyKeyframes(layer, property);
+-    expect(keyframes.length).toBe(2);
+-    expect(keyframes.map((keyframe) => keyframe.time)).toEqual([0, 1]);
+-    expect(keyframes.map((keyframe) => keyframe.value)).toEqual([0.2, 0.9]);
+-  });
+-});
+diff --git a/packages/agent/src/registry.ts b/packages/agent/src/registry.ts
+index d5b04db..689340d 100644
+--- a/packages/agent/src/registry.ts
++++ b/packages/agent/src/registry.ts
+@@ -15587,7 +15587,7 @@ const TOOLS: RegisteredTool[] = [
+     domain: "effect",
+     title: "Add effect",
+     description:
+-      "Add a video effect to a clip. Standard effectType values include brightness, contrast, saturation, blur, sharpen, vignette, grain, temperature, tint, shadow, glow, motion-blur, radial-blur, chromatic-aberration. Set effectType to 'shader' to run a GPU shader effect from the Motion shader library (only category 'effect' shaders, e.g. the Paper Design catalog like paper-halftone-dots or paper-liquid-metal — use list_motion_shaders with category 'effect' to discover ids); for shader effects, params MUST include a valid shaderId plus optional numeric params (name/value pairs from the shader's params) and an optional numeric time. Shader effects no-op gracefully when WebGL2 is unavailable.",
++      "Add a video effect to a clip. Standard effectType values include brightness, contrast, saturation, blur, sharpen, vignette, grain, temperature, tint, shadow, glow, motion-blur, radial-blur, chromatic-aberration. Set effectType to 'shader' to run a GPU shader effect from the Motion shader library (only category 'effect' shaders — use list_motion_shaders with category 'effect' to discover ids); for shader effects, params MUST include a valid shaderId plus optional numeric params (name/value pairs from the shader's params) and an optional numeric time. Shader effects no-op gracefully when WebGL2 is unavailable.",
+     inputSchema: obj(
+       { clipId: str, effectType: str, params: { type: "object" } },
+       ["clipId", "effectType"],
+@@ -25476,7 +25476,7 @@ const TOOLS: RegisteredTool[] = [
+     domain: "motion",
+     title: "List motion shaders",
+     description:
+-      "Enumerate the built-in GPU shader library for Motion Creator. Returns fill shaders (procedural fills for shape/text layers), effect shaders (post-process effects on any visual layer), and text shaders (per-glyph animator shaders for text layers), each with its parameters (name, label, type, min, max, default, step) and its collection ('Paper' for the Paper Design catalog, null for the original built-ins). Use before set_motion_shader_fill / add_motion_shader_effect / add_motion_text_shader_animator to pick a valid shaderId and know its params. Optional category filter: 'fill', 'effect', or 'text'. Optional collection filter (e.g. 'Paper') narrows to one collection; an unknown collection returns empty lists, not an error.",
++      "Enumerate the built-in GPU shader library for Motion Creator. Returns fill shaders (procedural fills for shape/text layers), effect shaders (post-process effects on any visual layer), and text shaders (per-glyph animator shaders for text layers), each with its parameters (name, label, type, min, max, default, step) and its collection (null for the built-ins). Use before set_motion_shader_fill / add_motion_shader_effect / add_motion_text_shader_animator to pick a valid shaderId and know its params. Optional category filter: 'fill', 'effect', or 'text'. Optional collection filter narrows to one collection; an unknown collection returns empty lists, not an error.",
+     inputSchema: obj({ category: str, collection: str }, []),
+     readOnly: true,
+     destructive: false,
+diff --git a/packages/core/package.json b/packages/core/package.json
+index f1e7048..89b1754 100644
+--- a/packages/core/package.json
++++ b/packages/core/package.json
+@@ -39,8 +39,6 @@
+     "@ffmpeg/ffmpeg": "^0.12.15",
+     "@ffmpeg/util": "^0.12.2",
+     "@mediapipe/tasks-vision": "^0.10.35",
+-    "@paper-design/shaders": "^0.0.76",
+-    "gsap": "^3.14.2",
+     "idb-keyval": "^6.2.2",
+     "immer": "^11.0.1",
+     "mediabunny": "^1.25.3",
+diff --git a/packages/core/src/ai/person-segmentation-worker.ts b/packages/core/src/ai/person-segmentation-worker.ts
+index 172969b..405ab82 100644
+--- a/packages/core/src/ai/person-segmentation-worker.ts
++++ b/packages/core/src/ai/person-segmentation-worker.ts
+@@ -12,14 +12,23 @@ import type {
+ // classic CJS bundle is loaded with importScripts and has its own top-level
+ // declarations; isolating ours prevents collisions between the two scripts.
+ (() => {
+-const HIGH_QUALITY_MODEL_URL =
+-  "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite";
+-const FAST_FALLBACK_MODEL_URL =
+-  "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite";
+-const TASKS_VISION_BUNDLE_URL =
+-  "https://unpkg.com/@mediapipe/tasks-vision@0.10.35/vision_bundle.cjs";
+-const TASKS_VISION_WASM_URL =
+-  "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm";
++// The Academy serves MediaPipe and its models itself (/editor/vendor/, copied at build time). This is
++// a classic worker (no import.meta): its own address says whether it runs there.
++const ACADEMY_VENDOR = self.location.pathname.startsWith("/editor/")
++  ? new URL("/editor/vendor/", self.location.href).href
++  : null;
++const HIGH_QUALITY_MODEL_URL = ACADEMY_VENDOR
++  ? `${ACADEMY_VENDOR}models/selfie_multiclass_256x256.tflite`
++  : "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite";
++const FAST_FALLBACK_MODEL_URL = ACADEMY_VENDOR
++  ? `${ACADEMY_VENDOR}models/selfie_segmenter.tflite`
++  : "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_segmenter/float16/latest/selfie_segmenter.tflite";
++const TASKS_VISION_BUNDLE_URL = ACADEMY_VENDOR
++  ? `${ACADEMY_VENDOR}mediapipe/vision_bundle.cjs`
++  : "https://unpkg.com/@mediapipe/tasks-vision@0.10.35/vision_bundle.cjs";
++const TASKS_VISION_WASM_URL = ACADEMY_VENDOR
++  ? `${ACADEMY_VENDOR}mediapipe/wasm`
++  : "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.35/wasm";
+ const SEGMENTATION_LONG_EDGE = 384;
+ const DISCONTINUITY_THRESHOLD_MS = 500;
+ const MAX_STREAM_STATES = 4;
+diff --git a/packages/core/src/animation/gsap-engine.ts b/packages/core/src/animation/gsap-engine.ts
+index 0164d4a..e84b9f4 100644
+--- a/packages/core/src/animation/gsap-engine.ts
++++ b/packages/core/src/animation/gsap-engine.ts
+@@ -1,8 +1,7 @@
+-import gsap from "gsap";
+-import { MotionPathPlugin } from "gsap/MotionPathPlugin";
+ import type { EasingType, Keyframe } from "../types/timeline";
+ 
+-gsap.registerPlugin(MotionPathPlugin);
++// The Academy: without GSAP (its own standard licence cannot ship with AGPL-3.0-only code); the motion
++// paths were always sampled here, the paused timelines were never used.
+ 
+ export interface GSAPMotionPathPoint {
+   x: number;
+@@ -349,38 +348,8 @@ export function motionPathToKeyframes(
+ }
+ 
+ class GSAPAnimationEngine {
+-  private timelines: Map<string, gsap.core.Timeline> = new Map();
+   private motionPaths: Map<string, MotionPathConfig> = new Map();
+ 
+-  createTimeline(clipId: string, config?: GSAPAnimationConfig): gsap.core.Timeline {
+-    if (this.timelines.has(clipId)) {
+-      this.timelines.get(clipId)!.kill();
+-    }
+-
+-    const timeline = gsap.timeline({
+-      paused: true,
+-      defaults: {
+-        duration: config?.duration || 1,
+-        ease: config?.ease || "none",
+-      },
+-    });
+-
+-    this.timelines.set(clipId, timeline);
+-    return timeline;
+-  }
+-
+-  getTimeline(clipId: string): gsap.core.Timeline | undefined {
+-    return this.timelines.get(clipId);
+-  }
+-
+-  removeTimeline(clipId: string): void {
+-    const timeline = this.timelines.get(clipId);
+-    if (timeline) {
+-      timeline.kill();
+-      this.timelines.delete(clipId);
+-    }
+-  }
+-
+   setMotionPath(clipId: string, config: Omit<MotionPathConfig, "clipId">): void {
+     this.motionPaths.set(clipId, { ...config, clipId });
+   }
+@@ -476,10 +445,6 @@ class GSAPAnimationEngine {
+   }
+ 
+   dispose(): void {
+-    for (const timeline of this.timelines.values()) {
+-      timeline.kill();
+-    }
+-    this.timelines.clear();
+     this.motionPaths.clear();
+   }
+ }
+diff --git a/packages/core/src/audio/realtime-audio-graph.test.ts b/packages/core/src/audio/realtime-audio-graph.test.ts
+index 1b534d0..f40637c 100644
+--- a/packages/core/src/audio/realtime-audio-graph.test.ts
++++ b/packages/core/src/audio/realtime-audio-graph.test.ts
+@@ -15,11 +15,18 @@ function createAudioFixture() {
+     linearRampToValueAtTime: vi.fn(),
+   });
+   const node = () => ({ connect: vi.fn(), disconnect: vi.fn() });
++  const signal = { value: 0 };
+   const context = {
+     currentTime: 0,
+     destination: {},
+     createGain: () => ({ ...node(), gain: audioParam() }),
+     createStereoPanner: () => ({ ...node(), pan: audioParam() }),
++    // The meters (Academy): each reads the samples set in `signal`.
++    createAnalyser: () => ({
++      ...node(),
++      fftSize: 2048,
++      getFloatTimeDomainData: (out: Float32Array) => out.fill(signal.value),
++    }),
+     createBufferSource: () => {
+       const source = { ...node(), start: vi.fn(), stop: vi.fn(), playbackRate: audioParam(), buffer: null, onended: null };
+       sources.push(source);
+@@ -32,7 +39,7 @@ function createAudioFixture() {
+     get currentTime() { return state.position; },
+     get isPlaying() { return state.playing; },
+   } as unknown as MasterTimelineClock;
+-  return { graph: new RealtimeAudioGraph(clock), state, sources };
++  return { graph: new RealtimeAudioGraph(clock), state, sources, signal };
+ }
+ 
+ const clip = (clipId = "audio", startTime = 0, endTime = 10): AudioClipSchedule => ({
+@@ -134,3 +141,16 @@ describe("RealtimeAudioGraph seek scheduling", () => {
+     expect(sources).toHaveLength(1);
+   });
+ });
++
++describe("RealtimeAudioGraph meters (Academy)", () => {
++  it("reads the sound playing, per track and after the master, not the fader setting", () => {
++    const { graph, signal } = createAudioFixture();
++    graph.createTrack({ trackId: "track-1", volume: 1, pan: 0, muted: false, solo: false, effects: [] });
++    expect(graph.getLevels()).toEqual({ tracks: { "track-1": { peak: 0, rms: 0 } }, master: { peak: 0, rms: 0 } });
++    signal.value = -0.5;
++    const levels = graph.getLevels();
++    expect(levels.tracks["track-1"]!.peak).toBeCloseTo(0.5);
++    expect(levels.tracks["track-1"]!.rms).toBeCloseTo(0.5);
++    expect(levels.master.peak).toBeCloseTo(0.5);
++  });
++});
+diff --git a/packages/core/src/audio/realtime-audio-graph.ts b/packages/core/src/audio/realtime-audio-graph.ts
+index 207a1e8..6689f79 100644
+--- a/packages/core/src/audio/realtime-audio-graph.ts
++++ b/packages/core/src/audio/realtime-audio-graph.ts
+@@ -62,6 +62,8 @@ interface TrackNodes {
+   effectChainOutput: AudioNode;
+   panNode: StereoPannerNode;
+   outputGain: GainNode;
++  /** The track's signal after its fader, mute and solo, for the mixer's meter (Academy). */
++  meter: AnalyserNode;
+   compressor: DynamicsCompressorNode | null;
+   eqFilters: BiquadFilterNode[];
+   noiseReductionNodes: AudioNode[];
+@@ -69,10 +71,20 @@ interface TrackNodes {
+   delayNodes: DelayNodes | null;
+ }
+ 
++/** A meter's reading: the highest sample and the RMS of the last few milliseconds, 0 to 1. */
++export interface AudioLevel {
++  peak: number;
++  rms: number;
++}
++
++const METER_SIZE = 2048;
++
+ export class RealtimeAudioGraph {
+   private audioContext: AudioContext;
+   private masterClock: MasterTimelineClock;
+   private masterGain: GainNode;
++  private masterMeter: AnalyserNode;
++  private meterSamples = new Float32Array(METER_SIZE);
+   private trackNodes: Map<string, TrackNodes> = new Map();
+   private scheduledSources: Map<string, ScheduledSource[]> = new Map();
+   private trackConfigs: Map<string, TrackConfig> = new Map();
+@@ -95,6 +107,37 @@ export class RealtimeAudioGraph {
+     this.audioContext = this.masterClock.getAudioContext();
+     this.masterGain = this.audioContext.createGain();
+     this.masterGain.connect(this.audioContext.destination);
++    this.masterMeter = this.createMeter();
++    this.masterGain.connect(this.masterMeter);
++  }
++
++  private createMeter(): AnalyserNode {
++    const meter = this.audioContext.createAnalyser();
++    meter.fftSize = METER_SIZE;
++    return meter;
++  }
++
++  private readMeter(meter: AnalyserNode): AudioLevel {
++    const samples = this.meterSamples;
++    meter.getFloatTimeDomainData(samples);
++    let peak = 0;
++    let sum = 0;
++    for (const x of samples) {
++      const a = Math.abs(x);
++      if (a > peak) peak = a;
++      sum += x * x;
++    }
++    return { peak: Math.min(1, peak), rms: Math.min(1, Math.sqrt(sum / samples.length)) };
++  }
++
++  /**
++   * What the mixer's meters show (Academy): the sound actually playing, per track after its fader,
++   * mute and solo, and after the master. Silence reads 0, also while nothing plays.
++   */
++  getLevels(): { tracks: Record<string, AudioLevel>; master: AudioLevel } {
++    const tracks: Record<string, AudioLevel> = {};
++    for (const [trackId, nodes] of this.trackNodes) tracks[trackId] = this.readMeter(nodes.meter);
++    return { tracks, master: this.readMeter(this.masterMeter) };
+   }
+ 
+   getAudioContext(): AudioContext {
+@@ -148,6 +191,8 @@ export class RealtimeAudioGraph {
+     effectChainOutput.connect(panNode);
+     panNode.connect(outputGain);
+     outputGain.connect(this.masterGain);
++    const meter = this.createMeter();
++    outputGain.connect(meter);
+ 
+     const trackNode: TrackNodes = {
+       inputGain,
+@@ -155,6 +200,7 @@ export class RealtimeAudioGraph {
+       effectChainOutput,
+       panNode,
+       outputGain,
++      meter,
+       compressor,
+       eqFilters,
+       noiseReductionNodes,
+diff --git a/packages/core/src/media/ffmpeg-fallback.ts b/packages/core/src/media/ffmpeg-fallback.ts
+index 9ed3687..457edbd 100644
+--- a/packages/core/src/media/ffmpeg-fallback.ts
++++ b/packages/core/src/media/ffmpeg-fallback.ts
+@@ -1,6 +1,10 @@
+ import type { ExportProgress } from "../export/types";
+ 
+-const FFMPEG_CORE_BASE_URL = "https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm";
++// The Academy serves the ffmpeg core itself (/editor/vendor/ffmpeg, copied at build time).
++const FFMPEG_CORE_BASE_URL =
++  (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL === "/editor/" && typeof location !== "undefined"
++    ? new URL("/editor/vendor/ffmpeg", location.href).href
++    : "https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm";
+ type FFmpegInstance = {
+   load(options?: {
+     coreURL?: string;
+diff --git a/packages/core/src/motion/motion-shader-renderer.ts b/packages/core/src/motion/motion-shader-renderer.ts
+index ecbb1e4..522b147 100644
+--- a/packages/core/src/motion/motion-shader-renderer.ts
++++ b/packages/core/src/motion/motion-shader-renderer.ts
+@@ -1,14 +1,9 @@
+-import { getShaderNoiseTexture } from "@paper-design/shaders";
+ import type { MotionShaderDef, MotionShaderParamDef, MotionShaderParamType } from "./shaders";
+ 
++// The Academy: the noise image came from @paper-design/shaders, whose shaders alone needed it; without
++// them a shader asking for noise gets the neutral 1×1 texture below.
+ function getNoiseTextureSource(): HTMLImageElement | null {
+-  try {
+-    const source = getShaderNoiseTexture();
+-    if (!source) return null;
+-    return source.complete && source.naturalWidth > 0 ? source : null;
+-  } catch {
+-    return null;
+-  }
++  return null;
+ }
+ 
+ export interface MotionShaderRenderInput {
+diff --git a/packages/core/src/motion/motion-three-renderer.ts b/packages/core/src/motion/motion-three-renderer.ts
+index 88c630a..3ddc097 100644
+--- a/packages/core/src/motion/motion-three-renderer.ts
++++ b/packages/core/src/motion/motion-three-renderer.ts
+@@ -277,8 +277,11 @@ export interface MotionThreeRenderInput {
+ type MotionThreeCanvas = OffscreenCanvas | HTMLCanvasElement;
+ 
+ const DEG = Math.PI / 180;
++// The Academy serves the font itself (OpenReel's own copy in /editor/fonts/).
+ const DEFAULT_TEXT3D_FONT_URL =
+-  "https://threejs.org/examples/fonts/helvetiker_bold.typeface.json";
++  (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL === "/editor/" && typeof location !== "undefined"
++    ? new URL("/editor/fonts/helvetiker_bold.typeface.json", location.href).href
++    : "https://threejs.org/examples/fonts/helvetiker_bold.typeface.json";
+ 
+ const clamp01 = (value: number): number =>
+   value < 0 ? 0 : value > 1 ? 1 : value;
+diff --git a/packages/core/src/motion/shaders/index.ts b/packages/core/src/motion/shaders/index.ts
+index 6df9340..ccbaa7f 100644
+--- a/packages/core/src/motion/shaders/index.ts
++++ b/packages/core/src/motion/shaders/index.ts
+@@ -2,7 +2,6 @@ import type { MotionShaderCategory, MotionShaderDef } from "./types";
+ import { EFFECT_SHADERS } from "./effect-shaders";
+ import { FILL_SHADERS } from "./fill-shaders";
+ import { TEXT_SHADERS } from "./text-shaders";
+-import { PAPER_SHADER_DEFS } from "./paper-shaders";
+ import { generatedShaderById, listGeneratedMotionShaders } from "./registry";
+ 
+ export type {
+@@ -24,13 +23,25 @@ export {
+   isBuiltinMotionShaderId,
+ } from "./registry";
+ export { registerProjectGeneratedShaders } from "./project-shaders";
+-export { PAPER_SHADER_DEFS, PAPER_VERTEX_SHADER } from "./paper-shaders";
++
++/**
++ * The Academy: the Paper shaders (@paper-design/shaders, PolyForm Shield 1.0.0, not open source) are
++ * not shipped with the editor. A saved project that names one still loads: the
++ * effect or fill is skipped, and the inspector says why.
++ */
++export const REMOVED_SHADER_IDS: ReadonlySet<string> = new Set(["paper-mesh-gradient","paper-static-mesh-gradient","paper-static-radial-gradient","paper-smoke-ring","paper-neuro-noise","paper-metaballs","paper-god-rays","paper-spiral","paper-swirl","paper-warp","paper-voronoi","paper-simplex-noise","paper-perlin-noise","paper-grain-gradient","paper-pulsing-border","paper-dot-orbit","paper-dot-grid","paper-waves","paper-color-panels","paper-dithering","paper-water","paper-paper-texture","paper-fluted-glass","paper-image-dithering","paper-halftone-dots","paper-halftone-cmyk","paper-heatmap","paper-liquid-metal","paper-gem-smoke"]);
++
++/** What the inspector shows for a shader id the library doesn't have. */
++export function unavailableShaderNotice(id: string): string {
++  return REMOVED_SHADER_IDS.has(id)
++    ? "This shader is not available in the Academy; it is skipped."
++    : "Unknown shader; it is skipped.";
++}
+ 
+ export const MOTION_SHADER_LIBRARY: readonly MotionShaderDef[] = [
+   ...EFFECT_SHADERS,
+   ...FILL_SHADERS,
+   ...TEXT_SHADERS,
+-  ...PAPER_SHADER_DEFS,
+ ];
+ 
+ function generatedByCategory(category: MotionShaderCategory): readonly MotionShaderDef[] {
+diff --git a/packages/core/src/motion/shaders/paper-shaders.test.ts b/packages/core/src/motion/shaders/paper-shaders.test.ts
+deleted file mode 100644
+index a6a4063..0000000
+--- a/packages/core/src/motion/shaders/paper-shaders.test.ts
++++ /dev/null
+@@ -1,248 +0,0 @@
+-import { describe, expect, it } from "vitest";
+-import {
+-  PAPER_SHADER_DEFS,
+-  PAPER_VERTEX_SHADER,
+-  PAPER_SMOKE_EXCLUSIONS,
+-} from "./paper-shaders";
+-import {
+-  MOTION_SHADER_LIBRARY,
+-  getMotionShaderFillDefs,
+-  getMotionShaderEffectDefs,
+-  getMotionShaderDef,
+-  defaultMotionShaderParams,
+-} from "./index";
+-import {
+-  MotionShaderRenderer,
+-  parseShaderColor,
+-  type MotionShaderCanvas,
+-} from "../motion-shader-renderer";
+-import type { MotionShaderDef } from "./types";
+-
+-const webgl2 = MotionShaderRenderer.isSupported();
+-
+-function requireDef(id: string): MotionShaderDef {
+-  const def = getMotionShaderDef(id);
+-  if (!def) throw new Error(`shader def missing: ${id}`);
+-  return def;
+-}
+-
+-function requireCanvas(
+-  canvas: MotionShaderCanvas | null,
+-  label: string,
+-): MotionShaderCanvas {
+-  if (!canvas) throw new Error(`expected rendered canvas: ${label}`);
+-  return canvas;
+-}
+-
+-function readPixels(canvas: MotionShaderCanvas): Uint8ClampedArray {
+-  const copy = new OffscreenCanvas(canvas.width, canvas.height);
+-  const ctx = copy.getContext("2d");
+-  if (!ctx) throw new Error("no 2d context");
+-  ctx.drawImage(canvas, 0, 0);
+-  return ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+-}
+-
+-function isConstant(data: Uint8ClampedArray): boolean {
+-  for (let i = 4; i < data.length; i += 4) {
+-    if (
+-      data[i] !== data[0] ||
+-      data[i + 1] !== data[1] ||
+-      data[i + 2] !== data[2] ||
+-      data[i + 3] !== data[3]
+-    ) {
+-      return false;
+-    }
+-  }
+-  return true;
+-}
+-
+-function pixelsDiffer(a: Uint8ClampedArray, b: Uint8ClampedArray): boolean {
+-  if (a.length !== b.length) return true;
+-  for (let i = 0; i < a.length; i += 1) {
+-    if (a[i] !== b[i]) return true;
+-  }
+-  return false;
+-}
+-
+-describe("paper shader defs", () => {
+-  it("registers a non-empty catalog with paper- ids in the Paper collection", () => {
+-    expect(PAPER_SHADER_DEFS.length).toBeGreaterThanOrEqual(20);
+-    for (const def of PAPER_SHADER_DEFS) {
+-      expect(def.id.startsWith("paper-")).toBe(true);
+-      expect(def.collection).toBe("Paper");
+-      expect(def.origin).toBe("builtin");
+-    }
+-  });
+-
+-  it("has unique ids that do not collide with the builtin liquid-metal", () => {
+-    const ids = PAPER_SHADER_DEFS.map((d) => d.id);
+-    expect(new Set(ids).size).toBe(ids.length);
+-    expect(ids).not.toContain("liquid-metal");
+-    expect(ids).toContain("paper-liquid-metal");
+-    const libIds = MOTION_SHADER_LIBRARY.map((d) => d.id);
+-    expect(new Set(libIds).size).toBe(libIds.length);
+-  });
+-
+-  it("wires the shared Paper vertex shader on every def", () => {
+-    expect(PAPER_VERTEX_SHADER).toContain("#version 300 es");
+-    for (const def of PAPER_SHADER_DEFS) {
+-      expect(def.vertexShader).toBe(PAPER_VERTEX_SHADER);
+-    }
+-  });
+-
+-  it("gives every param a finite default inside [min, max]", () => {
+-    for (const def of PAPER_SHADER_DEFS) {
+-      expect(def.params.length).toBeGreaterThanOrEqual(2);
+-      const names = def.params.map((p) => p.name);
+-      expect(new Set(names).size).toBe(names.length);
+-      for (const p of def.params) {
+-        expect(Number.isFinite(p.min)).toBe(true);
+-        expect(Number.isFinite(p.max)).toBe(true);
+-        expect(p.min).toBeLessThanOrEqual(p.max);
+-        if (p.type === "color") {
+-          expect(typeof p.default).toBe("string");
+-          expect(String(p.default)).toMatch(/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/);
+-          continue;
+-        }
+-        expect(Number.isFinite(p.default)).toBe(true);
+-        expect(p.default).toBeGreaterThanOrEqual(p.min);
+-        expect(p.default).toBeLessThanOrEqual(p.max);
+-      }
+-    }
+-  });
+-
+-  it("seeds color params with genuine multi-hue hex defaults, not grayscale", () => {
+-    const colorParams = PAPER_SHADER_DEFS.flatMap((def) =>
+-      def.params.filter((p) => p.type === "color"),
+-    );
+-    expect(colorParams.length).toBeGreaterThan(0);
+-    for (const p of colorParams) {
+-      expect(typeof p.default).toBe("string");
+-    }
+-    const meshGradient = requireDef("paper-mesh-gradient");
+-    const chromatic = meshGradient.params.filter((p) => p.type === "color");
+-    const channelSpreads = chromatic.map((p) => {
+-      const [r, g, b] = parseShaderColor(String(p.default));
+-      return Math.max(r, g, b) - Math.min(r, g, b);
+-    });
+-    expect(channelSpreads.some((spread) => spread > 0.05)).toBe(true);
+-  });
+-
+-  it("materializes color hex strings through defaultMotionShaderParams", () => {
+-    const def = requireDef("paper-neuro-noise");
+-    const params = defaultMotionShaderParams(def);
+-    for (const p of def.params) {
+-      if (p.type !== "color") continue;
+-      expect(typeof params[p.name]).toBe("string");
+-      expect(String(params[p.name])).toMatch(/^#/);
+-    }
+-  });
+-
+-  it("labels the sizing zoom param 'Zoom' on voronoi and simplex-noise", () => {
+-    for (const id of ["paper-voronoi", "paper-simplex-noise"]) {
+-      const def = requireDef(id);
+-      const scale = def.params.find((p) => p.name === "scale");
+-      expect(scale?.label).toBe("Zoom");
+-    }
+-  });
+-
+-  it("keeps fills free of any input sampler and effects bound to their image sampler", () => {
+-    for (const def of PAPER_SHADER_DEFS) {
+-      if (def.category === "fill") {
+-        expect(def.inputUniform).toBeUndefined();
+-        expect(def.glsl.includes("u_image")).toBe(false);
+-      } else {
+-        expect(def.category).toBe("effect");
+-        expect(def.inputUniform).toBeDefined();
+-        expect(def.glsl.includes(def.inputUniform ?? "")).toBe(true);
+-      }
+-    }
+-  });
+-
+-  it("declares a colorArray uniform for every multi-color def and matches its GLSL", () => {
+-    for (const def of PAPER_SHADER_DEFS) {
+-      if (!def.colorArrayParams) continue;
+-      expect(def.glsl.includes(`${def.colorArrayParams.uniform}[`)).toBe(true);
+-      expect(def.glsl.includes(def.colorArrayParams.countUniform)).toBe(true);
+-      const colorParams = def.params.filter((p) => /^color\d+$/.test(p.name));
+-      expect(colorParams.length).toBeGreaterThanOrEqual(2);
+-      expect(colorParams.length).toBeLessThanOrEqual(def.colorArrayParams.max);
+-    }
+-  });
+-
+-  it("references its noise sampler in GLSL wherever needsNoiseTexture is set", () => {
+-    for (const def of PAPER_SHADER_DEFS) {
+-      if (!def.needsNoiseTexture) continue;
+-      expect(def.glsl.includes(def.needsNoiseTexture)).toBe(true);
+-    }
+-  });
+-
+-  it("flows into the motion shader library and the fill/effect aggregators", () => {
+-    const libIds = new Set(MOTION_SHADER_LIBRARY.map((d) => d.id));
+-    for (const def of PAPER_SHADER_DEFS) {
+-      expect(libIds.has(def.id)).toBe(true);
+-      expect(getMotionShaderDef(def.id)).toBe(def);
+-    }
+-    const fillIds = new Set(getMotionShaderFillDefs().map((d) => d.id));
+-    const effectIds = new Set(getMotionShaderEffectDefs().map((d) => d.id));
+-    for (const def of PAPER_SHADER_DEFS) {
+-      if (def.category === "fill") expect(fillIds.has(def.id)).toBe(true);
+-      else expect(effectIds.has(def.id)).toBe(true);
+-    }
+-  });
+-
+-  it("excludes no def that is also present (smoke-exclusion list stays consistent)", () => {
+-    const ids = new Set(PAPER_SHADER_DEFS.map((d) => d.id));
+-    for (const excluded of PAPER_SMOKE_EXCLUSIONS) {
+-      expect(ids.has(excluded)).toBe(false);
+-    }
+-  });
+-});
+-
+-describe.skipIf(!webgl2)("paper shader defs render", () => {
+-  it("compiles every def via validateFragmentSource", () => {
+-    const r = new MotionShaderRenderer();
+-    for (const def of PAPER_SHADER_DEFS) {
+-      const result = r.validateFragmentSource(def.glsl);
+-      expect(result.ok, `${def.id}: ${result.ok ? "" : result.error}`).toBe(true);
+-    }
+-    r.dispose();
+-  });
+-
+-  it("renders non-constant output for a static fill (dot-grid)", () => {
+-    const def = requireDef("paper-dot-grid");
+-    const r = new MotionShaderRenderer();
+-    const params = Object.fromEntries(def.params.map((p) => [p.name, p.default]));
+-    const out = r.render(def, { width: 16, height: 16, time: 0, params });
+-    expect(isConstant(readPixels(requireCanvas(out, def.id)))).toBe(false);
+-    r.dispose();
+-  });
+-
+-  it("animates: t=0 vs t=1 differ for animated fills", () => {
+-    const r = new MotionShaderRenderer();
+-    for (const id of ["paper-mesh-gradient", "paper-smoke-ring", "paper-spiral"]) {
+-      const def = requireDef(id);
+-      const params = Object.fromEntries(def.params.map((p) => [p.name, p.default]));
+-      const a = r.render(def, { width: 16, height: 16, time: 0, params });
+-      const b = r.render(def, { width: 16, height: 16, time: 1, params });
+-      expect(
+-        pixelsDiffer(readPixels(requireCanvas(a, id)), readPixels(requireCanvas(b, id))),
+-        id,
+-      ).toBe(true);
+-    }
+-    r.dispose();
+-  });
+-
+-  it("binds every declared vec4 color uniform in every def", () => {
+-    const AUTO = new Set(["u_resolution", "u_time", "u_progress", "u_pixelRatio", "u_imageAspectRatio"]);
+-    for (const def of PAPER_SHADER_DEFS) {
+-      const declared = [...def.glsl.matchAll(/uniform\s+vec4\s+(u_[A-Za-z0-9_]+)/g)].map((m) => m[1]);
+-      const bound = new Set<string>();
+-      for (const p of def.params) bound.add(`u_${p.name}`);
+-      for (const key of Object.keys(def.staticUniforms ?? {})) bound.add(key);
+-      if (def.colorArrayParams) bound.add(def.colorArrayParams.uniform);
+-      const unbound = declared.filter((u) => !bound.has(u) && !AUTO.has(u));
+-      expect(unbound, `${def.id} has unbound vec4 color uniforms: ${unbound.join(", ")}`).toEqual([]);
+-    }
+-  });
+-});
+diff --git a/packages/core/src/motion/shaders/paper-shaders.ts b/packages/core/src/motion/shaders/paper-shaders.ts
+deleted file mode 100644
+index 913068f..0000000
+--- a/packages/core/src/motion/shaders/paper-shaders.ts
++++ /dev/null
+@@ -1,742 +0,0 @@
+-// Adapted from @paper-design/shaders (https://github.com/paper-design/shaders), Apache-2.0.
+-import {
+-  ShaderFitOptions,
+-  defaultObjectSizing,
+-  defaultPatternSizing,
+-  colorPanelsFragmentShader,
+-  ditheringFragmentShader,
+-  dotGridFragmentShader,
+-  dotOrbitFragmentShader,
+-  flutedGlassFragmentShader,
+-  gemSmokeFragmentShader,
+-  godRaysFragmentShader,
+-  grainGradientFragmentShader,
+-  halftoneCmykFragmentShader,
+-  halftoneDotsFragmentShader,
+-  heatmapFragmentShader,
+-  imageDitheringFragmentShader,
+-  liquidMetalFragmentShader,
+-  meshGradientFragmentShader,
+-  metaballsFragmentShader,
+-  neuroNoiseFragmentShader,
+-  paperTextureFragmentShader,
+-  perlinNoiseFragmentShader,
+-  pulsingBorderFragmentShader,
+-  simplexNoiseFragmentShader,
+-  smokeRingFragmentShader,
+-  spiralFragmentShader,
+-  staticMeshGradientFragmentShader,
+-  staticRadialGradientFragmentShader,
+-  swirlFragmentShader,
+-  voronoiFragmentShader,
+-  warpFragmentShader,
+-  waterFragmentShader,
+-  wavesFragmentShader,
+-} from "@paper-design/shaders";
+-import type { MotionShaderColorArrayParams, MotionShaderDef, MotionShaderParamDef } from "./types";
+-
+-export const PAPER_VERTEX_SHADER = `#version 300 es
+-precision mediump float;
+-
+-layout(location = 0) in vec4 a_position;
+-
+-uniform vec2 u_resolution;
+-uniform float u_pixelRatio;
+-uniform float u_imageAspectRatio;
+-uniform float u_originX;
+-uniform float u_originY;
+-uniform float u_worldWidth;
+-uniform float u_worldHeight;
+-uniform float u_fit;
+-uniform float u_scale;
+-uniform float u_rotation;
+-uniform float u_offsetX;
+-uniform float u_offsetY;
+-
+-out vec2 v_objectUV;
+-out vec2 v_objectBoxSize;
+-out vec2 v_responsiveUV;
+-out vec2 v_responsiveBoxGivenSize;
+-out vec2 v_patternUV;
+-out vec2 v_patternBoxSize;
+-out vec2 v_imageUV;
+-
+-vec3 getBoxSize(float boxRatio, vec2 givenBoxSize) {
+-  vec2 box = vec2(0.);
+-  box.x = boxRatio * min(givenBoxSize.x / boxRatio, givenBoxSize.y);
+-  float noFitBoxWidth = box.x;
+-  if (u_fit == 1.) {
+-    box.x = boxRatio * min(u_resolution.x / boxRatio, u_resolution.y);
+-  } else if (u_fit == 2.) {
+-    box.x = boxRatio * max(u_resolution.x / boxRatio, u_resolution.y);
+-  }
+-  box.y = box.x / boxRatio;
+-  return vec3(box, noFitBoxWidth);
+-}
+-
+-void main() {
+-  gl_Position = a_position;
+-
+-  vec2 uv = gl_Position.xy * .5;
+-  vec2 boxOrigin = vec2(.5 - u_originX, u_originY - .5);
+-  vec2 givenBoxSize = vec2(u_worldWidth, u_worldHeight);
+-  givenBoxSize = max(givenBoxSize, vec2(1.)) * u_pixelRatio;
+-  float r = u_rotation * 3.14159265358979323846 / 180.;
+-  mat2 graphicRotation = mat2(cos(r), sin(r), -sin(r), cos(r));
+-  vec2 graphicOffset = vec2(-u_offsetX, u_offsetY);
+-
+-  float fixedRatio = 1.;
+-  vec2 fixedRatioBoxGivenSize = vec2(
+-  (u_worldWidth == 0.) ? u_resolution.x : givenBoxSize.x,
+-  (u_worldHeight == 0.) ? u_resolution.y : givenBoxSize.y
+-  );
+-
+-  v_objectBoxSize = getBoxSize(fixedRatio, fixedRatioBoxGivenSize).xy;
+-  vec2 objectWorldScale = u_resolution.xy / v_objectBoxSize;
+-
+-  v_objectUV = uv;
+-  v_objectUV *= objectWorldScale;
+-  v_objectUV += boxOrigin * (objectWorldScale - 1.);
+-  v_objectUV += graphicOffset;
+-  v_objectUV /= u_scale;
+-  v_objectUV = graphicRotation * v_objectUV;
+-
+-  v_responsiveBoxGivenSize = vec2(
+-  (u_worldWidth == 0.) ? u_resolution.x : givenBoxSize.x,
+-  (u_worldHeight == 0.) ? u_resolution.y : givenBoxSize.y
+-  );
+-  float responsiveRatio = v_responsiveBoxGivenSize.x / v_responsiveBoxGivenSize.y;
+-  vec2 responsiveBoxSize = getBoxSize(responsiveRatio, v_responsiveBoxGivenSize).xy;
+-  vec2 responsiveBoxScale = u_resolution.xy / responsiveBoxSize;
+-
+-  #ifdef ADD_HELPERS
+-  v_responsiveHelperBox = uv;
+-  v_responsiveHelperBox *= responsiveBoxScale;
+-  v_responsiveHelperBox += boxOrigin * (responsiveBoxScale - 1.);
+-  #endif
+-
+-  v_responsiveUV = uv;
+-  v_responsiveUV *= responsiveBoxScale;
+-  v_responsiveUV += boxOrigin * (responsiveBoxScale - 1.);
+-  v_responsiveUV += graphicOffset;
+-  v_responsiveUV /= u_scale;
+-  v_responsiveUV.x *= responsiveRatio;
+-  v_responsiveUV = graphicRotation * v_responsiveUV;
+-  v_responsiveUV.x /= responsiveRatio;
+-
+-  float patternBoxRatio = givenBoxSize.x / givenBoxSize.y;
+-  vec2 patternBoxGivenSize = vec2(
+-  (u_worldWidth == 0.) ? u_resolution.x : givenBoxSize.x,
+-  (u_worldHeight == 0.) ? u_resolution.y : givenBoxSize.y
+-  );
+-  patternBoxRatio = patternBoxGivenSize.x / patternBoxGivenSize.y;
+-
+-  vec3 boxSizeData = getBoxSize(patternBoxRatio, patternBoxGivenSize);
+-  v_patternBoxSize = boxSizeData.xy;
+-  float patternBoxNoFitBoxWidth = boxSizeData.z;
+-  vec2 patternBoxScale = u_resolution.xy / v_patternBoxSize;
+-
+-  v_patternUV = uv;
+-  v_patternUV += graphicOffset / patternBoxScale;
+-  v_patternUV += boxOrigin;
+-  v_patternUV -= boxOrigin / patternBoxScale;
+-  v_patternUV *= u_resolution.xy;
+-  v_patternUV /= u_pixelRatio;
+-  if (u_fit > 0.) {
+-    v_patternUV *= (patternBoxNoFitBoxWidth / v_patternBoxSize.x);
+-  }
+-  v_patternUV /= u_scale;
+-  v_patternUV = graphicRotation * v_patternUV;
+-  v_patternUV += boxOrigin / patternBoxScale;
+-  v_patternUV -= boxOrigin;
+-  v_patternUV *= .01;
+-
+-  vec2 imageBoxSize;
+-  if (u_fit == 1.) {
+-    imageBoxSize.x = min(u_resolution.x / u_imageAspectRatio, u_resolution.y) * u_imageAspectRatio;
+-  } else if (u_fit == 2.) {
+-    imageBoxSize.x = max(u_resolution.x / u_imageAspectRatio, u_resolution.y) * u_imageAspectRatio;
+-  } else {
+-    imageBoxSize.x = min(10.0, 10.0 / u_imageAspectRatio * u_imageAspectRatio);
+-  }
+-  imageBoxSize.y = imageBoxSize.x / u_imageAspectRatio;
+-  vec2 imageBoxScale = u_resolution.xy / imageBoxSize;
+-
+-  v_imageUV = uv;
+-  v_imageUV *= imageBoxScale;
+-  v_imageUV += boxOrigin * (imageBoxScale - 1.);
+-  v_imageUV += graphicOffset;
+-  v_imageUV /= u_scale;
+-  v_imageUV.x *= u_imageAspectRatio;
+-  v_imageUV = graphicRotation * v_imageUV;
+-  v_imageUV.x /= u_imageAspectRatio;
+-
+-  v_imageUV += .5;
+-  v_imageUV.y = 1. - v_imageUV.y;
+-}
+-`;
+-
+-interface Sizing {
+-  readonly fit: keyof typeof ShaderFitOptions;
+-  readonly scale: number;
+-  readonly rotation: number;
+-  readonly offsetX: number;
+-  readonly offsetY: number;
+-  readonly originX: number;
+-  readonly originY: number;
+-  readonly worldWidth: number;
+-  readonly worldHeight: number;
+-}
+-
+-function sizingUniforms(sizing: Sizing, imageAspectRatio: number): Readonly<Record<string, number>> {
+-  return {
+-    u_pixelRatio: 1,
+-    u_imageAspectRatio: imageAspectRatio,
+-    u_originX: sizing.originX,
+-    u_originY: sizing.originY,
+-    u_worldWidth: sizing.worldWidth,
+-    u_worldHeight: sizing.worldHeight,
+-    u_fit: ShaderFitOptions[sizing.fit],
+-    u_scale: sizing.scale,
+-    u_rotation: sizing.rotation,
+-    u_offsetX: sizing.offsetX,
+-    u_offsetY: sizing.offsetY,
+-  };
+-}
+-
+-const PATTERN_STATIC = sizingUniforms(defaultPatternSizing, 1);
+-const OBJECT_STATIC = sizingUniforms(defaultObjectSizing, 1);
+-const IMAGE_STATIC: Readonly<Record<string, number>> = {
+-  ...sizingUniforms(defaultObjectSizing, 1),
+-  u_isImage: 1,
+-};
+-
+-function num(
+-  name: string,
+-  label: string,
+-  def: number,
+-  min: number,
+-  max: number,
+-  step: number,
+-): MotionShaderParamDef {
+-  return { name, label, type: "number", default: def, min, max, step };
+-}
+-
+-function color(name: string, label: string, hex: string): MotionShaderParamDef {
+-  return { name, label, type: "color", default: hex, min: 0, max: 1, step: 1 };
+-}
+-
+-function colors(palette: readonly string[]): readonly MotionShaderParamDef[] {
+-  return palette.map((hex, index) =>
+-    color(`color${index + 1}`, `Color ${index + 1}`, hex),
+-  );
+-}
+-
+-function colorArray(uniform: string, countUniform: string, max: number): MotionShaderColorArrayParams {
+-  return { uniform, countUniform, max };
+-}
+-
+-interface PaperEntry {
+-  readonly id: string;
+-  readonly name: string;
+-  readonly category: "fill" | "effect";
+-  readonly glsl: string;
+-  readonly staticUniforms: Readonly<Record<string, number>>;
+-  readonly params: readonly MotionShaderParamDef[];
+-  readonly colorArrayParams?: MotionShaderColorArrayParams;
+-  readonly needsNoiseTexture?: string;
+-  readonly inputUniform?: string;
+-}
+-
+-const NOISE = "u_noiseTexture";
+-const IMAGE = "u_image";
+-const COLORS = colorArray("u_colors", "u_colorsCount", 10);
+-
+-const ENTRIES: readonly PaperEntry[] = [
+-  {
+-    id: "paper-mesh-gradient",
+-    name: "Mesh Gradient",
+-    category: "fill",
+-    glsl: meshGradientFragmentShader,
+-    staticUniforms: OBJECT_STATIC,
+-    colorArrayParams: COLORS,
+-    params: [
+-      ...colors(["#e0eaff", "#241d9a", "#f75092", "#9f50d3"]),
+-      num("distortion", "Distortion", 0.8, 0, 1, 0.01),
+-      num("swirl", "Swirl", 0.6, 0, 1, 0.01),
+-      num("grainOverlay", "Grain", 0, 0, 1, 0.01),
+-    ],
+-  },
+-  {
+-    id: "paper-static-mesh-gradient",
+-    name: "Static Mesh Gradient",
+-    category: "fill",
+-    glsl: staticMeshGradientFragmentShader,
+-    staticUniforms: OBJECT_STATIC,
+-    colorArrayParams: COLORS,
+-    params: [
+-      ...colors(["#ffad0a", "#6200ff", "#e2a3ff", "#ff99fd"]),
+-      num("positions", "Positions", 3, 0, 8, 0.1),
+-      num("waveX", "Wave X", 0.5, 0, 1, 0.01),
+-      num("waveY", "Wave Y", 0.5, 0, 1, 0.01),
+-    ],
+-  },
+-  {
+-    id: "paper-static-radial-gradient",
+-    name: "Static Radial Gradient",
+-    category: "fill",
+-    glsl: staticRadialGradientFragmentShader,
+-    staticUniforms: OBJECT_STATIC,
+-    colorArrayParams: COLORS,
+-    params: [
+-      ...colors(["#00bbff", "#00ffe1", "#ffffff"]),
+-      color("colorBack", "Background", "#000000"),
+-      num("radius", "Radius", 0.5, 0, 2, 0.01),
+-      num("falloff", "Falloff", 0, -1, 1, 0.01),
+-      num("mixing", "Mixing", 0.5, 0, 1, 0.01),
+-    ],
+-  },
+-  {
+-    id: "paper-smoke-ring",
+-    name: "Smoke Ring",
+-    category: "fill",
+-    glsl: smokeRingFragmentShader,
+-    staticUniforms: OBJECT_STATIC,
+-    colorArrayParams: COLORS,
+-    needsNoiseTexture: NOISE,
+-    params: [
+-      ...colors(["#ffffff", "#ffca0a", "#fc6203"]),
+-      color("colorBack", "Background", "#000000"),
+-      num("radius", "Radius", 0.5, 0, 1, 0.01),
+-      num("thickness", "Thickness", 0.5, 0, 1, 0.01),
+-      num("noiseScale", "Noise Scale", 1.6, 0, 4, 0.01),
+-    ],
+-  },
+-  {
+-    id: "paper-neuro-noise",
+-    name: "Neuro Noise",
+-    category: "fill",
+-    glsl: neuroNoiseFragmentShader,
+-    staticUniforms: PATTERN_STATIC,
+-    params: [
+-      color("colorFront", "Front", "#ffffff"),
+-      color("colorMid", "Mid", "#47a6ff"),
+-      color("colorBack", "Background", "#000000"),
+-      num("brightness", "Brightness", 1.3, 0, 3, 0.01),
+-      num("contrast", "Contrast", 1, 0, 3, 0.01),
+-    ],
+-  },
+-  {
+-    id: "paper-metaballs",
+-    name: "Metaballs",
+-    category: "fill",
+-    glsl: metaballsFragmentShader,
+-    staticUniforms: OBJECT_STATIC,
+-    colorArrayParams: colorArray("u_colors", "u_colorsCount", 8),
+-    needsNoiseTexture: NOISE,
+-    params: [
+-      ...colors(["#6e33cc", "#ff5500", "#ffc105"]),
+-      color("colorBack", "Background", "#000000"),
+-      num("count", "Count", 6, 1, 8, 1),
+-      num("size", "Size", 1, 0, 1, 0.01),
+-      num("sizeRange", "Size Range", 0.5, 0, 1, 0.01),
+-    ],
+-  },
+-  {
+-    id: "paper-god-rays",
+-    name: "God Rays",
+-    category: "fill",
+-    glsl: godRaysFragmentShader,
+-    staticUniforms: OBJECT_STATIC,
+-    colorArrayParams: colorArray("u_colors", "u_colorsCount", 5),
+-    needsNoiseTexture: NOISE,
+-    params: [
+-      ...colors(["#a600ff", "#6200ff", "#33fff5"]),
+-      color("colorBack", "Background", "#000000"),
+-      num("intensity", "Intensity", 1, 0, 2, 0.01),
+-      num("density", "Density", 0.4, 0, 1, 0.01),
+-      num("spotty", "Spotty", 0.3, 0, 1, 0.01),
+-    ],
+-  },
+-  {
+-    id: "paper-spiral",
+-    name: "Spiral",
+-    category: "fill",
+-    glsl: spiralFragmentShader,
+-    staticUniforms: PATTERN_STATIC,
+-    params: [
+-      color("colorFront", "Front", "#79d1ff"),
+-      color("colorBack", "Background", "#001429"),
+-      num("density", "Density", 0.5, 0, 1, 0.01),
+-      num("distortion", "Distortion", 0.2, 0, 1, 0.01),
+-      num("strokeWidth", "Stroke Width", 0.5, 0, 1, 0.01),
+-    ],
+-  },
+-  {
+-    id: "paper-swirl",
+-    name: "Swirl",
+-    category: "fill",
+-    glsl: swirlFragmentShader,
+-    staticUniforms: OBJECT_STATIC,
+-    colorArrayParams: COLORS,
+-    params: [
+-      ...colors(["#ffd1d1", "#ff8a8a", "#660000"]),
+-      color("colorBack", "Background", "#330000"),
+-      num("bandCount", "Bands", 4, 1, 12, 1),
+-      num("twist", "Twist", 0.3, 0, 1, 0.01),
+-      num("proportion", "Proportion", 0.5, 0, 1, 0.01),
+-    ],
+-  },
+-  {
+-    id: "paper-warp",
+-    name: "Warp",
+-    category: "fill",
+-    glsl: warpFragmentShader,
+-    staticUniforms: PATTERN_STATIC,
+-    colorArrayParams: COLORS,
+-    needsNoiseTexture: NOISE,
+-    params: [
+-      ...colors(["#121212", "#9470ff", "#8838ff"]),
+-      num("proportion", "Proportion", 0.5, 0, 1, 0.01),
+-      num("distortion", "Distortion", 0.25, 0, 1, 0.01),
+-      num("swirl", "Swirl", 0.8, 0, 1, 0.01),
+-      num("softness", "Softness", 1, 0, 1, 0.01),
+-    ],
+-  },
+-  {
+-    id: "paper-voronoi",
+-    name: "Voronoi",
+-    category: "fill",
+-    glsl: voronoiFragmentShader,
+-    staticUniforms: PATTERN_STATIC,
+-    colorArrayParams: colorArray("u_colors", "u_colorsCount", 5),
+-    needsNoiseTexture: NOISE,
+-    params: [
+-      ...colors(["#ff8247", "#ffe53d", "#83c9fb"]),
+-      color("colorGap", "Gap", "#2e0000"),
+-      num("scale", "Zoom", 1, 0.1, 4, 0.01),
+-      num("distortion", "Distortion", 0.3, 0, 1, 0.01),
+-      num("gap", "Gap Width", 0.05, 0, 0.5, 0.01),
+-    ],
+-  },
+-  {
+-    id: "paper-simplex-noise",
+-    name: "Simplex Noise",
+-    category: "fill",
+-    glsl: simplexNoiseFragmentShader,
+-    staticUniforms: PATTERN_STATIC,
+-    colorArrayParams: COLORS,
+-    params: [
+-      ...colors(["#4449cf", "#ffd1e0", "#f94446"]),
+-      num("scale", "Zoom", 1, 0.1, 4, 0.01),
+-      num("softness", "Softness", 0.5, 0, 1, 0.01),
+-      num("stepsPerColor", "Steps", 1, 1, 8, 1),
+-    ],
+-  },
+-  {
+-    id: "paper-perlin-noise",
+-    name: "Perlin Noise",
+-    category: "fill",
+-    glsl: perlinNoiseFragmentShader,
+-    staticUniforms: PATTERN_STATIC,
+-    params: [
+-      color("colorFront", "Front", "#fccff7"),
+-      color("colorBack", "Background", "#632ad5"),
+-      num("proportion", "Proportion", 0.5, 0, 1, 0.01),
+-      num("softness", "Softness", 0.5, 0, 1, 0.01),
+-      num("octaveCount", "Octaves", 2, 1, 8, 1),
+-    ],
+-  },
+-  {
+-    id: "paper-grain-gradient",
+-    name: "Grain Gradient",
+-    category: "fill",
+-    glsl: grainGradientFragmentShader,
+-    staticUniforms: OBJECT_STATIC,
+-    colorArrayParams: colorArray("u_colors", "u_colorsCount", 7),
+-    needsNoiseTexture: NOISE,
+-    params: [
+-      ...colors(["#7300ff", "#eba8ff", "#00bfff"]),
+-      color("colorBack", "Background", "#000000"),
+-      num("softness", "Softness", 0.5, 0, 1, 0.01),
+-      num("intensity", "Grain", 0.5, 0, 1, 0.01),
+-      num("noise", "Noise", 0.5, 0, 1, 0.01),
+-    ],
+-  },
+-  {
+-    id: "paper-pulsing-border",
+-    name: "Pulsing Border",
+-    category: "fill",
+-    glsl: pulsingBorderFragmentShader,
+-    staticUniforms: OBJECT_STATIC,
+-    colorArrayParams: colorArray("u_colors", "u_colorsCount", 5),
+-    needsNoiseTexture: NOISE,
+-    params: [
+-      ...colors(["#0dc1fd", "#d915ef", "#ff3f2e"]),
+-      color("colorBack", "Background", "#000000"),
+-      num("thickness", "Thickness", 0.1, 0, 1, 0.01),
+-      num("intensity", "Intensity", 0.5, 0, 1, 0.01),
+-      num("pulse", "Pulse", 0, 0, 1, 0.01),
+-    ],
+-  },
+-  {
+-    id: "paper-dot-orbit",
+-    name: "Dot Orbit",
+-    category: "fill",
+-    glsl: dotOrbitFragmentShader,
+-    staticUniforms: PATTERN_STATIC,
+-    colorArrayParams: COLORS,
+-    needsNoiseTexture: NOISE,
+-    params: [
+-      ...colors(["#ffc96b", "#ff6200", "#ff2f00"]),
+-      color("colorBack", "Background", "#000000"),
+-      num("size", "Size", 0.5, 0, 1, 0.01),
+-      num("sizeRange", "Size Range", 0.5, 0, 1, 0.01),
+-      num("spreading", "Spreading", 0.5, 0, 1, 0.01),
+-    ],
+-  },
+-  {
+-    id: "paper-dot-grid",
+-    name: "Dot Grid",
+-    category: "fill",
+-    glsl: dotGridFragmentShader,
+-    staticUniforms: PATTERN_STATIC,
+-    params: [
+-      color("colorFill", "Fill", "#ffffff"),
+-      color("colorBack", "Background", "#000000"),
+-      num("dotSize", "Dot Size", 2, 0.5, 20, 0.1),
+-      num("gapX", "Gap X", 32, 4, 128, 1),
+-      num("gapY", "Gap Y", 32, 4, 128, 1),
+-    ],
+-  },
+-  {
+-    id: "paper-waves",
+-    name: "Waves",
+-    category: "fill",
+-    glsl: wavesFragmentShader,
+-    staticUniforms: PATTERN_STATIC,
+-    params: [
+-      color("colorFront", "Front", "#ffbb00"),
+-      color("colorBack", "Background", "#000000"),
+-      num("amplitude", "Amplitude", 0.5, 0, 1, 0.01),
+-      num("frequency", "Frequency", 0.5, 0, 1, 0.01),
+-      num("spacing", "Spacing", 0.5, 0, 1, 0.01),
+-    ],
+-  },
+-  {
+-    id: "paper-color-panels",
+-    name: "Color Panels",
+-    category: "fill",
+-    glsl: colorPanelsFragmentShader,
+-    staticUniforms: OBJECT_STATIC,
+-    colorArrayParams: colorArray("u_colors", "u_colorsCount", 7),
+-    params: [
+-      ...colors(["#ff9d00", "#fd4f30", "#809bff"]),
+-      color("colorBack", "Background", "#000000"),
+-      num("density", "Density", 0.5, 0, 1, 0.01),
+-      num("angle1", "Angle 1", 0, -1, 1, 0.01),
+-      num("blur", "Blur", 0.2, 0, 1, 0.01),
+-    ],
+-  },
+-  {
+-    id: "paper-dithering",
+-    name: "Dithering",
+-    category: "fill",
+-    glsl: ditheringFragmentShader,
+-    staticUniforms: PATTERN_STATIC,
+-    params: [
+-      color("colorFront", "Front", "#00b2ff"),
+-      color("colorBack", "Background", "#000000"),
+-      num("pxSize", "Pixel Size", 2, 1, 16, 0.5),
+-      num("shape", "Shape", 1, 0, 3, 1),
+-      num("type", "Type", 1, 0, 4, 1),
+-    ],
+-  },
+-  {
+-    id: "paper-water",
+-    name: "Water",
+-    category: "effect",
+-    glsl: waterFragmentShader,
+-    staticUniforms: IMAGE_STATIC,
+-    inputUniform: IMAGE,
+-    params: [
+-      color("colorHighlight", "Highlight", "#ffffff"),
+-      num("size", "Size", 0.5, 0, 1, 0.01),
+-      num("waves", "Waves", 0.5, 0, 1, 0.01),
+-      num("highlights", "Highlights", 0.5, 0, 1, 0.01),
+-      num("caustic", "Caustic", 0.5, 0, 1, 0.01),
+-    ],
+-  },
+-  {
+-    id: "paper-paper-texture",
+-    name: "Paper Texture",
+-    category: "effect",
+-    glsl: paperTextureFragmentShader,
+-    staticUniforms: {
+-      ...IMAGE_STATIC,
+-      u_contrast: 0.3,
+-      u_fiberSize: 0.2,
+-      u_crumpleSize: 0.35,
+-      u_foldCount: 5,
+-      u_drops: 0.2,
+-      u_seed: 5.8,
+-    },
+-    inputUniform: IMAGE,
+-    needsNoiseTexture: NOISE,
+-    params: [
+-      color("colorFront", "Texture Color", "#9fadbc"),
+-      color("colorBack", "Paper Color", "#ffffff"),
+-      num("roughness", "Roughness", 0.4, 0, 1, 0.01),
+-      num("crumples", "Crumples", 0.3, 0, 1, 0.01),
+-      num("folds", "Folds", 0.65, 0, 1, 0.01),
+-      num("fiber", "Fiber", 0.3, 0, 1, 0.01),
+-      num("fade", "Fade", 0, 0, 1, 0.01),
+-    ],
+-  },
+-  {
+-    id: "paper-fluted-glass",
+-    name: "Fluted Glass",
+-    category: "effect",
+-    glsl: flutedGlassFragmentShader,
+-    staticUniforms: IMAGE_STATIC,
+-    inputUniform: IMAGE,
+-    params: [
+-      num("size", "Size", 0.5, 0, 1, 0.01),
+-      num("distortion", "Distortion", 0.5, 0, 1, 0.01),
+-      num("shift", "Shift", 0.5, 0, 1, 0.01),
+-      num("blur", "Blur", 0.2, 0, 1, 0.01),
+-      num("highlights", "Highlights", 0.5, 0, 1, 0.01),
+-    ],
+-  },
+-  {
+-    id: "paper-image-dithering",
+-    name: "Image Dithering",
+-    category: "effect",
+-    glsl: imageDitheringFragmentShader,
+-    staticUniforms: IMAGE_STATIC,
+-    inputUniform: IMAGE,
+-    params: [
+-      color("colorFront", "Front", "#94ffaf"),
+-      color("colorBack", "Background", "#000c38"),
+-      num("pxSize", "Pixel Size", 2, 1, 16, 0.5),
+-      num("type", "Type", 1, 0, 4, 1),
+-      num("colorSteps", "Color Steps", 2, 1, 8, 1),
+-    ],
+-  },
+-  {
+-    id: "paper-halftone-dots",
+-    name: "Halftone Dots",
+-    category: "effect",
+-    glsl: halftoneDotsFragmentShader,
+-    staticUniforms: IMAGE_STATIC,
+-    inputUniform: IMAGE,
+-    params: [
+-      color("colorFront", "Front", "#2b2b2b"),
+-      color("colorBack", "Background", "#f2f1e8"),
+-      num("size", "Size", 0.5, 0, 1, 0.01),
+-      num("radius", "Radius", 0.5, 0, 1, 0.01),
+-      num("contrast", "Contrast", 0.5, 0, 1, 0.01),
+-    ],
+-  },
+-  {
+-    id: "paper-halftone-cmyk",
+-    name: "Halftone CMYK",
+-    category: "effect",
+-    glsl: halftoneCmykFragmentShader,
+-    staticUniforms: {
+-      ...IMAGE_STATIC,
+-      u_type: 1,
+-      u_grainSize: 0.5,
+-      u_grainMixer: 0,
+-      u_grainOverlay: 0,
+-      u_gridNoise: 0.2,
+-      u_floodC: 0.15,
+-      u_floodM: 0,
+-      u_floodY: 0,
+-      u_floodK: 0,
+-      u_gainC: 0.3,
+-      u_gainM: 0,
+-      u_gainY: 0.2,
+-      u_gainK: 0,
+-    },
+-    inputUniform: IMAGE,
+-    needsNoiseTexture: NOISE,
+-    params: [
+-      color("colorBack", "Paper", "#fbfaf5"),
+-      color("colorC", "Cyan", "#00b4ff"),
+-      color("colorM", "Magenta", "#fc519f"),
+-      color("colorY", "Yellow", "#ffd800"),
+-      color("colorK", "Key", "#231f20"),
+-      num("size", "Size", 0.2, 0, 1, 0.01),
+-      num("contrast", "Contrast", 1, 0, 1, 0.01),
+-      num("softness", "Softness", 1, 0, 1, 0.01),
+-      num("minDot", "Min Dot", 0.1, 0, 1, 0.01),
+-    ],
+-  },
+-  {
+-    id: "paper-heatmap",
+-    name: "Heatmap",
+-    category: "effect",
+-    glsl: heatmapFragmentShader,
+-    staticUniforms: IMAGE_STATIC,
+-    inputUniform: IMAGE,
+-    colorArrayParams: COLORS,
+-    params: [
+-      ...colors(["#11206a", "#6bd7ff", "#ff4c00"]),
+-      num("contour", "Contour", 0.5, 0, 1, 0.01),
+-      num("innerGlow", "Inner Glow", 0.5, 0, 1, 0.01),
+-      num("outerGlow", "Outer Glow", 0.5, 0, 1, 0.01),
+-    ],
+-  },
+-  {
+-    id: "paper-liquid-metal",
+-    name: "Liquid Metal",
+-    category: "effect",
+-    glsl: liquidMetalFragmentShader,
+-    staticUniforms: IMAGE_STATIC,
+-    inputUniform: IMAGE,
+-    params: [
+-      color("colorTint", "Tint", "#ffffff"),
+-      num("repetition", "Repetition", 3, 1, 8, 1),
+-      num("softness", "Softness", 0.5, 0, 1, 0.01),
+-      num("shiftRed", "Shift Red", 0.3, 0, 1, 0.01),
+-      num("distortion", "Distortion", 0.2, 0, 1, 0.01),
+-    ],
+-  },
+-  {
+-    id: "paper-gem-smoke",
+-    name: "Gem Smoke",
+-    category: "effect",
+-    glsl: gemSmokeFragmentShader,
+-    staticUniforms: IMAGE_STATIC,
+-    inputUniform: IMAGE,
+-    colorArrayParams: colorArray("u_colors", "u_colorsCount", 6),
+-    params: [
+-      ...colors(["#333333", "#e7e6df", "#fafaf5"]),
+-      num("size", "Size", 0.5, 0, 1, 0.01),
+-      num("innerGlow", "Inner Glow", 0.5, 0, 1, 0.01),
+-      num("outerGlow", "Outer Glow", 0.5, 0, 1, 0.01),
+-    ],
+-  },
+-];
+-
+-export const PAPER_SMOKE_EXCLUSIONS: readonly string[] = [];
+-
+-const EXCLUDED = new Set(PAPER_SMOKE_EXCLUSIONS);
+-
+-export const PAPER_SHADER_DEFS: readonly MotionShaderDef[] = ENTRIES.filter(
+-  (entry) => !EXCLUDED.has(entry.id),
+-).map((entry) => ({
+-  id: entry.id,
+-  name: entry.name,
+-  category: entry.category,
+-  glsl: entry.glsl,
+-  params: entry.params,
+-  origin: "builtin",
+-  collection: "Paper",
+-  vertexShader: PAPER_VERTEX_SHADER,
+-  staticUniforms: entry.staticUniforms,
+-  ...(entry.colorArrayParams ? { colorArrayParams: entry.colorArrayParams } : {}),
+-  ...(entry.needsNoiseTexture ? { needsNoiseTexture: entry.needsNoiseTexture } : {}),
+-  ...(entry.inputUniform ? { inputUniform: entry.inputUniform } : {}),
+-}));
+diff --git a/packages/core/src/multicam/silero-vad.ts b/packages/core/src/multicam/silero-vad.ts
+index 17b6a09..1048a8e 100644
+--- a/packages/core/src/multicam/silero-vad.ts
++++ b/packages/core/src/multicam/silero-vad.ts
+@@ -3,8 +3,11 @@ import type { MulticamVadTrack } from "./automatic-edit";
+ export const SILERO_VAD_SAMPLE_RATE = 16_000;
+ export const SILERO_VAD_CHUNK_SAMPLES = 512;
+ export const SILERO_VAD_CONTEXT_SAMPLES = 64;
++// The Academy serves the model itself (/editor/vendor/models/, copied at build time).
+ export const DEFAULT_SILERO_VAD_MODEL_URL =
+-  "https://cdn.jsdelivr.net/gh/snakers4/silero-vad@v6.2.1/src/silero_vad/data/silero_vad.onnx";
++  (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL === "/editor/" && typeof location !== "undefined"
++    ? new URL("/editor/vendor/models/silero_vad.onnx", location.href).href
++    : "https://cdn.jsdelivr.net/gh/snakers4/silero-vad@v6.2.1/src/silero_vad/data/silero_vad.onnx";
+ 
+ interface VadTensorLike {
+   data: ArrayLike<number | bigint>;
+diff --git a/packages/core/src/video/decode-worker.ts b/packages/core/src/video/decode-worker.ts
+index 3cc0e7e..1cd8673 100644
+--- a/packages/core/src/video/decode-worker.ts
++++ b/packages/core/src/video/decode-worker.ts
+@@ -37,6 +37,15 @@ interface CachedResource {
+   blobUrl: string;
+ }
+ 
++/**
++ * Where the decoder worker (built from a string, so it can't resolve "mediabunny") loads MediaBunny:
++ * from this site where the Academy serves the editor (/editor/vendor/, copied at build time), else esm.sh.
++ */
++const MEDIABUNNY_URL: string =
++  (import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL === "/editor/" && typeof location !== "undefined"
++    ? new URL("/editor/vendor/mediabunny.mjs", location.href).href
++    : "https://esm.sh/mediabunny@1.25.3";
++
+ const resourceCache = new Map<string, CachedResource>();
+ let workerId = 0;
+ let mediabunnyModule: typeof import("mediabunny") | null = null;
+@@ -51,7 +60,7 @@ async function loadMediaBunny(): Promise<typeof import("mediabunny") | null> {
+   } catch {
+     try {
+       mediabunnyModule = (await import(
+-        "https://esm.sh/mediabunny@1.25.3" as string
++        MEDIABUNNY_URL
+       )) as typeof import("mediabunny");
+       return mediabunnyModule;
+     } catch {
+@@ -236,7 +245,7 @@ async function loadMediaBunny() {
+  return mediabunnyModule;
+  } catch (error) {
+  try {
+- mediabunnyModule = await import("https://esm.sh/mediabunny@1.25.3");
++ mediabunnyModule = await import("${MEDIABUNNY_URL}");
+  mediabunnyAvailable = true;
+  return mediabunnyModule;
+  } catch (cdnError) {
+diff --git a/packages/core/src/video/stabilization/vidstab-engine.ts b/packages/core/src/video/stabilization/vidstab-engine.ts
+index 16b912d..b56e2eb 100644
+--- a/packages/core/src/video/stabilization/vidstab-engine.ts
++++ b/packages/core/src/video/stabilization/vidstab-engine.ts
+@@ -47,6 +47,10 @@ export class VidstabEngine {
+   }
+ 
+   private async doLoad(onProgress?: (progress: VidstabProgress) => void): Promise<void> {
++    // The Academy loads nothing from outside: OpenReel's own ffmpeg build with vidstab isn't served there.
++    if ((import.meta as { env?: { BASE_URL?: string } }).env?.BASE_URL === "/editor/") {
++      throw new Error("Stabilisation isn't available in the Academy: it needs a program the Academy doesn't load from outside.");
++    }
+     try {
+       const { FFmpeg } = await import("@ffmpeg/ffmpeg");
+       const { toBlobURL } = await import("@ffmpeg/util");
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index 713c03b..4f93a96 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -4,6 +4,18 @@ settings:
+   autoInstallPeers: true
+   excludeLinksFromLockfile: false
+ 
++overrides:
++  tar@<8.1.3: 8.1.3
++  dompurify@<3.5.1: 3.5.1
++  protobufjs@>=7.0.0 <7.6.1: ^7.6.1
++  lodash-es@>=4.0.0 <4.17.24: ^4.17.24
++  js-yaml@>=4.0.0 <4.3.2: ^4.3.2
++  hono@<4.12.25: ^4.12.25
++  builder-util-runtime@>=9.0.0 <9.7.0: ^9.7.0
++  nanoid@>=5.0.0 <5.1.16: ^5.1.16
++  zod@>=4.0.0 <4.6.6: ^4.6.6
++  cross-spawn@>=7.0.0 <7.1.0: ^7.1.0
++
+ patchedDependencies:
+   '@ffmpeg/core-mt@0.12.6': 1db576e198964d4a82c691ec4293b9ad610f72c6719dd47353a4b4c214f57406
+   '@ffmpeg/core@0.12.6': 5bfd88f7e0c6a0492ec3a58252eb9a6afe8734f1583a55cd6a8d7212b95ebe32
+@@ -32,14 +44,14 @@ importers:
+         specifier: workspace:*
+         version: link:../../packages/fxpkg
+       hono:
+-        specifier: ^4.11.4
+-        version: 4.12.23
++        specifier: ^4.12.25
++        version: 4.13.19
+       jose:
+         specifier: ^6.2.3
+         version: 6.2.3
+       zod:
+-        specifier: ^4.4.3
+-        version: 4.4.3
++        specifier: ^4.6.6
++        version: 4.6.7
+     devDependencies:
+       '@cloudflare/workers-types':
+         specifier: ^4.20260117.0
+@@ -142,8 +154,8 @@ importers:
+         specifier: ^13.0.0
+         version: 13.0.0
+       zod:
+-        specifier: ^4.4.3
+-        version: 4.4.3
++        specifier: ^4.6.6
++        version: 4.6.7
+       zustand:
+         specifier: ^4.5.2
+         version: 4.5.7(@types/react@19.2.17)(immer@11.0.1)(react@19.2.7)
+@@ -233,8 +245,8 @@ importers:
+         specifier: ^8.0.3
+         version: 8.0.3
+       nanoid:
+-        specifier: ^5.1.11
+-        version: 5.1.11
++        specifier: ^5.1.16
++        version: 5.1.16
+       react:
+         specifier: ^19.2.7
+         version: 19.2.7
+@@ -245,8 +257,8 @@ importers:
+         specifier: ^3.4.0
+         version: 3.4.0
+       zod:
+-        specifier: ^4.4.3
+-        version: 4.4.3
++        specifier: ^4.6.6
++        version: 4.6.7
+     devDependencies:
+       '@eslint/js':
+         specifier: ^9.39.2
+@@ -326,9 +338,6 @@ importers:
+       '@astryxdesign/theme-neutral':
+         specifier: ^0.1.1
+         version: 0.1.1(@astryxdesign/core@0.1.1(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(react@19.2.7)
+-      '@gsap/react':
+-        specifier: ^2.1.2
+-        version: 2.1.2(gsap@3.14.2)(react@19.2.7)
+       '@huggingface/transformers':
+         specifier: 3.8.1
+         version: 3.8.1
+@@ -344,9 +353,6 @@ importers:
+       '@openreel/ui':
+         specifier: workspace:*
+         version: link:../../packages/ui
+-      '@paper-design/shaders-react':
+-        specifier: ^0.0.76
+-        version: 0.0.76(@types/react@19.2.17)(react@19.2.7)
+       '@types/react-syntax-highlighter':
+         specifier: ^15.5.13
+         version: 15.5.13
+@@ -356,9 +362,6 @@ importers:
+       framer-motion:
+         specifier: ^12.23.24
+         version: 12.23.24(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+-      gsap:
+-        specifier: ^3.14.2
+-        version: 3.14.2
+       idb-keyval:
+         specifier: ^6.2.2
+         version: 6.2.2
+@@ -515,12 +518,6 @@ importers:
+       '@mediapipe/tasks-vision':
+         specifier: ^0.10.35
+         version: 0.10.35
+-      '@paper-design/shaders':
+-        specifier: ^0.0.76
+-        version: 0.0.76
+-      gsap:
+-        specifier: ^3.14.2
+-        version: 3.14.2
+       idb-keyval:
+         specifier: ^6.2.2
+         version: 6.2.2
+@@ -605,8 +602,8 @@ importers:
+   packages/fxpkg:
+     dependencies:
+       zod:
+-        specifier: ^4.4.3
+-        version: 4.4.3
++        specifier: ^4.6.6
++        version: 4.6.7
+     devDependencies:
+       typescript:
+         specifier: ^5.4.5
+@@ -618,8 +615,8 @@ importers:
+   packages/image-core:
+     dependencies:
+       zod:
+-        specifier: ^4.4.3
+-        version: 4.4.3
++        specifier: ^4.6.6
++        version: 4.6.7
+     devDependencies:
+       typescript:
+         specifier: ^5.4.5
+@@ -1600,12 +1597,6 @@ packages:
+   '@floating-ui/utils@0.2.10':
+     resolution: {integrity: sha512-aGTxbpbg8/b5JfU1HXSrbH3wXZuLPJcNEcZQFMxLs3oSzgtVu6nFPkbbGGUvBcUjKV2YyB9Wxxabo+HEH9tcRQ==}
+ 
+-  '@gsap/react@2.1.2':
+-    resolution: {integrity: sha512-JqliybO1837UcgH2hVOM4VO+38APk3ECNrsuSM4MuXp+rbf+/2IG2K1YJiqfTcXQHH7XlA0m3ykniFYstfq0Iw==}
+-    peerDependencies:
+-      gsap: ^3.12.5
+-      react: '>=17'
+-
+   '@huggingface/jinja@0.5.9':
+     resolution: {integrity: sha512-uWTG+l3VJRsl7EXxYizuL3P+cCPoc3cRqbWWRcQN0FhejRfbdq0RNhCmbY/YDtnTcz9icdLYuLDjsnz4d8JMuw==}
+     engines: {node: '>=18'}
+@@ -1908,10 +1899,6 @@ packages:
+     resolution: {integrity: sha512-O8jcjabXaleOG9DQ0+ARXWZBTfnP4WNAqzuiJK7ll44AmxGKv/J2M4TPjxjY3znBCfvBXFzucm1twdyFybFqEA==}
+     engines: {node: '>=12'}
+ 
+-  '@isaacs/fs-minipass@4.0.1':
+-    resolution: {integrity: sha512-wgm9Ehl2jpeqP3zw/7mo3kRHFp5MEDhqAdwy1fTGkHAwnkGOVsgpvQhL8B5n1qlb01jV3n/bI0ZfZp5lWA1k4w==}
+-    engines: {node: '>=18.0.0'}
+-
+   '@jest/schemas@29.6.3':
+     resolution: {integrity: sha512-mo5j5X+jIZmJQveBKeS/clAueipV7KgiX1vMgCxam1RNYiqE1w62n0/tJJnHtjW8ZHcQco5gY85jA3mi0L+nSA==}
+     engines: {node: ^14.15.0 || ^16.10.0 || >=18.0.0}
+@@ -2023,6 +2010,7 @@ packages:
+   '@opentelemetry/sdk-trace-base@2.2.0':
+     resolution: {integrity: sha512-xWQgL0Bmctsalg6PaXExmzdedSp3gyKV8mQBwK/j9VGdCDu2fmXIb2gAehBKbkXCpJ4HPkgv3QfoJWRT4dHWbw==}
+     engines: {node: ^18.19.0 || >=20.6.0}
++    deprecated: Use @opentelemetry/sdk-trace package
+     peerDependencies:
+       '@opentelemetry/api': '>=1.3.0 <1.10.0'
+ 
+@@ -2030,18 +2018,6 @@ packages:
+     resolution: {integrity: sha512-R5R9tb2AXs2IRLNKLBJDynhkfmx7mX0vi8NkhZb3gUkPWHn6HXk5J8iQ/dql0U3ApfWym4kXXmBDRGO+oeOfjg==}
+     engines: {node: '>=14'}
+ 
+-  '@paper-design/shaders-react@0.0.76':
+-    resolution: {integrity: sha512-uPJWrYRf6cJdO2H+fuXlahaqz0QjYglNAyUTaRfIInpzCa/d6guxBIK003soAZQFuQ035yg9FhtfFzKNWm+a5A==}
+-    peerDependencies:
+-      '@types/react': ^18 || ^19
+-      react: ^18 || ^19
+-    peerDependenciesMeta:
+-      '@types/react':
+-        optional: true
+-
+-  '@paper-design/shaders@0.0.76':
+-    resolution: {integrity: sha512-AcNDY4J66YQHUfQYFInkCP7M9VOje0od7wLpOR7LtCmc532opJy6ll+h1W9zBovz8tt9U7OADUmJ/qKEXyOX/A==}
+-
+   '@pkgjs/parseargs@0.11.0':
+     resolution: {integrity: sha512-+1VkjdD0QBLPodGrJUeqarH8VAIvQODIbwh9XpP5Syisf7YoQgsJKPNFoqqLQlu+VQ/tVSshMR6loPMn8U+dPg==}
+     engines: {node: '>=14'}
+@@ -2066,29 +2042,26 @@ packages:
+   '@protobufjs/base64@1.1.2':
+     resolution: {integrity: sha512-AZkcAA5vnN/v4PDqKyMR5lx7hZttPDgClv83E//FMNhR2TMcLUhfRUBHCmSl0oi9zMgDDqRUJkSxO3wm85+XLg==}
+ 
+-  '@protobufjs/codegen@2.0.4':
+-    resolution: {integrity: sha512-YyFaikqM5sH0ziFZCN3xDC7zeGaB/d0IUb9CATugHWbd1FRFwWwt4ld4OYMPWu5a3Xe01mGAULCdqhMlPl29Jg==}
++  '@protobufjs/codegen@2.0.5':
++    resolution: {integrity: sha512-zgXFLzW3Ap33e6d0Wlj4MGIm6Ce8O89n/apUaGNB/jx+hw+ruWEp7EwGUshdLKVRCxZW12fp9r40E1mQrf/34g==}
+ 
+-  '@protobufjs/eventemitter@1.1.0':
+-    resolution: {integrity: sha512-j9ednRT81vYJ9OfVuXG6ERSTdEL1xVsNgqpkxMsbIabzSo3goCjDIveeGv5d03om39ML71RdmrGNjG5SReBP/Q==}
++  '@protobufjs/eventemitter@1.1.1':
++    resolution: {integrity: sha512-vW1GmwMZNnL+gMRaovlh9yZX74kc+TTU3FObkkurpMaRtBfLP3ldjS9KQWlwZgraRE0+dheEEoAxdzcJQ8eXZg==}
+ 
+-  '@protobufjs/fetch@1.1.0':
+-    resolution: {integrity: sha512-lljVXpqXebpsijW71PZaCYeIcE5on1w5DlQy5WH6GLbFryLUrBD4932W/E2BSpfRJWseIL4v/KPgBFxDOIdKpQ==}
++  '@protobufjs/fetch@1.1.1':
++    resolution: {integrity: sha512-GpptLrs57adMSuHi3VNj0mAF8dwh36LMaYF6XyJ6JMWlVsc+t42tm1HSEDmOs3A8fC9yyeisgLhsTVQokOZ0zw==}
+ 
+   '@protobufjs/float@1.0.2':
+     resolution: {integrity: sha512-Ddb+kVXlXst9d+R9PfTIxh1EdNkgoRe5tOX6t01f1lYWOvJnSPDBlG241QLzcyPdoNTsblLUdujGSE4RzrTZGQ==}
+ 
+-  '@protobufjs/inquire@1.1.0':
+-    resolution: {integrity: sha512-kdSefcPdruJiFMVSbn801t4vFK7KB/5gd2fYvrxhuJYg8ILrmn9SKSX2tZdV6V+ksulWqS7aXjBcRXl3wHoD9Q==}
+-
+   '@protobufjs/path@1.1.2':
+     resolution: {integrity: sha512-6JOcJ5Tm08dOHAbdR3GrvP+yUUfkjG5ePsHYczMFLq3ZmMkAD98cDgcT2iA1lJ9NVwFd4tH/iSSoe44YWkltEA==}
+ 
+   '@protobufjs/pool@1.1.0':
+     resolution: {integrity: sha512-0kELaGSIDBKvcgS4zkjz1PeddatrjYcmMWOlAuAPwAeccUrPHdUqo/J6LiymHHEiJT5NrF1UVwxY14f+fy4WQw==}
+ 
+-  '@protobufjs/utf8@1.1.0':
+-    resolution: {integrity: sha512-Vvn3zZrhQZkkBE8LSuW3em98c0FwgO4nxzv6OdSxPKJIEKY2bGbHn+mhGIPerzI4twdxaP8/0+06HBpwf345Lw==}
++  '@protobufjs/utf8@1.1.2':
++    resolution: {integrity: sha512-b1UQwcEZ4yCnMCD8DAL1VlbvBJE9/IX4FTIp7BG1xYpf29SLazLSrqUkj4w7Y5y7cCVP6E5tcqqcI0xemPkHug==}
+ 
+   '@radix-ui/number@1.1.1':
+     resolution: {integrity: sha512-MkKCwxlXTgz6CFoJx3pCwn07GKp36+aZyu/u2Ln2VrA5DcdyCZkASEDBTd8x5whTQQL5CiYf4prXKLcgQdv29g==}
+@@ -3202,12 +3175,8 @@ packages:
+   buffer@5.7.1:
+     resolution: {integrity: sha512-EHcyIPBQ4BSGlvjB16k5KgAJ27CIsHY/2JBmCRReo48y9rQ3MaUzWX3KVlBa4U7MyX02HdVj0K7C3WaB3ju7FQ==}
+ 
+-  builder-util-runtime@9.2.4:
+-    resolution: {integrity: sha512-upp+biKpN/XZMLim7aguUyW8s0FUpDvOtK6sbanMFDAMBzpHDqdhgVYm6zc9HJ6nWo7u2Lxk60i2M6Jd3aiNrA==}
+-    engines: {node: '>=12.0.0'}
+-
+-  builder-util-runtime@9.5.1:
+-    resolution: {integrity: sha512-qt41tMfgHTllhResqM5DcnHyDIWNgzHvuY2jDcYP9iaGpkWxTUzV6GQjDeLnlR1/DtdlcsWQbA7sByMpmJFTLQ==}
++  builder-util-runtime@9.7.0:
++    resolution: {integrity: sha512-g/kR520giAFYkSXTzcmF3kqQq7wi8F6N6SzeDgZrqTBN+VHdmgWOyTdD1yD7AATDId/yXLvuP34CxW46/BwCdw==}
+     engines: {node: '>=12.0.0'}
+ 
+   builder-util@24.13.1:
+@@ -3280,14 +3249,6 @@ packages:
+     resolution: {integrity: sha512-Qgzu8kfBvo+cA4962jnP1KkS6Dop5NS6g7R5LFYJr4b8Ub94PPQXUksCw9PvXoeXPRRddRNC5C1JQUR2SMGtnA==}
+     engines: {node: '>= 14.16.0'}
+ 
+-  chownr@2.0.0:
+-    resolution: {integrity: sha512-bIomtDF5KGpdogkLd9VspvFzk9KfpyyGlS8YFVZl7TGPBHL5snIOnxeshwVgPteQ9b4Eydl+pVbIyE1DcvCWgQ==}
+-    engines: {node: '>=10'}
+-
+-  chownr@3.0.0:
+-    resolution: {integrity: sha512-+IxzY9BZOQd/XuYPRmrvEVjF/nqj5kgT4kEq7VofrDoM1MxoRjEWkrCC3EtLi59TVawxTAn+orJwFQcrqEN1+g==}
+-    engines: {node: '>=18'}
+-
+   chromium-pickle-js@0.2.0:
+     resolution: {integrity: sha512-1R5Fho+jBq0DDydt+/vHWj5KJNJCKdARKOCwZUen84I5BreWoLqRLANH1U87eJy1tiASPtMnGqJJq0ZsLoRPOw==}
+ 
+@@ -3402,8 +3363,8 @@ packages:
+   crc@3.8.0:
+     resolution: {integrity: sha512-iX3mfgcTMIq3ZKLIsVFAbv7+Mc10kxabAGQb8HvjA1o3T1PIYprbakQ65d3I+2HGHt6nSKkM9PYjgoJO2KcFBQ==}
+ 
+-  cross-spawn@7.0.6:
+-    resolution: {integrity: sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==}
++  cross-spawn@7.1.2:
++    resolution: {integrity: sha512-8BPK2r+sKWC8sDinRwLwrFMq2lXTBBwzYYEB9LiCznfMurOi4FOvQflq3XOLGG+HPdMSVpe+k/s96+AtDEOgPg==}
+     engines: {node: '>= 8'}
+ 
+   css-mediaquery@0.1.2:
+@@ -3521,8 +3482,8 @@ packages:
+   dom-accessibility-api@0.6.3:
+     resolution: {integrity: sha512-7ZgogeTnjuHbo+ct10G9Ffp0mif17idi0IyWNVA/wcwcm7NPOD/WEHVP3n7n3MhXqxoIYm8d6MuZohYWIZ4T3w==}
+ 
+-  dompurify@3.3.1:
+-    resolution: {integrity: sha512-qkdCKzLNtrgPFP1Vo+98FRzJnBRGe4ffyCea9IwHB1fyxPOeNTHpLKYGd4Uk9xvNoH0ZoOjwZxNptyMwqrId1Q==}
++  dompurify@3.5.1:
++    resolution: {integrity: sha512-9fRTM0QJhaSDzR2y4Ym59AW3J3wvNIsQrFQmDilCsExEA/Daks2t5UXh75tE38PB7v8S2/3+JP1UT89Zo9YvEg==}
+ 
+   dotenv-expand@5.1.0:
+     resolution: {integrity: sha512-YXQl1DSa4/PQyRfgrv6aoNjhasp/p4qs9FjJ4q4cQk+8m4r6k4ZSiEyytKG8f8W9gi8WsQtIObNmKd+tMzNTmA==}
+@@ -3880,10 +3841,6 @@ packages:
+     resolution: {integrity: sha512-hcg3ZmepS30/7BSFqRvoo3DOMQu7IjqxO5nCDt+zM9XWjb33Wg7ziNT+Qvqbuc3+gWpzO02JubVyk2G4Zvo1OQ==}
+     engines: {node: '>=10'}
+ 
+-  fs-minipass@2.1.0:
+-    resolution: {integrity: sha512-V/JgOLFCS+R6Vcq0slCuaeWEdNC3ouDlJMNIsacH2VtALiu9mV4LPrHc5cDl8k5aw6J8jwgWWpiTo5RYhmIzvg==}
+-    engines: {node: '>= 8'}
+-
+   fs.realpath@1.0.0:
+     resolution: {integrity: sha512-OO0pH2lK6a0hZnAdau5ItzHPI6pUlvI7jMVnxUQRtw4owF2wk8lOSabtGDCTP4Ggrg2MbGnWO9X8K1t4+fGMDw==}
+ 
+@@ -3981,9 +3938,6 @@ packages:
+   graceful-fs@4.2.11:
+     resolution: {integrity: sha512-RbJ5/jmFcNNCcDV5o9eTnBLJ/HszWV0P73bc+Ff4nS/rJj+YaS6IGyiOL0VoBYX+l1Wrl3k63h/KrH+nhJ0XvQ==}
+ 
+-  gsap@3.14.2:
+-    resolution: {integrity: sha512-P8/mMxVLU7o4+55+1TCnQrPmgjPKnwkzkXOK1asnR9Jg2lna4tEY5qBJjMmAaOBDDZWtlRjBXjLa0w53G/uBLA==}
+-
+   guid-typescript@1.0.9:
+     resolution: {integrity: sha512-Y8T4vYhEfwJOTbouREvG+3XDsjr8E3kIr7uf+JZ0BYloFsttiHU0WfvANVsR7TxNUJa/WpCnw/Ino/p+DeBhBQ==}
+ 
+@@ -4030,8 +3984,8 @@ packages:
+   highlightjs-vue@1.0.0:
+     resolution: {integrity: sha512-PDEfEF102G23vHmPhLyPboFCD+BkMGu+GuJe2d9/eH4FsCwvgBpnc9n0pGE+ffKdph38s6foEZiEjdgHdzp+IA==}
+ 
+-  hono@4.12.23:
+-    resolution: {integrity: sha512-eIaZ9qDgu7XV0pxOCrg7/WhnQ6Ivm22UcxhXx/A3dcbqbbYgBEkc6e/J/s7j2tS96zoB0S9VBdLwQNCWwUo4LA==}
++  hono@4.13.19:
++    resolution: {integrity: sha512-KmXvQAXwcAHV+muzbIwoJ23niEB5nMoDVr9WcRkU8mvjUECm/1+7v4Jgp7P7a+H6MLFrh+vXrGonGrGS+RQfkA==}
+     engines: {node: '>=16.9.0'}
+ 
+   hosted-git-info@4.1.0:
+@@ -4237,8 +4191,8 @@ packages:
+   js-tokens@9.0.1:
+     resolution: {integrity: sha512-mxa9E9ITFOt0ban3j6L5MpjwegGz6lBQmM1IJkWeBZGcMxto50+eWdjC/52xDbS2vy0k7vIMK0Fe2wfL9OQSpQ==}
+ 
+-  js-yaml@4.1.1:
+-    resolution: {integrity: sha512-qQKT4zQxXl8lLwBtHMWwaTcGfFOZviOJet3Oy/xmGk2gZH677CJM9EvtfdSkgWcATZhj/55JZ0rmy3myCT5lsA==}
++  js-yaml@4.3.2:
++    resolution: {integrity: sha512-SFNOvSJ+Dgf/9An904Yx+CgSlIPCkIpao4qo51lpee25TIRejdH3rhR4EZMGoNx3/TP3O+wzWuiTFl4sqbltzA==}
+     hasBin: true
+ 
+   jscodeshift@17.3.0:
+@@ -4329,8 +4283,8 @@ packages:
+     resolution: {integrity: sha512-iPZK6eYjbxRu3uB4/WZ3EsEIMJFMqAoopl3R+zuq0UjcAm/MO6KCweDgPfP3elTztoKP3KtnVHxTn2NHBSDVUw==}
+     engines: {node: '>=10'}
+ 
+-  lodash-es@4.17.23:
+-    resolution: {integrity: sha512-kVI48u3PZr38HdYz98UmfPnXl2DXrpdctLrFLCd3kOx1xUkOmpFPx7gCWWM5MPkL/fD8zb+Ph0QzjGFs4+hHWg==}
++  lodash-es@4.18.1:
++    resolution: {integrity: sha512-J8xewKD/Gk22OZbhpOVSwcs60zhd95ESDwezOFuA3/099925PdHJ7OFHNTGtajL3AlZkykD32HykiMo+BIBI8A==}
+ 
+   lodash.defaults@4.2.0:
+     resolution: {integrity: sha512-qjxPLHd3r5DnsdGacqOMU6pb/avJzdh9tFX2ymgoZE27BmjXrNy/y4LoaiTeAb+O3gL8AfpJGtqfX/ae2leYYQ==}
+@@ -4624,31 +4578,10 @@ packages:
+   minimist@1.2.8:
+     resolution: {integrity: sha512-2yyAR8qBkN3YuheJanUpWC5U3bb5osDywNB8RzDVlDwDHbocAJveqqj1u8+SVD7jkWT4yvsHCpWqqWqAxb0zCA==}
+ 
+-  minipass@3.3.6:
+-    resolution: {integrity: sha512-DxiNidxSEK+tHG6zOIklvNOwm3hvCrbUrdtzY74U6HKTJxvIDfOUL5W5P2Ghd3DTkhhKPYGqeNUIh5qcM4YBfw==}
+-    engines: {node: '>=8'}
+-
+-  minipass@5.0.0:
+-    resolution: {integrity: sha512-3FnjYuehv9k6ovOEbyOswadCDPX1piCfhV8ncmYtHOjuPwylVWsghTLo7rabjC3Rx5xD4HDx8Wm1xnMF7S5qFQ==}
+-    engines: {node: '>=8'}
+-
+   minipass@7.1.3:
+     resolution: {integrity: sha512-tEBHqDnIoM/1rXME1zgka9g6Q2lcoCkxHLuc7ODJ5BxbP5d4c2Z5cGgtXAku59200Cx7diuHTOYfSBD8n6mm8A==}
+     engines: {node: '>=16 || 14 >=14.17'}
+ 
+-  minizlib@2.1.2:
+-    resolution: {integrity: sha512-bAxsR8BVfj60DWXHE3u30oHzfl4G7khkSuPW+qvpd7jFRHm7dLxOjUk1EHACJ/hxLY8phGJ0YhYHZo7jil7Qdg==}
+-    engines: {node: '>= 8'}
+-
+-  minizlib@3.1.0:
+-    resolution: {integrity: sha512-KZxYo1BUkWD2TVFLr0MQoM8vUUigWD3LlD83a/75BqC+4qE0Hb1Vo5v1FgcfaNXvfXzr+5EhQ6ing/CaBijTlw==}
+-    engines: {node: '>= 18'}
+-
+-  mkdirp@1.0.4:
+-    resolution: {integrity: sha512-vVqVZQyf3WLx2Shd0qJ9xuvqgAyKPLAiqITEtqW0oIUjzo3PePDd6fW9iFz30ef7Ysp/oiWqbhszeGWW2T6Gzw==}
+-    engines: {node: '>=10'}
+-    hasBin: true
+-
+   mlly@1.8.0:
+     resolution: {integrity: sha512-l8D9ODSRWLe2KHJSifWGwBqpTZXIXTeo8mlKjY+E2HAakaTeNpqAyBZ8GSqLzHgw4XmHmC8whvpjJNMbFZN7/g==}
+ 
+@@ -4697,8 +4630,8 @@ packages:
+     engines: {node: ^10 || ^12 || ^13.7 || ^14 || >=15.0.1}
+     hasBin: true
+ 
+-  nanoid@5.1.11:
+-    resolution: {integrity: sha512-v+KEsUv2ps74PaSKv0gHTxTCgMXOIfBEbaqa6w6ISIGC7ZsvHN4N9oJ8d4cmf0n5oTzQz2SLmThbQWhjd/8eKg==}
++  nanoid@5.1.16:
++    resolution: {integrity: sha512-kVrnsrJqMR8+oLJnGEmSWw9BivK5mt7H3FZatVRjrc5wGqFYuBxX1yG7+A7Gi5AefkX6t/oCkizcQgpu0cY1dQ==}
+     engines: {node: ^18 || >=20}
+     hasBin: true
+ 
+@@ -5000,8 +4933,8 @@ packages:
+   property-information@7.1.0:
+     resolution: {integrity: sha512-TwEZ+X+yCJmYfL7TPUOcvBZ4QfoT5YenQiJuX//0th53DE6w0xxLEtfK3iyryQFddXuvkIk51EEgrJQ0WJkOmQ==}
+ 
+-  protobufjs@7.5.4:
+-    resolution: {integrity: sha512-CvexbZtbov6jW2eXAvLukXjXUW1TzFaivC46BpWc/3BpcCysb5Vffu+B3XHMm8lVEuy2Mm4XGex8hBSg1yapPg==}
++  protobufjs@7.6.6:
++    resolution: {integrity: sha512-dYDWdjSl5RNb7SgPxGQcRU+GtvP7s2fpkrY0r432PcOIaZ0/rBcxEZnQN67iJhFuQiVw754JDoPruPCNdGsbjg==}
+     engines: {node: '>=12.0.0'}
+ 
+   psl@1.15.0:
+@@ -5428,14 +5361,9 @@ packages:
+     resolution: {integrity: sha512-ujeqbceABgwMZxEJnk2HDY2DlnUZ+9oEcb1KzTVfYHio0UE6dG71n60d8D2I4qNvleWrrXpmjpt7vZeF1LnMZQ==}
+     engines: {node: '>=6'}
+ 
+-  tar@6.2.1:
+-    resolution: {integrity: sha512-DZ4yORTwrbTj/7MZYq2w+/ZFdI6OZ/f9SFHR+71gIVUZhOQPHzVCLpvRnPgyaMpfWxxk/4ONva3GQSyNIKRv6A==}
+-    engines: {node: '>=10'}
+-    deprecated: Old versions of tar are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at exorbitant rates) by contacting i@izs.me
+-
+-  tar@7.5.22:
+-    resolution: {integrity: sha512-MFO/QzvtAOmJbkhOaCTvbGcFN9L9b+JunIsDwaKljSOdcLMea3NJ1k9Usz/rjdfSXTq4dfzfeS7W4p4YOAAHeA==}
+-    engines: {node: '>=18'}
++  tar@8.1.3:
++    resolution: {integrity: sha512-fHIMw03Uyq1N9ZKZhNjz3lEgr/vvZ8FtkVMxkXVSNFnNGZiSeEelLsP3RkVEq8kZbyT7u8schJSKAuMZpyOIEg==}
++    engines: {node: '>=22'}
+ 
+   temp-file@3.4.0:
+     resolution: {integrity: sha512-C5tjlC/HCtVUOi3KWVokd4vHVViOmGjtLwIh4MuzPo/nMYTV/p1urt3RnMz2IWXDdKEGJH3k5+KPxtqRsUYGtg==}
+@@ -5835,10 +5763,6 @@ packages:
+   yallist@4.0.0:
+     resolution: {integrity: sha512-3wdGidZyq5PB084XLES5TpOSRA3wjXAlIWMhum2kRcv/41Sn2emQ0dycQW4uZXLejwKvg6EsvbdlVL+FYEct7A==}
+ 
+-  yallist@5.0.0:
+-    resolution: {integrity: sha512-YgvUTfwqyc7UXVMrB+SImsVYSmTS8X/tSrtdNZMImM+n7+QTriRXyXim0mBrTXNeqzVF0KWGgHPeiyViFFrNDw==}
+-    engines: {node: '>=18'}
+-
+   yaml@2.9.0:
+     resolution: {integrity: sha512-2AvhNX3mb8zd6Zy7INTtSpl1F15HW6Wnqj0srWlkKLcpYl/gMIMJiyuGq2KeI2YFxUPjdlB+3Lc10seMLtL4cA==}
+     engines: {node: '>= 14.6'}
+@@ -5874,7 +5798,7 @@ packages:
+     resolution: {integrity: sha512-Q6/nZLe6jxuU80qb/4uJ4t5v2VEZ44lzQjPDhYJNztRQ4wyWc6VF3D3Kb/fAuPetZQnhS3hnajCf9CsWesghLQ==}
+     engines: {node: '>=18.0.0'}
+     peerDependencies:
+-      zod: ^3.25.0 || ^4.0.0
++      zod: ^4.6.6
+ 
+   zod@3.22.3:
+     resolution: {integrity: sha512-EjIevzuJRiRPbVH4mGc8nApb/lVLKVpmUhAaR5R5doKGfAnGJ6Gr3CViAVjP+4FWSxCsybeWQdcgCtbX+7oZug==}
+@@ -5882,8 +5806,8 @@ packages:
+   zod@3.25.76:
+     resolution: {integrity: sha512-gzUt/qt81nXsFGKIFcC3YnfEAx5NkunCfnDlvuBSSFS02bcXu4Lmea0AFIUwbLWxWPx3d9p8S5QoaujKcNQxcQ==}
+ 
+-  zod@4.4.3:
+-    resolution: {integrity: sha512-ytENFjIJFl2UwYglde2jchW2Hwm4GJFLDiSXWdTrJQBIN9Fcyp7n4DhxJEiWNAJMV1/BqWfW/kkg71UDcHJyTQ==}
++  zod@4.6.7:
++    resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
+ 
+   zustand@4.5.7:
+     resolution: {integrity: sha512-CHOUy7mu3lbD6o6LJLfllpjkzhHXSBlX8B9+qPddUsIfeF5S/UZ5q0kmCsnRqT1UHFQZchNFDDzMbQsuesHWlw==}
+@@ -6593,7 +6517,7 @@ snapshots:
+       globals: 14.0.0
+       ignore: 5.3.2
+       import-fresh: 3.3.1
+-      js-yaml: 4.1.1
++      js-yaml: 4.3.2
+       minimatch: 3.1.2
+       strip-json-comments: 3.1.1
+     transitivePeerDependencies:
+@@ -6639,11 +6563,6 @@ snapshots:
+ 
+   '@floating-ui/utils@0.2.10': {}
+ 
+-  '@gsap/react@2.1.2(gsap@3.14.2)(react@19.2.7)':
+-    dependencies:
+-      gsap: 3.14.2
+-      react: 19.2.7
+-
+   '@huggingface/jinja@0.5.9': {}
+ 
+   '@huggingface/transformers@3.8.1':
+@@ -6837,7 +6756,7 @@ snapshots:
+ 
+   '@imgly/background-removal@1.7.0(onnxruntime-web@1.21.0)':
+     dependencies:
+-      lodash-es: 4.17.23
++      lodash-es: 4.18.1
+       ndarray: 1.0.19
+       onnxruntime-web: 1.21.0
+       zod: 3.25.76
+@@ -6851,10 +6770,6 @@ snapshots:
+       wrap-ansi: 8.1.0
+       wrap-ansi-cjs: wrap-ansi@7.0.0
+ 
+-  '@isaacs/fs-minipass@4.0.1':
+-    dependencies:
+-      minipass: 7.1.3
+-
+   '@jest/schemas@29.6.3':
+     dependencies:
+       '@sinclair/typebox': 0.27.8
+@@ -6885,7 +6800,7 @@ snapshots:
+ 
+   '@malept/cross-spawn-promise@1.1.1':
+     dependencies:
+-      cross-spawn: 7.0.6
++      cross-spawn: 7.1.2
+ 
+   '@malept/flatpak-bundler@0.4.0':
+     dependencies:
+@@ -6950,7 +6865,7 @@ snapshots:
+       '@opentelemetry/sdk-logs': 0.208.0(@opentelemetry/api@1.9.0)
+       '@opentelemetry/sdk-metrics': 2.2.0(@opentelemetry/api@1.9.0)
+       '@opentelemetry/sdk-trace-base': 2.2.0(@opentelemetry/api@1.9.0)
+-      protobufjs: 7.5.4
++      protobufjs: 7.6.6
+ 
+   '@opentelemetry/resources@2.2.0(@opentelemetry/api@1.9.0)':
+     dependencies:
+@@ -6986,15 +6901,6 @@ snapshots:
+ 
+   '@opentelemetry/semantic-conventions@1.39.0': {}
+ 
+-  '@paper-design/shaders-react@0.0.76(@types/react@19.2.17)(react@19.2.7)':
+-    dependencies:
+-      '@paper-design/shaders': 0.0.76
+-      react: 19.2.7
+-    optionalDependencies:
+-      '@types/react': 19.2.17
+-
+-  '@paper-design/shaders@0.0.76': {}
+-
+   '@pkgjs/parseargs@0.11.0':
+     optional: true
+ 
+@@ -7007,7 +6913,7 @@ snapshots:
+ 
+   '@posthog/core@1.14.0':
+     dependencies:
+-      cross-spawn: 7.0.6
++      cross-spawn: 7.1.2
+ 
+   '@posthog/types@1.335.2': {}
+ 
+@@ -7015,24 +6921,21 @@ snapshots:
+ 
+   '@protobufjs/base64@1.1.2': {}
+ 
+-  '@protobufjs/codegen@2.0.4': {}
++  '@protobufjs/codegen@2.0.5': {}
+ 
+-  '@protobufjs/eventemitter@1.1.0': {}
++  '@protobufjs/eventemitter@1.1.1': {}
+ 
+-  '@protobufjs/fetch@1.1.0':
++  '@protobufjs/fetch@1.1.1':
+     dependencies:
+       '@protobufjs/aspromise': 1.1.2
+-      '@protobufjs/inquire': 1.1.0
+ 
+   '@protobufjs/float@1.0.2': {}
+ 
+-  '@protobufjs/inquire@1.1.0': {}
+-
+   '@protobufjs/path@1.1.2': {}
+ 
+   '@protobufjs/pool@1.1.0': {}
+ 
+-  '@protobufjs/utf8@1.1.0': {}
++  '@protobufjs/utf8@1.1.2': {}
+ 
+   '@radix-ui/number@1.1.1': {}
+ 
+@@ -8038,7 +7941,7 @@ snapshots:
+       async-exit-hook: 2.0.1
+       bluebird-lst: 1.0.9
+       builder-util: 24.13.1
+-      builder-util-runtime: 9.2.4
++      builder-util-runtime: 9.7.0
+       chromium-pickle-js: 0.2.0
+       debug: 4.4.3
+       dmg-builder: 24.13.3(electron-builder-squirrel-windows@24.13.3)
+@@ -8050,13 +7953,13 @@ snapshots:
+       hosted-git-info: 4.1.0
+       is-ci: 3.0.1
+       isbinaryfile: 5.0.7
+-      js-yaml: 4.1.1
++      js-yaml: 4.3.2
+       lazy-val: 1.0.5
+       minimatch: 5.1.9
+       read-config-file: 6.3.2
+       sanitize-filename: 1.6.4
+       semver: 7.7.3
+-      tar: 6.2.1
++      tar: 8.1.3
+       temp-file: 3.4.0
+     transitivePeerDependencies:
+       - supports-color
+@@ -8210,14 +8113,7 @@ snapshots:
+       base64-js: 1.5.1
+       ieee754: 1.2.1
+ 
+-  builder-util-runtime@9.2.4:
+-    dependencies:
+-      debug: 4.4.3
+-      sax: 1.6.0
+-    transitivePeerDependencies:
+-      - supports-color
+-
+-  builder-util-runtime@9.5.1:
++  builder-util-runtime@9.7.0:
+     dependencies:
+       debug: 4.4.3
+       sax: 1.6.0
+@@ -8230,15 +8126,15 @@ snapshots:
+       '@types/debug': 4.1.13
+       app-builder-bin: 4.0.0
+       bluebird-lst: 1.0.9
+-      builder-util-runtime: 9.2.4
++      builder-util-runtime: 9.7.0
+       chalk: 4.1.2
+-      cross-spawn: 7.0.6
++      cross-spawn: 7.1.2
+       debug: 4.4.3
+       fs-extra: 10.1.0
+       http-proxy-agent: 5.0.0
+       https-proxy-agent: 5.0.1
+       is-ci: 3.0.1
+-      js-yaml: 4.1.1
++      js-yaml: 4.3.2
+       source-map-support: 0.5.21
+       stat-mode: 1.0.0
+       temp-file: 3.4.0
+@@ -8320,10 +8216,6 @@ snapshots:
+     dependencies:
+       readdirp: 4.1.2
+ 
+-  chownr@2.0.0: {}
+-
+-  chownr@3.0.0: {}
+-
+   chromium-pickle-js@0.2.0: {}
+ 
+   ci-info@3.9.0: {}
+@@ -8431,7 +8323,7 @@ snapshots:
+       buffer: 5.7.1
+     optional: true
+ 
+-  cross-spawn@7.0.6:
++  cross-spawn@7.1.2:
+     dependencies:
+       path-key: 3.1.1
+       shebang-command: 2.0.0
+@@ -8522,10 +8414,10 @@ snapshots:
+     dependencies:
+       app-builder-lib: 24.13.3(dmg-builder@24.13.3)(electron-builder-squirrel-windows@24.13.3)
+       builder-util: 24.13.1
+-      builder-util-runtime: 9.2.4
++      builder-util-runtime: 9.7.0
+       fs-extra: 10.1.0
+       iconv-lite: 0.6.3
+-      js-yaml: 4.1.1
++      js-yaml: 4.3.2
+     optionalDependencies:
+       dmg-license: 1.0.11
+     transitivePeerDependencies:
+@@ -8548,7 +8440,7 @@ snapshots:
+ 
+   dom-accessibility-api@0.6.3: {}
+ 
+-  dompurify@3.3.1:
++  dompurify@3.5.1:
+     optionalDependencies:
+       '@types/trusted-types': 2.0.7
+ 
+@@ -8582,7 +8474,7 @@ snapshots:
+     dependencies:
+       app-builder-lib: 24.13.3(dmg-builder@24.13.3)(electron-builder-squirrel-windows@24.13.3)
+       builder-util: 24.13.1
+-      builder-util-runtime: 9.2.4
++      builder-util-runtime: 9.7.0
+       chalk: 4.1.2
+       dmg-builder: 24.13.3(electron-builder-squirrel-windows@24.13.3)
+       fs-extra: 10.1.0
+@@ -8599,7 +8491,7 @@ snapshots:
+     dependencies:
+       '@types/fs-extra': 9.0.13
+       builder-util: 24.13.1
+-      builder-util-runtime: 9.2.4
++      builder-util-runtime: 9.7.0
+       chalk: 4.1.2
+       fs-extra: 10.1.0
+       lazy-val: 1.0.5
+@@ -8611,9 +8503,9 @@ snapshots:
+ 
+   electron-updater@6.8.3:
+     dependencies:
+-      builder-util-runtime: 9.5.1
++      builder-util-runtime: 9.7.0
+       fs-extra: 10.1.0
+-      js-yaml: 4.1.1
++      js-yaml: 4.3.2
+       lazy-val: 1.0.5
+       lodash.escaperegexp: 4.1.2
+       lodash.isequal: 4.5.0
+@@ -8755,8 +8647,8 @@ snapshots:
+       '@babel/parser': 7.28.5
+       eslint: 9.39.2(jiti@1.21.7)
+       hermes-parser: 0.25.1
+-      zod: 4.4.3
+-      zod-validation-error: 4.0.2(zod@4.4.3)
++      zod: 4.6.7
++      zod-validation-error: 4.0.2(zod@4.6.7)
+     transitivePeerDependencies:
+       - supports-color
+ 
+@@ -8785,7 +8677,7 @@ snapshots:
+       '@types/estree': 1.0.8
+       ajv: 6.12.6
+       chalk: 4.1.2
+-      cross-spawn: 7.0.6
++      cross-spawn: 7.1.2
+       debug: 4.4.3
+       escape-string-regexp: 4.0.0
+       eslint-scope: 8.4.0
+@@ -8840,7 +8732,7 @@ snapshots:
+ 
+   execa@8.0.1:
+     dependencies:
+-      cross-spawn: 7.0.6
++      cross-spawn: 7.1.2
+       get-stream: 8.0.1
+       human-signals: 5.0.0
+       is-stream: 3.0.0
+@@ -8972,7 +8864,7 @@ snapshots:
+ 
+   foreground-child@3.3.1:
+     dependencies:
+-      cross-spawn: 7.0.6
++      cross-spawn: 7.1.2
+       signal-exit: 4.1.0
+ 
+   form-data@4.0.5:
+@@ -9026,10 +8918,6 @@ snapshots:
+       jsonfile: 6.2.1
+       universalify: 2.0.1
+ 
+-  fs-minipass@2.1.0:
+-    dependencies:
+-      minipass: 3.3.6
+-
+   fs.realpath@1.0.0: {}
+ 
+   fsevents@2.3.2:
+@@ -9141,8 +9029,6 @@ snapshots:
+ 
+   graceful-fs@4.2.11: {}
+ 
+-  gsap@3.14.2: {}
+-
+   guid-typescript@1.0.9: {}
+ 
+   has-flag@4.0.0: {}
+@@ -9207,7 +9093,7 @@ snapshots:
+ 
+   highlightjs-vue@1.0.0: {}
+ 
+-  hono@4.12.23: {}
++  hono@4.13.19: {}
+ 
+   hosted-git-info@4.1.0:
+     dependencies:
+@@ -9385,7 +9271,7 @@ snapshots:
+ 
+   js-tokens@9.0.1: {}
+ 
+-  js-yaml@4.1.1:
++  js-yaml@4.3.2:
+     dependencies:
+       argparse: 2.0.1
+ 
+@@ -9499,7 +9385,7 @@ snapshots:
+     dependencies:
+       p-locate: 5.0.0
+ 
+-  lodash-es@4.17.23: {}
++  lodash-es@4.18.1: {}
+ 
+   lodash.defaults@4.2.0: {}
+ 
+@@ -9988,25 +9874,8 @@ snapshots:
+ 
+   minimist@1.2.8: {}
+ 
+-  minipass@3.3.6:
+-    dependencies:
+-      yallist: 4.0.0
+-
+-  minipass@5.0.0: {}
+-
+   minipass@7.1.3: {}
+ 
+-  minizlib@2.1.2:
+-    dependencies:
+-      minipass: 3.3.6
+-      yallist: 4.0.0
+-
+-  minizlib@3.1.0:
+-    dependencies:
+-      minipass: 7.1.3
+-
+-  mkdirp@1.0.4: {}
+-
+   mlly@1.8.0:
+     dependencies:
+       acorn: 8.15.0
+@@ -10049,7 +9918,7 @@ snapshots:
+ 
+   nanoid@3.3.11: {}
+ 
+-  nanoid@5.1.11: {}
++  nanoid@5.1.16: {}
+ 
+   natural-compare@1.4.0: {}
+ 
+@@ -10101,7 +9970,7 @@ snapshots:
+     dependencies:
+       global-agent: 3.0.0
+       onnxruntime-common: 1.21.0
+-      tar: 7.5.22
++      tar: 8.1.3
+ 
+   onnxruntime-web@1.21.0:
+     dependencies:
+@@ -10110,7 +9979,7 @@ snapshots:
+       long: 5.3.2
+       onnxruntime-common: 1.21.0
+       platform: 1.3.6
+-      protobufjs: 7.5.4
++      protobufjs: 7.6.6
+ 
+   onnxruntime-web@1.22.0-dev.20250409-89f8206ba4:
+     dependencies:
+@@ -10119,7 +9988,7 @@ snapshots:
+       long: 5.3.2
+       onnxruntime-common: 1.22.0-dev.20250409-89f8206ba4
+       platform: 1.3.6
+-      protobufjs: 7.5.4
++      protobufjs: 7.6.6
+ 
+   optionator@0.9.4:
+     dependencies:
+@@ -10304,7 +10173,7 @@ snapshots:
+       '@posthog/core': 1.14.0
+       '@posthog/types': 1.335.2
+       core-js: 3.48.0
+-      dompurify: 3.3.1
++      dompurify: 3.5.1
+       fflate: 0.4.8
+       preact: 10.28.2
+       query-selector-shadow-dom: 1.0.1
+@@ -10341,18 +10210,17 @@ snapshots:
+ 
+   property-information@7.1.0: {}
+ 
+-  protobufjs@7.5.4:
++  protobufjs@7.6.6:
+     dependencies:
+       '@protobufjs/aspromise': 1.1.2
+       '@protobufjs/base64': 1.1.2
+-      '@protobufjs/codegen': 2.0.4
+-      '@protobufjs/eventemitter': 1.1.0
+-      '@protobufjs/fetch': 1.1.0
++      '@protobufjs/codegen': 2.0.5
++      '@protobufjs/eventemitter': 1.1.1
++      '@protobufjs/fetch': 1.1.1
+       '@protobufjs/float': 1.0.2
+-      '@protobufjs/inquire': 1.1.0
+       '@protobufjs/path': 1.1.2
+       '@protobufjs/pool': 1.1.0
+-      '@protobufjs/utf8': 1.1.0
++      '@protobufjs/utf8': 1.1.2
+       '@types/node': 20.19.41
+       long: 5.3.2
+ 
+@@ -10454,7 +10322,7 @@ snapshots:
+       config-file-ts: 0.2.6
+       dotenv: 9.0.2
+       dotenv-expand: 5.1.0
+-      js-yaml: 4.1.1
++      js-yaml: 4.3.2
+       json5: 2.2.3
+       lazy-val: 1.0.5
+ 
+@@ -10906,22 +10774,7 @@ snapshots:
+       inherits: 2.0.4
+       readable-stream: 3.6.2
+ 
+-  tar@6.2.1:
+-    dependencies:
+-      chownr: 2.0.0
+-      fs-minipass: 2.1.0
+-      minipass: 5.0.0
+-      minizlib: 2.1.2
+-      mkdirp: 1.0.4
+-      yallist: 4.0.0
+-
+-  tar@7.5.22:
+-    dependencies:
+-      '@isaacs/fs-minipass': 4.0.1
+-      chownr: 3.0.0
+-      minipass: 7.1.3
+-      minizlib: 3.1.0
+-      yallist: 5.0.0
++  tar@8.1.3: {}
+ 
+   temp-file@3.4.0:
+     dependencies:
+@@ -11305,8 +11158,6 @@ snapshots:
+ 
+   yallist@4.0.0: {}
+ 
+-  yallist@5.0.0: {}
+-
+   yaml@2.9.0: {}
+ 
+   yargs-parser@21.1.1: {}
+@@ -11342,15 +11193,15 @@ snapshots:
+       compress-commons: 4.1.2
+       readable-stream: 3.6.2
+ 
+-  zod-validation-error@4.0.2(zod@4.4.3):
++  zod-validation-error@4.0.2(zod@4.6.7):
+     dependencies:
+-      zod: 4.4.3
++      zod: 4.6.7
+ 
+   zod@3.22.3: {}
+ 
+   zod@3.25.76: {}
+ 
+-  zod@4.4.3: {}
++  zod@4.6.7: {}
+ 
+   zustand@4.5.7(@types/react@19.2.17)(immer@11.0.1)(react@19.2.7):
+     dependencies:
+diff --git a/pnpm-workspace.yaml b/pnpm-workspace.yaml
+index 583a7b5..5573fe1 100644
+--- a/pnpm-workspace.yaml
++++ b/pnpm-workspace.yaml
+@@ -21,3 +21,17 @@ allowBuilds:
+   protobufjs: false
+   sharp: false
+   workerd: false
++# The Academy: known high and critical advisories fixed within each
++# package's reviewed range; the public tar and DOMPurify updates were approved separately.
++# What is left is recorded in the Academy's editor/audit-known.json.
++overrides:
++  "tar@<8.1.3": "8.1.3"
++  "dompurify@<3.5.1": "3.5.1"
++  "protobufjs@>=7.0.0 <7.6.1": "^7.6.1"
++  "lodash-es@>=4.0.0 <4.17.24": "^4.17.24"
++  "js-yaml@>=4.0.0 <4.3.2": "^4.3.2"
++  "hono@<4.12.25": "^4.12.25"
++  "builder-util-runtime@>=9.0.0 <9.7.0": "^9.7.0"
++  "nanoid@>=5.0.0 <5.1.16": "^5.1.16"
++  "zod@>=4.0.0 <4.6.6": "^4.6.6"
++  "cross-spawn@>=7.0.0 <7.1.0": "^7.1.0"

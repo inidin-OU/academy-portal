@@ -1,0 +1,152 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  // The linter of this repository (CONTRIBUTING.md "Format and lint"). Rules that find code that is
+  // wrong fail the check; the warnings below may not grow beyond options.maxWarnings.
+  "plugins": ["typescript", "unicorn", "oxc", "import", "react", "nextjs", "vitest", "node"],
+  "categories": {
+    "correctness": "error"
+  },
+  "rules": {
+    // `const { secret: _, ...rest } = row` leaves a field out on purpose.
+    "eslint/no-unused-vars": [
+      "error",
+      { "ignoreRestSiblings": true, "varsIgnorePattern": "^_", "argsIgnorePattern": "^_" }
+    ],
+    // An area does not import from another area's routes (ADR 0462): what two areas share lives in
+    // the owning area's <topic>.ts or in src/<area>/.
+    "eslint/no-restricted-imports": [
+      "error",
+      {
+        "patterns": [
+          {
+            "group": ["../*/routes.js", "../*/*-routes.js", "**/modules/*/routes.js", "**/modules/*/*-routes.js"],
+            "message": "Import it from the area's own module file, not from its routes (apps/api/README.md, ADR 0462)."
+          },
+          {
+            // A package's inside is its own: other code reads what its package.json exports (ADR 0567).
+            "group": ["@academy/*/src/*", "**/packages/*/src/*"],
+            "message": "Import it from the package's entry (@academy/<package>), not from its src/ files (ADR 0567)."
+          }
+        ]
+      }
+    ],
+    "eslint/no-empty": "warn",
+    "typescript/no-explicit-any": "warn",
+    "typescript/no-non-null-assertion": "warn",
+    // Vitest's expect takes a message as its second argument.
+    "vitest/valid-expect": ["error", { "maxArgs": 2 }],
+    "vitest/require-to-throw-message": "off",
+    "vitest/require-mock-type-parameters": "off",
+    "vitest/no-conditional-expect": "warn",
+    "vitest/expect-expect": "warn",
+    // Setup helpers outside a test check what they set up.
+    "vitest/no-standalone-expect": "warn",
+    // The payment adapters send a body only with POST; the rule cannot see the condition.
+    "unicorn/no-invalid-fetch-options": "off",
+    // File names and plain texts are checked for control characters on purpose, in a dozen places.
+    "eslint/no-control-regex": "off",
+    // A copy before a loop that changes the collection is on purpose in places; the rest is advice.
+    "unicorn/no-useless-spread": "warn",
+    // The React Compiler's rules: this code base does not use the compiler, so they are advice
+    // for now, not errors.
+    "react/set-state-in-effect": "warn",
+    "react/refs": "warn",
+    "react/purity": "warn",
+    "react/immutability": "warn",
+    "react/static-components": "warn",
+    "react/use-memo": "warn",
+    "react/preserve-manual-memoization": "warn",
+    // Plain <a> and <img> are on purpose in places (the page without JavaScript, files from the
+    // API); a new one should be <Link>/<Image> or say why not.
+    "nextjs/no-html-link-for-pages": "warn",
+    "nextjs/no-img-element": "warn"
+  },
+  "overrides": [
+    {
+      // app.ts and its route groups (register/) register every area's routes, and tests call route handlers directly.
+      "files": ["apps/api/src/app.ts", "apps/api/src/register/*.ts", "**/test/**", "**/*.test.ts"],
+      "rules": { "eslint/no-restricted-imports": "off" }
+    },
+    {
+      // The files that imported from another area's routes when the rule came (24.11.2026). This list
+      // may only get shorter: move the shared function into the area's own file, then drop the file here.
+      "files": [
+        "apps/api/src/billing/addon-orders.ts",
+        "apps/api/src/billing/recurring-addons.ts",
+        "apps/api/src/compliance/erase.ts",
+        "apps/api/src/compliance/erasure-files.ts",
+        "apps/api/src/compliance/recipients.ts",
+        "apps/api/src/labs/runner.ts",
+        "apps/api/src/labs/session-git.ts",
+        "apps/api/src/legal/acceptances.ts",
+        "apps/api/src/modules/assignments/routes.ts",
+        "apps/api/src/modules/auth/routes.ts",
+        "apps/api/src/modules/catalog/routes.ts",
+        "apps/api/src/modules/classes/routes.ts",
+        "apps/api/src/modules/commons/org.ts",
+        "apps/api/src/modules/community/routes.ts",
+        "apps/api/src/modules/hubs/routes.ts",
+        "apps/api/src/modules/identity/organisations.ts",
+        "apps/api/src/modules/identity/routes.ts",
+        "apps/api/src/modules/inbox/routes.ts",
+        "apps/api/src/modules/integration-api/onboarding.ts",
+        "apps/api/src/modules/integrations/routes.ts",
+        "apps/api/src/modules/labs/routes.ts",
+        "apps/api/src/modules/language/routes.ts",
+        "apps/api/src/modules/learning-standards/access.ts",
+        "apps/api/src/modules/learning-standards/lti.ts",
+        "apps/api/src/modules/learning-standards/runtime.ts",
+        "apps/api/src/modules/learning/courses.ts",
+        "apps/api/src/modules/live/attendance.ts",
+        "apps/api/src/modules/live/captions.ts",
+        "apps/api/src/modules/organisation/contract-duties.ts",
+        "apps/api/src/modules/organisation/erasure.ts",
+        "apps/api/src/modules/platform-messages/routes.ts",
+        "apps/api/src/modules/policies/routes.ts",
+        "apps/api/src/modules/rules/engine.ts",
+        "apps/api/src/modules/scorm/routes.ts",
+        "apps/api/src/modules/terminations/routes.ts",
+        "apps/api/src/modules/voice/dictation.ts",
+        "apps/api/src/modules/voice/into-language.ts",
+        "apps/api/src/ops/platform-jobs.ts",
+        "apps/api/src/ops/restore-checks.ts",
+        "apps/api/src/ops/server-status.ts",
+        "apps/api/src/policy/likeness-erasure.ts",
+        "apps/api/src/retention/engine.ts"
+      ],
+      "rules": { "eslint/no-restricted-imports": "off" }
+    },
+    {
+      // Next.js's rule is about the CommonJS `module` of a page; outside the web app `module` is a
+      // course's module.
+      "files": [
+        "apps/api/**",
+        "apps/relay/**",
+        "apps/connector-host/**",
+        "packages/**",
+        "connectors/**",
+        "integrations/**",
+        "scripts/**"
+      ],
+      "rules": { "nextjs/no-assign-module-variable": "off" }
+    },
+    {
+      // In a test, a value that is not there fails the test anyway.
+      "files": ["**/test/**", "**/*.test.ts", "**/*.test.tsx", "**/*.fixture.ts"],
+      "rules": { "typescript/no-non-null-assertion": "off", "typescript/no-explicit-any": "off" }
+    }
+  ],
+  "options": {
+    "reportUnusedDisableDirectives": "error",
+    "maxWarnings": 3134
+  },
+  "ignorePatterns": [
+    "**/dist/**",
+    "**/node_modules/**",
+    "**/coverage/**",
+    "**/.next/**",
+    "apps/web/public/**",
+    "apps/web/editor/**",
+    "apps/web/next-env.d.ts"
+  ]
+}

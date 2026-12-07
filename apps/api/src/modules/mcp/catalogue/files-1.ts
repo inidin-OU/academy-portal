@@ -1,0 +1,423 @@
+/** The files tools, part 1 of 2, in the catalogue's order. */
+import { z } from "zod";
+import {
+  LIVE_FILE_TYPES,
+  Locale,
+  SaveCertificateTemplateRequest,
+  SlideImageRequest,
+  TranslateDocumentQuery,
+  translatableDocuments,
+} from "@academy/contracts";
+import type { ToolSpec } from "../tools.js";
+import {
+  id,
+  confirm,
+  paid,
+  ownWork,
+  learn,
+  teach,
+  admin,
+  LIMIT,
+  aiMade,
+  file,
+  fileName,
+  kinds,
+  PICTURE,
+  FILE_TYPE,
+  translatable,
+} from "./files-fields.js";
+
+export const filesTools1: ToolSpec[] = [
+  // ── Course handouts ────────────────────────────────────────────────────
+  {
+    name: "course_files",
+    title: "A course's files",
+    permission: learn,
+    method: "GET",
+    path: "/v1/courses/{id}/files",
+    input: z.object({ id: id("Course") }),
+    description:
+      "The handouts of a course (for its trainers and learners): name, size, date and a download link that works in the browser for 12 hours.",
+  },
+  {
+    name: "upload_course_file",
+    title: "Add a handout to a course",
+    permission: teach,
+    method: "POST",
+    path: "/v1/courses/{id}/files",
+    input: z.object({
+      aiGenerated: aiMade,
+      id: id("Course"),
+      fileName: fileName("File name with its extension, e.g. Checklist.pdf"),
+      file: file("The file"),
+    }),
+    fileBody: { field: "file", contentType: "application/octet-stream" },
+    headers: { "x-ai-generated": "aiGenerated", "x-file-name": "fileName" },
+    description: `Add a file for a course's learners. Accepted by extension: ${kinds(LIVE_FILE_TYPES)}. It counts towards the plan's media storage. ${LIMIT}`,
+  },
+  {
+    name: "delete_course_file",
+    title: "Delete a course handout",
+    permission: teach,
+    method: "DELETE",
+    path: "/v1/courses/{id}/files/{fileId}",
+    input: z.object({ id: id("Course"), fileId: id("File"), confirm }),
+    dangerous: true,
+    description:
+      "Move a handout of a course to the trash; learners lose it from their downloads. Whoever deleted it restores it in the portal for 30 days, the organisation's administrators for 60.",
+  },
+  {
+    name: "upload_course_cover",
+    title: "Upload a course cover",
+    permission: teach,
+    method: "PUT",
+    path: "/v1/courses/{id}/cover",
+    input: z.object({
+      aiGenerated: aiMade,
+      id: id("Course"),
+      contentType: PICTURE,
+      file: file("The picture (JPEG, PNG or WebP, at most 5 MB)"),
+    }),
+    fileBody: { field: "file" },
+    headers: { "x-ai-generated": "aiGenerated" },
+    description: `Make a picture the course's cover; the old cover file is removed. Covers are public like the catalog's pictures. ${LIMIT}`,
+  },
+  {
+    name: "upload_material_picture",
+    title: "Upload a picture of a material",
+    permission: [teach, admin],
+    method: "POST",
+    path: "/v1/material-pictures",
+    input: z.object({
+      aiGenerated: aiMade,
+      contentType: PICTURE,
+      file: file("The picture (JPEG, PNG or WebP, at most 5 MB)"),
+    }),
+    fileBody: { field: "file" },
+    headers: { "x-ai-generated": "aiGenerated" },
+    description: `Store a picture of a thing for a kit line or a catalog entry; answers the picture to put in its picture field. Pictures are public like course covers. ${LIMIT}`,
+  },
+  {
+    name: "export_course_cmi5",
+    title: "Export a course as cmi5",
+    permission: teach,
+    method: "POST",
+    path: "/v1/courses/{id}/exports/cmi5",
+    input: z.object({ id: id("Course") }),
+    description:
+      "A published course as a cmi5 package (ZIP) for another learning system. Its launch links stay valid until the export is revoked in the portal.",
+  },
+
+  // ── Lessons: packages and assignment files ─────────────────────────────
+  {
+    name: "upload_scorm_package",
+    title: "Upload a SCORM package",
+    permission: teach,
+    method: "POST",
+    path: "/v1/learning-objects/{id}/scorm",
+    input: z.object({
+      aiGenerated: aiMade,
+      id: id("SCORM lesson"),
+      file: file("The SCORM package (ZIP with imsmanifest.xml at its top level)"),
+    }),
+    fileBody: { field: "file", contentType: "application/zip" },
+    headers: { "x-ai-generated": "aiGenerated" },
+    description: `Put a SCORM package into a SCORM lesson, replacing what it showed. ${LIMIT}`,
+  },
+  {
+    name: "upload_learning_package",
+    title: "Upload a content package",
+    permission: teach,
+    method: "POST",
+    path: "/v1/learning-objects/{id}/external/package",
+    input: z.object({
+      aiGenerated: aiMade,
+      id: id("Package lesson"),
+      file: file("The package (cmi5, xAPI or H5P archive as ZIP)"),
+    }),
+    fileBody: { field: "file", contentType: "application/zip" },
+    headers: { "x-ai-generated": "aiGenerated" },
+    description: `Put a cmi5, xAPI or H5P package into a package lesson, replacing what it showed. ${LIMIT}`,
+  },
+  {
+    name: "upload_assignment_file",
+    title: "Upload a file for my assignment",
+    permission: learn,
+    method: "POST",
+    path: "/v1/learning-objects/{id}/submissions/file",
+    input: z.object({
+      aiGenerated: aiMade,
+      id: id("Assignment lesson"),
+      fileName: fileName("File name with its extension, e.g. Essay.docx"),
+      file: file("The file"),
+      confirm: ownWork,
+    }),
+    fileBody: { field: "file", contentType: "application/octet-stream" },
+    headers: { "x-ai-generated": "aiGenerated", "x-file-name": "fileName" },
+    dangerous: true,
+    description: `Upload the person's own file for an assignment that takes one. Answers a fileToken (valid 24 hours) that submit_assignment hands in; nothing is submitted yet. Only on the person's explicit decision. Accepted by extension: ${kinds(LIVE_FILE_TYPES)}. ${LIMIT}`,
+  },
+
+  // ── Presentations, slide designs, certificates ─────────────────────────
+  {
+    name: "upload_presentation_pdf",
+    title: "Upload a presentation's PDF",
+    permission: teach,
+    method: "PUT",
+    path: "/v1/presentations/{id}/file",
+    input: z.object({ aiGenerated: aiMade, id: id("PDF presentation"), file: file("The PDF") }),
+    fileBody: { field: "file", contentType: "application/pdf" },
+    headers: { "x-ai-generated": "aiGenerated" },
+    description: `Set or replace the PDF of a PDF presentation. Its pages and their text follow with update_presentation. ${LIMIT}`,
+  },
+  {
+    name: "upload_presentation_image",
+    title: "Upload a picture for a deck",
+    permission: teach,
+    method: "POST",
+    path: "/v1/presentations/{id}/images",
+    input: z.object({
+      aiGenerated: aiMade,
+      id: id("Presentation"),
+      contentType: PICTURE,
+      file: file("The picture (JPEG, PNG or WebP, at most 10 MB)"),
+    }),
+    fileBody: { field: "file" },
+    headers: { "x-ai-generated": "aiGenerated" },
+    description: `Store a picture for a canvas deck; answers the name to put in an image item of a slide. ${LIMIT}`,
+  },
+  {
+    name: "upload_presentation_media",
+    title: "Upload a sound or film for a deck",
+    permission: teach,
+    method: "POST",
+    path: "/v1/presentations/{id}/media",
+    input: z.object({
+      aiGenerated: aiMade,
+      id: id("Canvas presentation"),
+      contentType: z
+        .string()
+        .regex(/^(audio|video)\/[\w.+-]+$/)
+        .describe("audio/… or video/…, e.g. audio/mpeg or video/mp4"),
+      file: file("The sound (MP3, M4A, OGG, WAV) or film (MP4, WebM)"),
+    }),
+    fileBody: { field: "file" },
+    headers: { "x-ai-generated": "aiGenerated" },
+    description: `Store a sound or a film for a canvas deck; answers the file name and whether it is a sound or a film. ${LIMIT}`,
+  },
+  {
+    name: "generate_slide_image",
+    title: "Draw a picture for a slide with AI",
+    permission: teach,
+    method: "POST",
+    path: "/v1/presentations/{id}/images/generate",
+    input: SlideImageRequest.extend({ id: id("Presentation"), confirm: paid }),
+    dangerous: true,
+    description:
+      "Have the organisation's picture generator (FLUX first, else OpenAI) draw a picture for a slide from a description. It is billed to the organisation's provider account: name that cost and ask first. Answers the picture's name for an image item; it is marked as made with AI.",
+  },
+  {
+    name: "upload_slide_design_logo",
+    title: "Upload a logo for slide designs",
+    permission: admin,
+    method: "POST",
+    path: "/v1/slide-designs/logos",
+    input: z.object({ contentType: PICTURE, file: file("The logo (JPEG, PNG or WebP, at most 2 MB)") }),
+    fileBody: { field: "file" },
+    description: `Store a logo for the organisation's slide designs; answers its address to put in a design (create_slide_design, update_slide_design). ${LIMIT}`,
+  },
+  {
+    name: "preview_certificate_template",
+    title: "Preview a certificate template",
+    permission: teach,
+    method: "POST",
+    path: "/v1/certificate-templates/preview",
+    input: SaveCertificateTemplateRequest.extend({
+      locale: Locale.optional().describe("Language of the preview (default: mine)"),
+    }),
+    query: ["locale"],
+    description:
+      "A certificate as PDF from a template's settings with sample values, before saving it with save_certificate_template.",
+  },
+
+  // ── Diagrams ───────────────────────────────────────────────────────────
+  {
+    name: "upload_diagram_file",
+    title: "Attach a file to a diagram",
+    permission: teach,
+    method: "POST",
+    path: "/v1/diagrams/{id}/files",
+    input: z.object({
+      aiGenerated: aiMade,
+      id: id("Diagram"),
+      fileName: fileName("File name, e.g. Offer.pdf"),
+      contentType: FILE_TYPE,
+      file: file("The file (at most 50 MB in the portal)"),
+    }),
+    fileBody: { field: "file", contentType: "application/octet-stream" },
+    headers: { "x-ai-generated": "aiGenerated", "x-filename": "fileName", "x-file-type": "contentType" },
+    description: `Attach a file to a diagram (any kind; it is always handed out as a download). Link it to a node with update_diagram. ${LIMIT}`,
+  },
+  {
+    name: "diagram_file",
+    title: "Download a diagram's file",
+    permission: learn,
+    method: "GET",
+    path: "/v1/diagrams/{id}/files/{fileId}",
+    input: z.object({ id: id("Diagram"), fileId: id("File") }),
+    description:
+      "A file attached to a diagram, for its trainers and the learners of courses that show it. PDFs and pictures keep their type, anything else comes as application/octet-stream.",
+  },
+  {
+    name: "delete_diagram_file",
+    title: "Delete a diagram's file",
+    permission: teach,
+    method: "DELETE",
+    path: "/v1/diagrams/{id}/files/{fileId}",
+    input: z.object({ id: id("Diagram"), fileId: id("File"), confirm }),
+    dangerous: true,
+    description: "Delete a file attached to a diagram.",
+  },
+
+  // ── Media library and translated documents ─────────────────────────────
+  {
+    name: "video_source_file",
+    title: "Download a video's original file",
+    permission: teach,
+    method: "GET",
+    path: "/v1/videos/{id}/source",
+    input: z.object({ id: id("Video") }),
+    description:
+      "The original file of a recording in the media library, as it was uploaded. Most videos are larger than 4 MB and are downloaded in the portal (Studio → Edit).",
+  },
+  {
+    name: "upload_video_source",
+    title: "Upload a video's file",
+    permission: teach,
+    method: "PUT",
+    path: "/v1/videos/{id}/source",
+    input: z.object({
+      id: id("Video (from create_video)"),
+      contentType: z
+        .string()
+        .regex(/^(video|audio)\/[\w.+-]+$/)
+        .describe("video/… or audio/…, e.g. video/mp4"),
+      file: file("The video or sound file"),
+    }),
+    fileBody: { field: "file" },
+    description: `Upload the file of a video made with create_video, whose sizeBytes must be this file's exact size; processing starts afterwards. Only while the video waits for its file or failed. Short clips only: ${LIMIT}`,
+  },
+  {
+    name: "translate_document",
+    title: "Translate a document with DeepL",
+    permission: teach,
+    method: "POST",
+    path: "/v1/translate/documents",
+    input: TranslateDocumentQuery.extend({
+      filename: TranslateDocumentQuery.shape.filename.describe(
+        `File name with its extension (${kinds(translatableDocuments)})`,
+      ),
+      contentType: z.enum(translatable).describe("The file's type, matching its extension"),
+      file: file("The document"),
+      confirm: paid,
+    }),
+    query: ["filename", "target", "source", "formality"],
+    fileBody: { field: "file" },
+    dangerous: true,
+    description: `Have DeepL translate a whole document keeping its layout (PDF, Word, PowerPoint, Excel, text, HTML). DeepL bills the organisation's account by the document's characters, with a minimum per document: name that cost and ask first. Follow it with translated_documents; translated_document_file downloads the result. ${LIMIT}`,
+  },
+  {
+    name: "translated_document_file",
+    title: "Download a translated document",
+    permission: teach,
+    method: "GET",
+    path: "/v1/translate/documents/{id}/file",
+    input: z.object({ id: id("Translated document") }),
+    description: "The translated file of a DeepL document translation, once it is done (see translated_documents).",
+  },
+
+  // ── Live sessions ──────────────────────────────────────────────────────
+  {
+    name: "share_live_session_file",
+    title: "Share a file in a live session",
+    permission: learn,
+    method: "POST",
+    path: "/v1/live-sessions/{id}/files",
+    input: z.object({
+      aiGenerated: aiMade,
+      id: id("Live session"),
+      fileName: fileName("File name with its extension, e.g. Slides.pdf"),
+      file: file("The file"),
+    }),
+    fileBody: { field: "file", contentType: "application/octet-stream" },
+    headers: { "x-ai-generated": "aiGenerated", "x-file-name": "fileName" },
+    description: `Share a file with a live session's participants: the host, presenters and trainers always (also beforehand, as a handout); participants while it is live, if the host allows it. Everyone in it sees the file at once, so share only what the person asked to share. Accepted by extension: ${kinds(LIVE_FILE_TYPES)}. ${LIMIT}`,
+  },
+  {
+    name: "delete_live_session_file",
+    title: "Remove a file from a live session",
+    permission: learn,
+    method: "DELETE",
+    path: "/v1/live-sessions/{id}/files/{fileId}",
+    input: z.object({ id: id("Live session"), fileId: id("File"), confirm }),
+    dangerous: true,
+    description:
+      "Move a shared file of a live session to the trash (it leaves the chat too): the one who shared it, a moderator or a presenter. Whoever deleted it restores it in the portal for 30 days, the organisation's administrators for 60.",
+  },
+  {
+    name: "presented_diagram_file",
+    title: "Download a file of the presented diagram",
+    permission: learn,
+    method: "GET",
+    path: "/v1/live-sessions/{id}/presenting/files/{fileId}",
+    input: z.object({ id: id("Live session"), fileId: id("File") }),
+    description:
+      "A file of the diagram on a live session's stage, for everyone in the session, only while the session is live and the diagram is shown.",
+  },
+  {
+    name: "live_session_attendance_csv",
+    title: "Attendance sheet as CSV",
+    permission: learn,
+    method: "GET",
+    path: "/v1/live-sessions/{id}/attendance.csv",
+    input: z.object({ id: id("Live session") }),
+    description:
+      "A live session's attendance sheet as CSV: observed and confirmed minutes, status, who confirmed and why. For its instructors and those who may see the people in it.",
+  },
+
+  // ── Mentoring ──────────────────────────────────────────────────────────
+  {
+    name: "mentoring_files",
+    title: "Files of a mentoring workspace",
+    permission: learn,
+    method: "GET",
+    path: "/v1/mentoring/workspaces/{id}/files",
+    input: z.object({ id: id("Workspace") }),
+    description: "The files the mentor and mentee shared in their workspace, newest first.",
+  },
+  {
+    name: "share_mentoring_file",
+    title: "Share a file in mentoring",
+    permission: learn,
+    method: "POST",
+    path: "/v1/mentoring/workspaces/{id}/files",
+    input: z.object({
+      aiGenerated: aiMade,
+      id: id("Workspace"),
+      fileName: fileName("File name with its extension, e.g. CV.pdf"),
+      file: file("The file"),
+    }),
+    fileBody: { field: "file", contentType: "application/octet-stream" },
+    headers: { "x-ai-generated": "aiGenerated", "x-file-name": "fileName" },
+    description: `Share a file in an active mentoring workspace; the other person sees it at once, so share only what the person asked to share. Accepted by extension: ${kinds(LIVE_FILE_TYPES)}. ${LIMIT}`,
+  },
+  {
+    name: "mentoring_file",
+    title: "Download a mentoring file",
+    permission: learn,
+    method: "GET",
+    path: "/v1/mentoring/workspaces/{id}/files/{fileId}",
+    input: z.object({ id: id("Workspace"), fileId: id("File") }),
+    description: "A file shared in a mentoring workspace, for its mentor and mentee.",
+  },
+];

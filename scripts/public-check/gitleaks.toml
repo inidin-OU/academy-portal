@@ -1,0 +1,26 @@
+# gitleaks for scripts/public-check.sh: the default rules, minus what is known to be no secret.
+# Every other finding stops the export.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Content hashes, not keys: the translation lock and the pinned model files"
+paths = [
+  '''(^|/)apps/web/src/lib/i18n/translation/lock\.json$''',
+  '''(^|/)deploy/docling-models\.lock$''',
+]
+
+[[allowlists]]
+description = "Stripe test-mode keys, which only ever reach Stripe's sandbox"
+targetRules = ["stripe-access-token"]
+regexes = ['''^[rs]k_test_''']
+
+[[allowlists]]
+description = "Made-up keys and throwaway certificates of the API tests"
+targetRules = ["generic-api-key", "private-key"]
+paths = ['''(^|/)apps/api/test/''']
+
+[[allowlists]]
+description = "The SHA-256 lines of the development-key rule, which its test compares with the files"
+targetRules = ["generic-api-key"]
+paths = ['''(^|/)docs/development-keys\.md$''']

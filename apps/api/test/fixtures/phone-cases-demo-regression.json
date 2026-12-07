@@ -1,0 +1,227 @@
+{
+  "source": "Set C (quality strategy 30.11.2026, section 7): regressions of the demo test run (TV-BUG-03-R1 acceptance matrix). Passing them alone is no release; the general cases are phone-cases-general.json.",
+  "cases": [
+    {
+      "id": "phone-01",
+      "input": "TEL-0301234567",
+      "expected": "TEL-[phone]"
+    },
+    {
+      "id": "phone-02",
+      "input": "FAX-0301234567",
+      "expected": "FAX-[phone]"
+    },
+    {
+      "id": "phone-03",
+      "input": "tel-0301234567",
+      "expected": "tel-[phone]"
+    },
+    {
+      "id": "phone-04",
+      "input": "Tel.: +49 (0)30 1234567",
+      "expected": "Tel.: [phone]"
+    },
+    {
+      "id": "phone-05",
+      "input": "Telefon: 030/1234567",
+      "expected": "Telefon: [phone]"
+    },
+    {
+      "id": "phone-06",
+      "input": "T: 0301234567",
+      "expected": "T: [phone]"
+    },
+    {
+      "id": "phone-07",
+      "input": "F: 0301234567",
+      "expected": "F: [phone]"
+    },
+    {
+      "id": "phone-08",
+      "input": "T-0301234567",
+      "expected": "T-[phone]"
+    },
+    {
+      "id": "phone-09",
+      "input": "F-0301234567",
+      "expected": "F-[phone]"
+    },
+    {
+      "id": "phone-10",
+      "input": "Phone: +1 (202) 555-0123",
+      "expected": "Phone: [phone]"
+    },
+    {
+      "id": "phone-11",
+      "input": "Phone: +44 20 7946 0958",
+      "expected": "Phone: [phone]"
+    },
+    {
+      "id": "phone-12",
+      "input": "Telephone: +33 1 42 68 53 00",
+      "expected": "Telephone: [phone]"
+    },
+    {
+      "id": "phone-13",
+      "input": "Tel: +41 44 668 18 00",
+      "expected": "Tel: [phone]"
+    },
+    {
+      "id": "phone-14",
+      "input": "Phone: +39 02 1234 5678",
+      "expected": "Phone: [phone]"
+    },
+    {
+      "id": "phone-15",
+      "input": "Tel: 0049 30 1234567",
+      "expected": "Tel: [phone]"
+    },
+    {
+      "id": "phone-16",
+      "input": "Mobil: 0151 2345 6789",
+      "expected": "Mobil: [phone]"
+    },
+    {
+      "id": "phone-17",
+      "input": "Fax: 030.1234567",
+      "expected": "Fax: [phone]"
+    },
+    {
+      "id": "phone-18",
+      "input": "Tel: +49 30 1234567 ext. 89",
+      "expected": "Tel: [phone]"
+    },
+    {
+      "id": "phone-19",
+      "input": "Tel: 030/1234567-89",
+      "expected": "Tel: [phone]"
+    },
+    {
+      "id": "phone-20",
+      "input": "TV-GP-20261128-01 0151 2345 6789",
+      "expected": "TV-GP-20261128-01 [phone]"
+    },
+    {
+      "id": "phone-21",
+      "input": "T2026-0201 Tel: 0301234567",
+      "expected": "T2026-0201 Tel: [phone]"
+    },
+    {
+      "id": "phone-22",
+      "input": "16.11.2026 08:20; Tel: 0301234567",
+      "expected": "16.11.2026 08:20; Tel: [phone]"
+    },
+    {
+      "id": "phone-23",
+      "input": "Tel: 0301234567; Fax: 0307654321",
+      "expected": "Tel: [phone]; Fax: [phone]"
+    },
+    {
+      "id": "phone-24",
+      "input": "Ruf an: +49 30 1234567 oder +1 202 555 0123.",
+      "expected": "Ruf an: [phone] oder [phone]."
+    },
+    {
+      "id": "phone-25",
+      "input": "0160/12345678",
+      "expected": "[phone]"
+    },
+    {
+      "id": "phone-26",
+      "input": "(030) 1234567",
+      "expected": "[phone]"
+    },
+    {
+      "id": "phone-27",
+      "input": "Tel: +49 30 1234567, Fall T2026-0201.",
+      "expected": "Tel: [phone], Fall T2026-0201."
+    },
+    {
+      "id": "phone-US-IDD",
+      "input": "Phone: 011 49 30 1234567",
+      "expected": "Phone: [phone]",
+      "region": "US"
+    },
+    {
+      "id": "phone-structured",
+      "input": "0301234567",
+      "expected": "[phone]",
+      "field": "phone"
+    },
+    {
+      "id": "preserve-01",
+      "input": "TV-GP-20261128-01",
+      "expected": "TV-GP-20261128-01"
+    },
+    {
+      "id": "preserve-02",
+      "input": "T2026-0201",
+      "expected": "T2026-0201"
+    },
+    {
+      "id": "preserve-03",
+      "input": "T2026-0160-E04",
+      "expected": "T2026-0160-E04"
+    },
+    {
+      "id": "preserve-04",
+      "input": "T-2026-0201",
+      "expected": "T-2026-0201"
+    },
+    {
+      "id": "preserve-05",
+      "input": "F-2026-0201",
+      "expected": "F-2026-0201"
+    },
+    {
+      "id": "preserve-06",
+      "input": "K1001",
+      "expected": "K1001"
+    },
+    {
+      "id": "preserve-07",
+      "input": "A1001-02",
+      "expected": "A1001-02"
+    },
+    {
+      "id": "preserve-08",
+      "input": "Montag, 16.11.2026, Eingang 08:20 Uhr",
+      "expected": "Montag, 16.11.2026, Eingang 08:20 Uhr"
+    },
+    {
+      "id": "preserve-09",
+      "input": "Fr 20.11.2026 16:30",
+      "expected": "Fr 20.11.2026 16:30"
+    },
+    {
+      "id": "preserve-10",
+      "input": "2026-11-16 08:20",
+      "expected": "2026-11-16 08:20"
+    },
+    {
+      "id": "preserve-11",
+      "input": "750,00 EUR",
+      "expected": "750,00 EUR"
+    },
+    {
+      "id": "preserve-12",
+      "input": "P2: 1 Servicestunde",
+      "expected": "P2: 1 Servicestunde"
+    },
+    {
+      "id": "preserve-13",
+      "input": "Tel: unbekannt",
+      "expected": "Tel: unbekannt"
+    },
+    {
+      "id": "preserve-14",
+      "input": "Telefonanlage ohne Strom",
+      "expected": "Telefonanlage ohne Strom"
+    },
+    {
+      "id": "preserve-15",
+      "input": "Hotelflur dunkel",
+      "expected": "Hotelflur dunkel"
+    }
+  ]
+}

@@ -1,0 +1,48 @@
+{
+  "name": "Course completed → monday.com task done",
+  "nodes": [
+    {
+      "parameters": { "events": ["course.completed"] },
+      "name": "Academy Trigger",
+      "type": "n8n-nodes-academy.academyTrigger",
+      "typeVersion": 1,
+      "position": [0, 0],
+      "credentials": { "academyApi": { "id": "", "name": "Academy API" } }
+    },
+    {
+      "parameters": {
+        "resource": "boardItem",
+        "operation": "getByColumnValue",
+        "boardId": "REPLACE_WITH_BOARD_ID",
+        "columnId": "REPLACE_WITH_PERSON_COLUMN_ID",
+        "columnValue": "={{ $json.data.personId }}",
+        "returnAll": false,
+        "limit": 1
+      },
+      "name": "Find the person's task",
+      "type": "n8n-nodes-base.mondayCom",
+      "typeVersion": 1,
+      "position": [240, 0],
+      "credentials": { "mondayComApi": { "id": "", "name": "monday.com" } }
+    },
+    {
+      "parameters": {
+        "resource": "boardItem",
+        "operation": "changeColumnValue",
+        "boardId": "REPLACE_WITH_BOARD_ID",
+        "itemId": "={{ $json.id }}",
+        "columnId": "REPLACE_WITH_STATUS_COLUMN_ID",
+        "value": "{\"label\": \"Done\"}"
+      },
+      "name": "Mark it done",
+      "type": "n8n-nodes-base.mondayCom",
+      "typeVersion": 1,
+      "position": [480, 0],
+      "credentials": { "mondayComApi": { "id": "", "name": "monday.com" } }
+    }
+  ],
+  "connections": {
+    "Academy Trigger": { "main": [[{ "node": "Find the person's task", "type": "main", "index": 0 }]] },
+    "Find the person's task": { "main": [[{ "node": "Mark it done", "type": "main", "index": 0 }]] }
+  }
+}

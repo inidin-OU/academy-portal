@@ -1,0 +1,29 @@
+[Unit]
+Description=Academy API
+After=network-online.target postgresql.service redis-server.service
+Wants=network-online.target
+# Started, stopped and restarted together with academy.target.
+PartOf=academy.target
+
+[Service]
+WorkingDirectory=/opt/academy/apps/api
+EnvironmentFile=/etc/academy/api.env
+ExecStart=/usr/bin/node dist/main.js
+Restart=always
+RestartSec=3
+# A clean stop (apps/api/src/ops/shutdown.ts): no new requests, running ones finish, then Redis and the
+# database close; the API ends itself within 25 seconds. systemd waits a little longer before SIGKILL.
+KillSignal=SIGTERM
+TimeoutStopSec=30
+# Its own user without rights (ADR 0265): code runs on the lab agent, git through the Git gate. The
+# API listens only on 127.0.0.1 behind Caddy.
+User=academy-api
+Group=academy-api
+NoNewPrivileges=yes
+ProtectSystem=full
+ProtectHome=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+
+[Install]
+WantedBy=academy.target

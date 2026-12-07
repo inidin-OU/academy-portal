@@ -1,0 +1,34 @@
+---
+// Starlight's site title (the product's logo, or its name), and beside it "Handbooks" as a chip, as
+// the admin console marks itself "Platform administration" (src/styles/academy.css).
+import Default from "@astrojs/starlight/components/SiteTitle.astro";
+---
+
+<div class="academy-title">
+  <Default />
+  <span class="academy-chip">Handbooks</span>
+</div>
+
+<style>
+  .academy-title {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+  .academy-chip {
+    flex-shrink: 0;
+    border-radius: 999px;
+    padding: 0.2rem 0.65rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #0b6f6c;
+    background: #e6f7f6;
+    box-shadow: inset 0 0 0 1px #c9efec;
+  }
+  @media (max-width: 30rem) {
+    .academy-chip {
+      display: none;
+    }
+  }
+</style>

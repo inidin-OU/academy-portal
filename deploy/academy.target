@@ -1,0 +1,7 @@
+[Unit]
+Description=Academy (API + web app)
+Wants=academy-api.service academy-web.service
+After=academy-api.service academy-web.service
+
+[Install]
+WantedBy=multi-user.target

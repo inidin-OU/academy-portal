@@ -1,0 +1,13 @@
+# What deploy/install-docling.sh installs. The lock beside it, with every package's
+# version and hashes, is made from this file (and only from it):
+#   uv pip compile deploy/docling-requirements.in --universal --python-version 3.11 --generate-hashes \
+#     --only-binary :all: --index-url https://pypi.org/simple --extra-index-url https://download.pytorch.org/whl/cpu \
+#     --index-strategy unsafe-best-match --no-header -o deploy/docling-requirements.txt
+# (then put the header of deploy/docling-requirements.txt back). PyTorch comes from its CPU index.
+docling-serve==1.38.2
+# docling 2.129–2.131 had CVE-2026-105744 (file read and write, fixed in 2.132.0).
+docling-slim>=2.132.0
+# RapidOCR reads its ONNX models (deploy/docling-models.lock) with the ONNX runtime, which docling-slim
+# doesn't bring (docling's extra rapidocr does). Without it RapidOCR falls back to torch, finds no .pth
+# files and Docling stops at start.
+onnxruntime>=1.31.1

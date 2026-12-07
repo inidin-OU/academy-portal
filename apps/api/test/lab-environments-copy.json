@@ -1,0 +1,425 @@
+{
+  "catalog": "b38ef06791784dad1e69c357ccd153de2bf41c326db70a117af8b3a86c5d8240",
+  "cases": {
+    "php-8.4": {
+      "image": "academy-env/540fdd1911913ade:latest",
+      "sha": "538be766a00a16c32f243a592edc65b6037f430f801118fe9648c5f3faf49a23"
+    },
+    "php-8.4 on fixed bases": {
+      "image": "academy-env/2e9c132bf1589ffa:latest",
+      "sha": "6590841909d030c06ab598c2cec005fc2e0a3182d6414be134bca55a6696eaaf"
+    },
+    "php-8.4 L batch": {
+      "image": "academy-env/3b222b72149407b9:latest",
+      "sha": "d5f8c0b5e7c98d3b5bf4d3c217c8b7c3d62d7aca6d8b4e7bd505ca0a6319cfd1"
+    },
+    "php-8.4 web-http": {
+      "image": "academy-env/66ebe0946cce5fee:latest",
+      "sha": "94fcdc2fee308c5bb75e0b17a0e7e32d17cf46aa52db4475530cb6dab06e136a"
+    },
+    "php-8.4 + sqlite": {
+      "image": "academy-env/5303383a13fd7784:latest",
+      "sha": "423f0570807a549989839d770c6a1f93512f5b6e10cbd033645d9001757b0a76"
+    },
+    "php-8.4 + mariadb": {
+      "image": "academy-env/5820c7a7c178fabb:latest",
+      "sha": "4ee7254176bd37df60ced12a430a90b63c5aa20271076860aabecf011438f16b"
+    },
+    "php-8.4 + postgres": {
+      "image": "academy-env/89d5d23db70248fe:latest",
+      "sha": "8712aa2281c559ee4b3ef0fba56ca45582a4857b266c51c0576909b1296be491"
+    },
+    "php-8.4 + redis": {
+      "image": "academy-env/c9e8e8724a343e69:latest",
+      "sha": "1b9e6aa14b5633bbaaf0324f1c1380d376caf84ef4e31e52708dcc6740cbae11"
+    },
+    "php-8.4 + composer": {
+      "image": "academy-env/8c0e1f1c18b2ce21:latest",
+      "sha": "98af9a4cc08f01ee00985e809dd4f195f966827f6cc37f3799e02b58f5b7bd06"
+    },
+    "php-8.4 + phpunit": {
+      "image": "academy-env/c85a10d07d88058c:latest",
+      "sha": "4e8b051d720d4ac76c130c431579198c8d1674e27d0d1f80fc6bac431b4917d0"
+    },
+    "php-8.4 + xdebug": {
+      "image": "academy-env/91480b86d8e2b9d1:latest",
+      "sha": "7d179a35b7eaeee3f29743240fb04a4435fd9dcc5fd3100838e1cda11150dfd4"
+    },
+    "php-8.4 + intl": {
+      "image": "academy-env/8d37d418616d1946:latest",
+      "sha": "76fda3bfef0af72d6ada7b4afe06a6d88a7b885004743659d2ec0f9457d9f591"
+    },
+    "php-8.4 + git": {
+      "image": "academy-env/ec76a69cce4fb881:latest",
+      "sha": "01b34d28f8cf610b0199ca2a9d0e49f8e43b8552920197fa56b5cc950fb73221"
+    },
+    "php-8.4 + all": {
+      "image": "academy-env/54c516e5ca0ce44e:latest",
+      "sha": "ba92a248c85563acd2655045fbd3239875b12238ff6699b7815b934de133c2a3"
+    },
+    "php-8.4 + all reversed": {
+      "image": "academy-env/54c516e5ca0ce44e:latest",
+      "sha": "ba92a248c85563acd2655045fbd3239875b12238ff6699b7815b934de133c2a3"
+    },
+    "php-8.4 + pytest (other base)": {
+      "error": "env_block_base",
+      "message": "pytest doesn't work with PHP 8.4"
+    },
+    "php-8.4 + sqlite twice": {
+      "error": "env_block_twice",
+      "message": "a building block is chosen twice"
+    },
+    "php-8.4 + mariadb batch": {
+      "error": "env_needs_session",
+      "message": "a development server or a database needs a session, not single runs"
+    },
+    "python-3.12": {
+      "image": "academy-env/19c85e80127785f2:latest",
+      "sha": "c299b82f2e10b5109ca57f98975e84b095e83850a361022610365a1dc7bc1e81"
+    },
+    "python-3.12 on fixed bases": {
+      "image": "academy-env/81d70276b62ada68:latest",
+      "sha": "df111c14e9adf5e75ae59b2fa57bd0c0ea4585bd72a84807845e2d6c92fe5229"
+    },
+    "python-3.12 L batch": {
+      "image": "academy-env/e9a51da485a17cfd:latest",
+      "sha": "b35562808f76f674db7e05f90daa17e6a2f5dd5aecafe2b5d5f8f5f56e422d5c"
+    },
+    "python-3.12 web-http": {
+      "image": "academy-env/8bcff740b1fd1434:latest",
+      "sha": "67b21a98f68c8a3ff2ff11f42430ca032df7d3703a4e9186e62356233a79cb93"
+    },
+    "python-3.12 + sqlite": {
+      "image": "academy-env/f0a820b4a384585c:latest",
+      "sha": "09bf770d902f62c72926a99573e3a1956800315b1512d9b630c1d9796b0e45f8"
+    },
+    "python-3.12 + mariadb": {
+      "image": "academy-env/709ad93a0c5d9f99:latest",
+      "sha": "277d6d0ad0ecc8daf0ab1b973d5173f15c4c7ce61267c4714af906bb7fec3961"
+    },
+    "python-3.12 + postgres": {
+      "image": "academy-env/6f450af182eaeca5:latest",
+      "sha": "db35514f00d9c08bf2519b98a8f9ffdd3df89bc7a3c08598097d1715dcd72f72"
+    },
+    "python-3.12 + redis": {
+      "image": "academy-env/b4461e47649fc51c:latest",
+      "sha": "c534a80bf4f78f17f83b10ab9f6f39e338041c9516d1c0b98688da8951ec12ce"
+    },
+    "python-3.12 + pytest": {
+      "image": "academy-env/56a28405856a826c:latest",
+      "sha": "856642b0d9c921fc22a6a057d409c09191488356345f97ff9b2218123c4b0c44"
+    },
+    "python-3.12 + git": {
+      "image": "academy-env/5fdb1566165535f5:latest",
+      "sha": "3854ac350c96227279e5d35d426790b6dd6c2bd9e853e9218040ffe46a8c8d5d"
+    },
+    "python-3.12 + all": {
+      "image": "academy-env/b346d931a0e9d1c4:latest",
+      "sha": "45cbc8269b4a2f04356659be639fa1f9c06493981614bf749a3c1b322c20eb43"
+    },
+    "python-3.12 + all reversed": {
+      "image": "academy-env/b346d931a0e9d1c4:latest",
+      "sha": "45cbc8269b4a2f04356659be639fa1f9c06493981614bf749a3c1b322c20eb43"
+    },
+    "python-3.12 + composer (other base)": {
+      "error": "env_block_base",
+      "message": "Composer doesn't work with Python 3.12"
+    },
+    "python-3.12 + sqlite twice": {
+      "error": "env_block_twice",
+      "message": "a building block is chosen twice"
+    },
+    "python-3.12 + mariadb batch": {
+      "error": "env_needs_session",
+      "message": "a development server or a database needs a session, not single runs"
+    },
+    "node-26": {
+      "image": "academy-env/66b3092329ff1ca8:latest",
+      "sha": "a3ba0f1e809292021996f4b57b8b2140708162b094a55781148502a2e9398621"
+    },
+    "node-26 on fixed bases": {
+      "image": "academy-env/2ce76eb90cc174eb:latest",
+      "sha": "2d9ad6f30d7d03fad1a965c1b5a806b8d05ac485960d2fe63d4c6f691c0dd411"
+    },
+    "node-26 L batch": {
+      "image": "academy-env/2546d25a9af6ca37:latest",
+      "sha": "a06b2fc9765468e9d7825ac55de0b23ff1e150d60bdfc32a07b143b5ad300d04"
+    },
+    "node-26 web-http": {
+      "image": "academy-env/e1bb5cb7854c8f6d:latest",
+      "sha": "693ed61691cf9bd419f1e3bf8d5083feec5dd2ffc938ed52663c7c61d470df97"
+    },
+    "node-26 + sqlite": {
+      "image": "academy-env/5a52020f95d5aef3:latest",
+      "sha": "7cf25dad62e1ea981f5fb4f71111bb28a57a68fcf72609b9725824fb1496bc9e"
+    },
+    "node-26 + mariadb": {
+      "image": "academy-env/3e0a0095a1276b95:latest",
+      "sha": "ce49c1646a9cc94c643638184bfb97017fd57db56cf4f60e04f8cdec60d07c88"
+    },
+    "node-26 + postgres": {
+      "image": "academy-env/bd11e167fec6bc40:latest",
+      "sha": "271f09bdedf7ca49375b0747fa924d4b33dce1943901e639a95e0e18dee6b17c"
+    },
+    "node-26 + redis": {
+      "image": "academy-env/d24846bfd39e24f7:latest",
+      "sha": "bfb20985ed061cb7c84881c61cb52644352aa0a8aae1070eb681b64a3f5d836c"
+    },
+    "node-26 + git": {
+      "image": "academy-env/aeeb4b26b8f7e95e:latest",
+      "sha": "f73f4304d5d53b97f53cd9436108f7cab9a5bd8b0d3ae256c8e9dbfd3e1736c9"
+    },
+    "node-26 + all": {
+      "image": "academy-env/197e39dc3a210704:latest",
+      "sha": "dca97702ad476ad85a6c431afac4d3bd5eb491dc84ed4fbd4e7e7246e5928f54"
+    },
+    "node-26 + all reversed": {
+      "image": "academy-env/197e39dc3a210704:latest",
+      "sha": "dca97702ad476ad85a6c431afac4d3bd5eb491dc84ed4fbd4e7e7246e5928f54"
+    },
+    "node-26 + composer (other base)": {
+      "error": "env_block_base",
+      "message": "Composer doesn't work with Node.js 26"
+    },
+    "node-26 + sqlite twice": {
+      "error": "env_block_twice",
+      "message": "a building block is chosen twice"
+    },
+    "node-26 + mariadb batch": {
+      "error": "env_needs_session",
+      "message": "a development server or a database needs a session, not single runs"
+    },
+    "go-1.25": {
+      "image": "academy-env/0a88b9b49c5af8ef:latest",
+      "sha": "d3bf914cc1a17ea43946ef8fa108fac4c704c4cdb158452c9ec468241ab6d71c"
+    },
+    "go-1.25 on fixed bases": {
+      "image": "academy-env/caf68348be28548c:latest",
+      "sha": "60883f5d4faacc783ca1e4eaeb82b61284c8cbc4e62794a7991ad4d1629d56d6"
+    },
+    "go-1.25 L batch": {
+      "image": "academy-env/a448a3cc121d0983:latest",
+      "sha": "eb6f490e5fb3a9667a890cc6435cab48e3df0ea007b7f21d6a6942df80b17a95"
+    },
+    "go-1.25 web-http": {
+      "image": "academy-env/136266710798345b:latest",
+      "sha": "ebde4edcbd079ad0851a016a7bc4b80ba9df803ea88b4768e3be4808a250b33a"
+    },
+    "go-1.25 + sqlite": {
+      "image": "academy-env/847b605f3ff4a740:latest",
+      "sha": "56260e244e31ede47537ff0f8a8a4a70d243bc754ccaaf91be0ca0229396d60c"
+    },
+    "go-1.25 + mariadb": {
+      "image": "academy-env/4cd487364f232a81:latest",
+      "sha": "f2014cc7abbdfec4a2f52c890ce47da2157d8b796631da50afba153c29a2f739"
+    },
+    "go-1.25 + postgres": {
+      "image": "academy-env/d86788699cd0ca24:latest",
+      "sha": "a9f9ae7f740da8802a6664e18a05af5c45ca65bcb84088f64aaeac105a5b3361"
+    },
+    "go-1.25 + redis": {
+      "image": "academy-env/3a637a5f86b9f350:latest",
+      "sha": "c58ff960f78a2fa95c2f123010fe7754a7706f3b92a53b43ead6c39a2a48d52f"
+    },
+    "go-1.25 + git": {
+      "image": "academy-env/42ba5f994c155a3c:latest",
+      "sha": "be8d9e002ff6c415c71e1556547c36a90ac1e9b91e6ef2ec0901b9bdc38676f9"
+    },
+    "go-1.25 + all": {
+      "image": "academy-env/98158ae3d298ba28:latest",
+      "sha": "b8f6aa006d789ee4dc44eface1926704c183ef4501216185c51533fa84388b44"
+    },
+    "go-1.25 + all reversed": {
+      "image": "academy-env/98158ae3d298ba28:latest",
+      "sha": "b8f6aa006d789ee4dc44eface1926704c183ef4501216185c51533fa84388b44"
+    },
+    "go-1.25 + composer (other base)": {
+      "error": "env_block_base",
+      "message": "Composer doesn't work with Go 1.25"
+    },
+    "go-1.25 + sqlite twice": {
+      "error": "env_block_twice",
+      "message": "a building block is chosen twice"
+    },
+    "go-1.25 + mariadb batch": {
+      "error": "env_needs_session",
+      "message": "a development server or a database needs a session, not single runs"
+    },
+    "java-25": {
+      "image": "academy-env/a9536c1e93545c1d:latest",
+      "sha": "58c58ec40e544c2dc0c0b58c69d1b6a7ad463b2f89573f9aa1b6c2cbb6a386eb"
+    },
+    "java-25 on fixed bases": {
+      "image": "academy-env/ac41ec08ce327e0b:latest",
+      "sha": "6a1fdd4f64f18be39841facf9d581f00f1273e3169dacefac6c4651fc2d9f6c2"
+    },
+    "java-25 L batch": {
+      "image": "academy-env/76fa32b78e6f6b67:latest",
+      "sha": "7f0c6d56846b59481b48328124a563a16795965431c7fa2022d23127072269f9"
+    },
+    "java-25 web-http": {
+      "image": "academy-env/6b32acd8f0a49525:latest",
+      "sha": "c30f5ddb78e3312cb3d2282fa787f9bbd6c853794260684c525f60baf49477f3"
+    },
+    "java-25 + sqlite": {
+      "image": "academy-env/e8e103b77ec6e50a:latest",
+      "sha": "28482ea63f293948a2f42b81af468d5fc64a0d8208c590eec49d8ed46405ad2b"
+    },
+    "java-25 + mariadb": {
+      "image": "academy-env/e66f22bf11dc6f09:latest",
+      "sha": "e93cbd5716e6ffab63dbe3c2bd7c8863d7911c55ebab2e457aaaedff26225a8d"
+    },
+    "java-25 + postgres": {
+      "image": "academy-env/62755f4b1ee76848:latest",
+      "sha": "109fac8b78757e2a708dd7584bb8b68ab4ed2ae964d1a543992f50891efefef1"
+    },
+    "java-25 + redis": {
+      "image": "academy-env/31d342f0d191109d:latest",
+      "sha": "e2718a1947d09428641aa0ffcab3c9abd0a58cd04db4cc968bac0d66df81d6d1"
+    },
+    "java-25 + git": {
+      "image": "academy-env/3977c2f63c23bf47:latest",
+      "sha": "61355507f3ef7a5ed1d037c8927fd80f248df3ffd022c24007de4c706afb61c4"
+    },
+    "java-25 + all": {
+      "image": "academy-env/69086492dcedf901:latest",
+      "sha": "6e49bd502fa47b89560a53a0c45bb5c72902870dc284067049b40014e3c33f4d"
+    },
+    "java-25 + all reversed": {
+      "image": "academy-env/69086492dcedf901:latest",
+      "sha": "6e49bd502fa47b89560a53a0c45bb5c72902870dc284067049b40014e3c33f4d"
+    },
+    "java-25 + composer (other base)": {
+      "error": "env_block_base",
+      "message": "Composer doesn't work with Java 25"
+    },
+    "java-25 + sqlite twice": {
+      "error": "env_block_twice",
+      "message": "a building block is chosen twice"
+    },
+    "java-25 + mariadb batch": {
+      "error": "env_needs_session",
+      "message": "a development server or a database needs a session, not single runs"
+    },
+    "powershell-7.4": {
+      "image": "academy-env/a8f9a30c48846034:latest",
+      "sha": "ea660a497e84e62cd96ee87e2eec9df85bd9655af5501617b11e1456f3a69d79"
+    },
+    "powershell-7.4 on fixed bases": {
+      "image": "academy-env/d4b6e18ed29f2df6:latest",
+      "sha": "19f8356d5bc7392929c528b21d82b3904cbf9fa0c2c67cf6ae1d030bf14d1f7f"
+    },
+    "powershell-7.4 L batch": {
+      "image": "academy-env/b31e02d687f3a516:latest",
+      "sha": "9247c704e8f1855d9f170e556d13a03f5ab345cafa46adf26a0d8ec9adc6fa30"
+    },
+    "powershell-7.4 web-http": {
+      "image": "academy-env/982f7110f1b779f8:latest",
+      "sha": "c659fa6fbfb8f5b2359279f263bca1311d2af64672be5022eee1f9ef3325a38c"
+    },
+    "powershell-7.4 + git": {
+      "image": "academy-env/1d340634e33c53e8:latest",
+      "sha": "9da7be09b6a0af1a0f4f39e6c527fb9782d27675079be2eb37c72b3978d68508"
+    },
+    "powershell-7.4 + all": {
+      "image": "academy-env/1d340634e33c53e8:latest",
+      "sha": "9da7be09b6a0af1a0f4f39e6c527fb9782d27675079be2eb37c72b3978d68508"
+    },
+    "powershell-7.4 + all reversed": {
+      "image": "academy-env/1d340634e33c53e8:latest",
+      "sha": "9da7be09b6a0af1a0f4f39e6c527fb9782d27675079be2eb37c72b3978d68508"
+    },
+    "powershell-7.4 + sqlite (other base)": {
+      "error": "env_block_base",
+      "message": "SQLite doesn't work with PowerShell 7.4"
+    },
+    "powershell-7.4 + git twice": {
+      "error": "env_block_twice",
+      "message": "a building block is chosen twice"
+    },
+    "gnucobol-3.2": {
+      "image": "academy-env/1980d82b23c187f0:latest",
+      "sha": "c0acc0441113dbb7a958d362822bc697acea3d5d257b57ca469ce269b9d2f240"
+    },
+    "gnucobol-3.2 on fixed bases": {
+      "image": "academy-env/fce036d26578d1d3:latest",
+      "sha": "8dab5e94cf5e8fa34f73154c2e4e43611cfe4f442769afd43b42391d47671e33"
+    },
+    "gnucobol-3.2 L batch": {
+      "image": "academy-env/e0e7abc941e21646:latest",
+      "sha": "be3ba9eb96a45d879438a64151477945338704804dab2b18ee9fe5bf041b298c"
+    },
+    "gnucobol-3.2 web-http": {
+      "image": "academy-env/8108ef166d3dbdbd:latest",
+      "sha": "ff975b643a582d42ac563c47d7ee480d2e89b0259cb342fae16f7f52ba6db1f2"
+    },
+    "gnucobol-3.2 + git": {
+      "image": "academy-env/1a392ecc3f030898:latest",
+      "sha": "179721fe95d03629b5969f26af2c7bdee87f70039401d04cf8421fd0f26d7011"
+    },
+    "gnucobol-3.2 + all": {
+      "image": "academy-env/1a392ecc3f030898:latest",
+      "sha": "179721fe95d03629b5969f26af2c7bdee87f70039401d04cf8421fd0f26d7011"
+    },
+    "gnucobol-3.2 + all reversed": {
+      "image": "academy-env/1a392ecc3f030898:latest",
+      "sha": "179721fe95d03629b5969f26af2c7bdee87f70039401d04cf8421fd0f26d7011"
+    },
+    "gnucobol-3.2 + sqlite (other base)": {
+      "error": "env_block_base",
+      "message": "SQLite doesn't work with GnuCOBOL 3.2"
+    },
+    "gnucobol-3.2 + git twice": {
+      "error": "env_block_twice",
+      "message": "a building block is chosen twice"
+    },
+    "workplace-1": {
+      "image": "academy-env/204b477282da4dd7:latest",
+      "sha": "efa4a2db7961dd813fcb75b770193f0d310053b8505a5c927d8b12410740fe06"
+    },
+    "workplace-1 on fixed bases": {
+      "image": "academy-env/fbffc18136e872f4:latest",
+      "sha": "a1d3c4420a4308957452ec16515fd32696f329601c2b69ad1c982171d2c95f29"
+    },
+    "workplace-1 L batch": {
+      "error": "env_needs_session",
+      "message": "a development server or a database needs a session, not single runs"
+    },
+    "workplace-1 web-http": {
+      "error": "env_port_twice",
+      "message": "the preview's port is taken by a service"
+    },
+    "workplace-1 + git": {
+      "image": "academy-env/8e86346d8e56b530:latest",
+      "sha": "340f258169af54b13b9f3afc74b7fe9ebf4f4b06927ef1f0e425378e77aacd62"
+    },
+    "workplace-1 + all": {
+      "image": "academy-env/8e86346d8e56b530:latest",
+      "sha": "340f258169af54b13b9f3afc74b7fe9ebf4f4b06927ef1f0e425378e77aacd62"
+    },
+    "workplace-1 + all reversed": {
+      "image": "academy-env/8e86346d8e56b530:latest",
+      "sha": "340f258169af54b13b9f3afc74b7fe9ebf4f4b06927ef1f0e425378e77aacd62"
+    },
+    "workplace-1 + sqlite (other base)": {
+      "error": "env_block_base",
+      "message": "SQLite doesn't work with Workplace lab"
+    },
+    "workplace-1 + git twice": {
+      "error": "env_block_twice",
+      "message": "a building block is chosen twice"
+    },
+    "unknown base": {
+      "error": "env_unknown_base",
+      "message": "there is no base image cobol-85"
+    },
+    "unknown block": {
+      "error": "env_unknown_block",
+      "message": "there is no building block no-such-block"
+    },
+    "renamed base node-22": {
+      "image": "academy-env/66b3092329ff1ca8:latest",
+      "sha": "a3ba0f1e809292021996f4b57b8b2140708162b094a55781148502a2e9398621"
+    }
+  }
+}

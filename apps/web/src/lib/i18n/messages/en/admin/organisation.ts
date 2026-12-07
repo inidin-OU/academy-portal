@@ -1,0 +1,311 @@
+// Admin: the organisation's settings.
+
+export default {
+  organisation: {
+    /** The profile's parts, one shown at a time. */
+    parts: {
+      general: "General",
+      page: "Public page",
+      legal: "Legal texts",
+      branding: "Portal look",
+      domain: "Own domain",
+      minors: "Minors",
+    },
+    title: "Profile",
+    hint: "Your organisation's name and description appear on its public page, in the directory of providers, at sign-in, on badges and in emails.",
+    name: "Name",
+    slug: "The address of your page stays the same when you rename: /o/{slug}",
+    region: {
+      label: "Country for phone numbers",
+      hint: "{country}. Phone numbers written the way they are dialled there, without + or a leading 0, are recognised and masked in questions to the AI and in documents of your knowledge sources.",
+      hintSeat: "Two-letter code, e.g. DE or FR. Without one, your seat counts: {country}.",
+      hintNone:
+        "Two-letter code, e.g. DE or FR. Without one, phone numbers are recognised by their form only: with + or a leading 0, or written in groups.",
+    },
+    timeZone: {
+      label: "Time zone of the organisation",
+      hint: "The organisation's plan month, statistics and deadlines count in this zone. New HR connections start in it.",
+      earlier: "In {zone} the organisation's days and its month begin {hours} h earlier than now.",
+      later: "In {zone} the organisation's days and its month begin {hours} h later than now.",
+      same: "In {zone} the organisation's days and its month begin at the same time as now.",
+      confirm: "Change the time zone",
+    },
+    tagline: "Short description",
+    taglineHint:
+      "One or two sentences for the top of your page and the directory of providers. {count} characters left.",
+    about: "About us (optional)",
+    aboutHint: "A longer introduction. Separate paragraphs with a blank line.",
+    saved: "Profile saved.",
+    unsaved: "Unsaved changes",
+    publish: {
+      title: "Public page",
+      hint: "A page with your logo, description, public courses and trainers, also listed in the directory of providers. It is visible to people signed in to the platform; anyone else registers first.",
+      label: "Publish the page",
+      address: "Address:",
+      online: "Online",
+      offline: "Not published",
+      view: "Open page",
+      on: "Your page is online.",
+      off: "Your page is offline.",
+      internal:
+        "Your organisation uses the Academy for its own people only, so it has no public page. Logo and descriptions below still appear in your portal.",
+    },
+    audience: {
+      title: "Who uses the Academy",
+      hint: "Whether you train only your own people or also people from outside. It decides what the portal offers you: a public page, prices and sales only come with outside participants, and only then do you need legal texts of your own.",
+      unconfirmed: "Please check",
+      confirmedBy: "Confirmed by {name} on {date}.",
+      someone: "a former administrator",
+      kinds: {
+        internal: "Our own people only",
+        external: "With outside participants",
+      },
+      hints: {
+        internal:
+          "Employees, apprentices, interns and the people working for you, freelancers too. No public page, no prices, no sales.",
+        external:
+          "Also customers or free learners from outside, free or paid: a public page, prices and sales, with your own legal texts.",
+      },
+      staffInformed:
+        "We inform our own people ourselves about how their data is processed (for example in our employee privacy notice).",
+      save: "Save",
+      confirm: "Confirm",
+      globalAdminsOnly: "A global administrator confirms or changes this.",
+      leaving: {
+        title: "Changing to our own people only:",
+        page: "Your public page goes offline.",
+        prices:
+          "Offers with a price: {count}. Their prices come off; public courses and live sessions become internal.",
+        noNew: "Nobody from outside can join or buy from now on.",
+        learners:
+          "Outside learners: {count}. They keep what they bought or booked; refunds, invoices and payouts go on.",
+        subscriptions: "Running subscriptions: {count}. End them first.",
+      },
+      employeeNotice: "Your employee privacy notice (optional)",
+      employeeNoticeHint:
+        "A link to your own notice, for example on your intranet. Your members' notices link it beside the platform's privacy policy. Without one they say that your organisation is responsible for their data at work.",
+      employeeNoticeSaved: "Saved.",
+    },
+    mascot: {
+      /** The mascot page's parts, one shown at a time. */
+      parts: {
+        choice: "Choice",
+        names: "Name & about",
+        pictures: "Pictures",
+        speech: "Speech",
+        remove: "Remove",
+        rightsFirst: "To add sound files, first confirm the rights under Pictures.",
+        removeHint: "Removes your own mascot set; the platform's mascot takes its place.",
+      },
+      title: "Look of the learning companion",
+      hint: "How the AI learning companion appears to your people. It is always labelled as AI.",
+      operator: "Mascot",
+      operatorHint: "The platform's figure, with its faces and poses.",
+      neutral: "Neutral",
+      neutralHint: "A plain figure without a character.",
+      saved: "Saved. Your people see the change the next time they open the portal.",
+      own: "Own mascot",
+      ownHint: "Your organisation's own figure, set up below.",
+      ownNoFeature: "Your plan doesn't include an own mascot. The two higher plans do.",
+      ownGlobalOnly: "Only your global administrators choose and change your own mascot.",
+      fallbackPlan:
+        "Your plan no longer includes an own mascot, so your people see the platform's figure. Your set is kept and shows again once your plan includes it.",
+      fallbackNoSet: "Your own set has no pictures yet, so your people see the platform's figure until it has.",
+      fallbackBlocked:
+        "The platform has blocked your own mascot, so your people see the platform's figure while the block lasts. Your set is kept as it is.",
+      blocks: {
+        title: "Blocked by the platform",
+        intro:
+          "The platform has blocked what is listed here. Your people don't see it while the block lasts; nothing of your mascot is removed or changed. Only the platform lifts a block.",
+        set: "The whole mascot: your people see the platform's figure.",
+        slot: "Picture {slot}: your people see a related picture of your set, or the neutral figure.",
+        speech: "Speech loop {variant}: your people don't see or hear it.",
+        since: "Since {date}",
+        reason: "Reason: {facts}",
+        law: "Ground: the law, {rule}",
+        terms: "Ground: the terms of use, {rule}",
+        statement: "Statement of reasons #{ref}, also sent to your global administrators by email.",
+        change:
+          "You can still change your mascot's pictures. A picture or speech loop you replace stays blocked until the platform lifts the block. You can also leave it as it is and ask for a review.",
+        review: "Ask for a review",
+        previewOnlyYou: "Blocked — only you see this preview, as a global administrator. Your people don't.",
+      },
+      set: {
+        title: "Your own mascot",
+        intro:
+          "Your figure's name and pictures. Your people see it only when you choose \"Own mascot\" above. A slot without a picture shows a related one of your set, then the neutral figure, never the platform's.",
+        none: "Give your figure a name first; then add its pictures.",
+        name: "Name",
+        nameHint: "As it is written, e.g. on screen.",
+        spokenName: "Spoken name",
+        spokenNameHint: "How voices say it. Write it as it sounds if the name would be mispronounced.",
+        save: "Save",
+        saved: "Saved.",
+        readOnly: "Only your global administrators change your own mascot.",
+        noFeature: "Your plan doesn't include an own mascot: you can look at and remove your set, but not add to it.",
+      },
+      about: {
+        title: "About the figure",
+        hint: "What your figure is, its character and a short story, per language. The learning assistant uses it when asked who it is. It stays an AI and says so.",
+        rules: "Plain text, at most {max} characters per language. No HTML, links or web addresses.",
+        save: "Save text",
+      },
+      rights: {
+        label: "We hold the rights to these pictures.",
+        hint: "Confirm this before every upload. It is saved with the set and in the audit log.",
+        needed: "Confirm first that your organisation holds the rights to these pictures.",
+      },
+      folder: {
+        title: "Upload a folder",
+        hint: "Choose a folder with pictures named after their slots, e.g. emoji.smile.png or role.courses.portrait.png (PNG, WebP or JPEG, up to 15 MB and 4,096 px each). Speech loops go in folders such as speech.nod/, each with its WebM, sprite and timing.json. Everything goes live together at the end.",
+        choose: "Choose folder",
+        plan: "{pictures} pictures, {speech} speech loops, {skipped} skipped.",
+        done: "{done} pictures and speech loops are live.",
+        nothing: "Nothing in this folder could be used.",
+        failed: "These could not be used:",
+        skipped: "Skipped",
+        skippedUnknown: "not a slot's name",
+        skippedTwice: "a second picture for the same slot",
+        skippedSpeech: "a speech loop needs exactly one WebM, one sprite and timing.json",
+        skippedFolder: "not a speech loop folder",
+        badTiming: "timing.json can't be read",
+        draftOpen: "An earlier folder upload wasn't finished.",
+        dropDraft: "Discard it",
+      },
+      slots: {
+        title: "Pictures",
+        summary: "{slots} slots, {speech} speech loops, {kb} KB.",
+        none: "No pictures yet.",
+        empty: "Empty",
+        fallsBack: "shows {slot}",
+        neutral: "the neutral figure",
+        replace: "Replace",
+        editAlt: "Alt text",
+        remove: "Remove",
+        confirmRemove: "Remove the picture of {slot}? Your people then see {fallback}.",
+        blocked: "Blocked by the platform",
+        altHint:
+          "Describes the picture for people who can't see it. {name} stands for your figure's name. At most 200 characters with the name in it. English is needed.",
+        cancel: "Cancel",
+        groups: {
+          emoji: "Moods",
+          pose: "Poses",
+          role: "Areas",
+          portrait: "Portrait",
+          symbol: "Symbols",
+        },
+      },
+      speech: {
+        title: "Speech loops",
+        hint: "Choose the loop's folder: its WebM (VP9 with alpha, square), its sprite and timing.json.",
+        empty: "None",
+        frames: "{frames} frames, {ms} ms, {size} px",
+        confirmRemove: "Remove the speech loop {variant}?",
+        blocked: "Blocked by the platform",
+      },
+      remove: {
+        button: "Remove your own mascot",
+        confirm:
+          "Remove your own mascot with all its pictures? Your people then see the platform's figure. This can't be undone.",
+      },
+    },
+    logo: {
+      title: "Logo",
+      /** The public page's logo, named apart from the portal's own (Portal look). */
+      pageTitle: "Logo on the public page",
+      hint: "JPEG, PNG or WebP, up to 2 MB. A wide logo on a transparent or white background works best.",
+      upload: "Upload logo",
+      replace: "Replace logo",
+      remove: "Remove",
+      uploading: "Uploading…",
+      saved: "Logo saved.",
+    },
+    contact: {
+      title: "Contact and links",
+      hint: "All optional. Shown on your public page. Use https addresses: the website shows only those.",
+      website: "Website",
+      email: "Email",
+      phone: "Phone",
+      links: "More links",
+      linkLabel: "Label, e.g. LinkedIn",
+      linkUrl: "Address",
+      addLink: "Add link",
+    },
+    withdrawal: {
+      title: "Withdrawal confirmations",
+      hint: "Before someone buys your digital course content, they tick two separate boxes: their express consent that you begin supplying it before the 14-day withdrawal period ends, and that they lose their right of withdrawal once supply begins. The confirmation email quotes both with the time they were given.",
+      seat: "Country of your seat",
+      seatHint:
+        "Two-letter code, e.g. EE or DE. Without one, the country in your marketplace seller's details counts: {country}.",
+      seatHintNone: "Two-letter code, e.g. EE or DE.",
+      confirmations: "Ask for both confirmations before a purchase",
+      required: "Required for organisations with their seat in the EU or EEA, or without a seat given.",
+      optional:
+        "Your seat is outside the EU and EEA: you decide whether buyers tick the two boxes; without them they tick the single waiver box.",
+    },
+    legal: {
+      title: "Legal texts",
+      howTitle: "Where they show and when you need them",
+      notSet: "Not set",
+      set: "Set",
+      neededForSales: "Needed for sales",
+      hint: "Your own legal texts, linked where people join or buy from you. For each, choose how you provide it: a link to your own page, a Termly policy (its id, viewer address or embed code), or write the text here.",
+      where:
+        "They appear on your organisation's profile on the website, and only while your page is published. Signed-in people find them in the portal too. If you only train your own staff, you don't need to publish anything.",
+      platform:
+        "The Academy's terms of use and privacy policy always apply as well: they govern the use of the Academy itself. Yours cover what you do yourself: what you offer and sell, the AI providers you connect and what you do with your members' data.",
+      selling:
+        "Selling courses to consumers? Then you need an imprint, a privacy notice, terms of sale and withdrawal information of your own.",
+      missing:
+        "Your page is online and sells, but these are missing: {documents}. It stays online; new prices wait until they are added.",
+      privacyMissing:
+        "Your privacy notice is missing. Your members' notices then link only the platform's privacy policy and say that yours is not there yet. Add yours below: it should cover how your organisation uses the Academy.",
+      view: "Show on your page",
+      kind: "How you provide it",
+      kinds: {
+        link: "Link",
+        termly: "Termly",
+        text: "Write it here",
+      },
+      placeholders: {
+        link: "https://…",
+        termly: "Termly policy id, viewer address or embed code",
+      },
+      write: "Write",
+      preview: "Preview",
+      markdownHint:
+        "Markdown: # headings, **bold**, lists, tables and links. Images and HTML are left out. {count} characters left.",
+      previewEmpty: "Nothing to show yet.",
+      previewNote: "The published text keeps this structure; its look follows the page it appears on.",
+      docs: {
+        imprint: "Imprint (provider information)",
+        privacy: "Privacy notice",
+        terms: "Terms of participation",
+        sales: "Terms of sale",
+        withdrawal: "Withdrawal information",
+      },
+      hints: {
+        imprint: "Name, address, email, registration and VAT number of your organisation.",
+        privacy:
+          "What you do with your members' data: your purposes, the AI providers you connect, emails about your offers, your payment provider.",
+        terms: "Optional: rules for taking part in your courses and classes.",
+        sales: "The terms your courses are sold on.",
+        withdrawal: "The 14-day right of withdrawal for consumers, with the model form.",
+      },
+    },
+    trainers: {
+      title: "Trainers on the page",
+      hint: "Choose which trainers appear on your page, and in what order. Only trainers who switched on their public profile (My account → Profile → Public trainer profile) can be chosen.",
+      none: "No trainer has switched on their public profile yet.",
+      noneShown: "No trainers are shown yet.",
+      shown: "{count, plural, one {# trainer shown} other {# trainers shown}}",
+      available: "Available",
+      show: "Show",
+      hide: "Hide",
+      up: "Move {name} up",
+      down: "Move {name} down",
+      noHeadline: "No short title",
+      photoPrivate: "photo not public",
+    },
+  },
+};

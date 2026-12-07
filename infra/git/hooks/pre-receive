@@ -1,0 +1,40 @@
+#!/bin/sh
+# The platform's checks before a push lands in a repository of the Git area (ADR 0188). The API sets
+# this folder as core.hooksPath, so a repository's own hooks never run; the limits come from the
+# API in the environment. What fails here is shown to the person in their git client.
+set -f
+zero=0000000000000000000000000000000000000000
+max_refs=${ACADEMY_MAX_REFS:-1000}
+max_file=${ACADEMY_MAX_FILE_BYTES:-52428800}
+room=${ACADEMY_ROOM_BYTES:-0}
+protected=${ACADEMY_PROTECTED_REFS:-refs/tags/milestone-*}
+
+fail() {
+  echo "academy: $*" >&2
+  exit 1
+}
+
+# What the push brings, as git stored it (the quarantine holds only the new objects).
+if [ -n "$GIT_QUARANTINE_PATH" ] && [ -d "$GIT_QUARANTINE_PATH" ]; then
+  bytes=$(find "$GIT_QUARANTINE_PATH" -type f -exec wc -c {} + | awk '$2 != "total" { s += $1 } END { print s + 0 }')
+  [ "$bytes" -le "$room" ] || fail "the push is larger than the room left for this repository ($((room / 1048576)) MB of your limit)"
+fi
+
+refs=$(git for-each-ref --format=x | wc -l)
+while read -r old new ref; do
+  for pattern in $protected; do
+    case $ref in
+      $pattern) [ "$old" = "$zero" ] || fail "$ref marks a milestone; it can't be moved or deleted" ;;
+    esac
+  done
+  [ "$old" = "$zero" ] && refs=$((refs + 1))
+  if [ "$new" = "$zero" ]; then
+    refs=$((refs - 1))
+    continue
+  fi
+  big=$(git rev-list --objects "$new" --not --all | git cat-file --batch-check='%(objecttype) %(objectsize) %(rest)' |
+    awk -v max="$max_file" '$1 == "blob" && $2 > max { $1 = ""; $2 = ""; sub(/^ +/, ""); print; exit }')
+  [ -z "$big" ] || fail "$big is larger than $((max_file / 1048576)) MB; a file that size doesn't go into a repository here"
+done
+[ "$refs" -le "$max_refs" ] || fail "at most $max_refs branches and tags in one repository"
+exit 0

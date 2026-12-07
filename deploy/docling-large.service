@@ -1,0 +1,30 @@
+[Unit]
+Description=Docling document reader for large files (Academy knowledge sources, ADR 0474)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+EnvironmentFile=/etc/docling.env
+Environment=HOME=/var/lib/docling
+Environment=DOCLING_SERVE_ENABLE_UI=false
+# The same environment, models and sandbox as docling.service (deploy/install-docling.sh), on a port of
+# its own with more memory: Office files and PDFs above the platform's size for large files go here,
+# so a big one neither runs out of memory nor holds up the reader for everyone else.
+Environment=DOCLING_SERVE_ARTIFACTS_PATH=/var/lib/docling/models
+Environment=HF_HUB_OFFLINE=1
+Environment=TRANSFORMERS_OFFLINE=1
+Environment=HF_HUB_DISABLE_TELEMETRY=1
+ExecStart=/opt/docling/bin/docling-serve run --host 127.0.0.1 --port 5003
+Restart=always
+RestartSec=5
+User=docling
+Group=docling
+MemoryMax=12G
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/docling
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,18 @@
+{
+  "apps/api/src/commons/extract.ts": 1,
+  "apps/api/src/commons/search.ts": 2,
+  "apps/api/src/companion/models.ts": 1,
+  "apps/api/src/hr/evidence.ts": 1,
+  "apps/api/src/hr/successfactors.ts": 1,
+  "apps/api/src/knowledge/compare.ts": 1,
+  "apps/api/src/knowledge/tables/profile.ts": 2,
+  "apps/api/src/media/platform-content-credentials.ts": 5,
+  "apps/api/src/modules/job-profiles/routes.ts": 1,
+  "apps/api/src/modules/knowledge/documents.ts": 1,
+  "apps/api/src/modules/organisation/contract-duties.ts": 1,
+  "apps/api/src/modules/organisation/erasure.ts": 2,
+  "apps/api/src/modules/sso/repo.ts": 1,
+  "apps/api/src/modules/teams/report-definitions.ts": 1,
+  "apps/api/src/payments/marketplace-invoices.ts": 1,
+  "apps/api/src/retention/platform.ts": 2
+}

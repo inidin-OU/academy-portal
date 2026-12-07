@@ -1,0 +1,26 @@
+[Unit]
+Description=Name finder (Academy knowledge sources: removing people, ADR 0470)
+After=network-online.target
+
+[Service]
+EnvironmentFile=/etc/academy-names.env
+Environment=HOME=/var/lib/academy-names
+Environment=PYTHONDONTWRITEBYTECODE=1
+Environment=HF_HUB_OFFLINE=1
+# The pipelines come with the hash-locked environment (deploy/names-requirements.txt); nothing is
+# downloaded while it runs.
+ExecStart=/opt/academy-names/bin/python -I /opt/academy-names/server.py
+Restart=always
+RestartSec=5
+User=academy-names
+Group=academy-names
+# Three pipelines take about 1.5 GB; keep it from crowding out the API and the database.
+MemoryMax=3G
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/academy-names
+
+[Install]
+WantedBy=multi-user.target

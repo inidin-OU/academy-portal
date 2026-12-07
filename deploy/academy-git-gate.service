@@ -1,0 +1,22 @@
+[Unit]
+Description=Academy: git in the Git container for the API (ADR 0265)
+# The API runs without rights; this small service holds the docker socket for it and only runs git
+# in the container academy-git. deploy/update.sh installs it with the Git area.
+After=docker.service
+Requires=docker.service
+
+[Service]
+Environment=GIT_GATE_SOCKET=/run/academy-git/gate.sock GIT_GATE_USER=academy-api GIT_CONTAINER=academy-git
+ExecStart=/usr/bin/node /opt/academy/apps/api/dist/git/gate-cli.js
+RuntimeDirectory=academy-git
+RuntimeDirectoryMode=0755
+Restart=always
+RestartSec=3
+User=root
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=multi-user.target

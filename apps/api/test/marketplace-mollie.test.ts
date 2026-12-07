@@ -1,0 +1,496 @@
+// Mollie in the marketplace: the platform's account, a resale with its payout, refund and chargeback, and the fee
+// limit. Further sales, payout runs, the own account and course offers are in marketplace-mollie-*.test.ts.
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  MarketplacePayouts,
+  type AuthResponse,
+  type MarketplaceStatementView,
+  type MollieAccountView,
+} from "@academy/contracts";
+import { MOLLIE_SCOPES, maxApplicationFee, mollieKeyHint } from "../src/payments/mollie.js";
+import { prepareRun, type RunProvider } from "./prepare-run.js";
+import {
+  addUser,
+  bearer,
+  createTestApp,
+  draftCourse,
+  platformJobRunner,
+  publishOrganisation,
+  runPlatformJob,
+  setMarketplace,
+  signup,
+  type TestContext,
+  payoutRuns,
+} from "./helpers.js";
+import { payouts } from "./marketplace-mollie-fixtures.js";
+
+/** Mollie in the marketplace (ADR 0205): the platform's account, organisations connected by OAuth, payments, routes. */
+const PLATFORM_KEY = "test_platformKey1234567890abcdef";
+const APP = { clientId: "app_academyTest123", clientSecret: "secret_academy_app_1234567890" };
+const IP = "198.51.100.92";
+let ctx: TestContext,
+  mollie: Server,
+  n = 0;
+
+/** The double: organisations by credential, payments with their state, routes and the OAuth tokens. */
+const fake = {
+  payments: new Map<string, Record<string, any>>(),
+  created: [] as { token: string; body: Record<string, any>; idempotency: string | undefined }[],
+  routes: [] as { paymentId: string; body: Record<string, any>; idempotency: string | undefined }[],
+  chargebacks: new Map<string, { id: string; amount: { currency: string; value: string }; reversedAt?: string }[]>(),
+  failRoutes: false,
+  revoked: [] as string[],
+  /** What Mollie grants at the next connection (ADR 0270): all the app asks for unless a test says less. */
+  scope: MOLLIE_SCOPES.join(" "),
+  customers: new Map<string, Record<string, any>>(),
+  subscriptions: new Map<string, Record<string, any>>(),
+  subscriptionPayments: new Map<string, Record<string, any>[]>(),
+  keys: [] as (string | undefined)[],
+  patches: [] as Record<string, any>[],
+};
+
+function fakeMollie(): Server {
+  return createServer((req, res) => {
+    let body = "";
+    req.on("data", (c) => (body += c));
+    req.on("end", () => {
+      const json = (status: number, data: unknown) => {
+        res.writeHead(status, { "content-type": "application/hal+json" });
+        res.end(JSON.stringify(data));
+      };
+      const auth = req.headers.authorization ?? "";
+      const token = auth.replace(/^Bearer /, "");
+      const url = req.url!.split("?")[0]!;
+      if (url === "/oauth2/tokens") {
+        if (auth !== `Basic ${Buffer.from(`${APP.clientId}:${APP.clientSecret}`).toString("base64")}`)
+          return json(401, { error: "invalid_client" });
+        const form = new URLSearchParams(body);
+        if (req.method === "DELETE") {
+          fake.revoked.push(form.get("token")!);
+          res.writeHead(204);
+          return res.end();
+        }
+        // The code names the organisation: code_<org> gives refresh_<org> and access_<org>.
+        const org =
+          form.get("grant_type") === "authorization_code"
+            ? form.get("code")!.replace(/^code_/, "")
+            : form.get("refresh_token")!.replace(/^refresh_/, "");
+        return json(200, {
+          access_token: `access_${org}`,
+          refresh_token: `refresh_${org}`,
+          expires_in: 3600,
+          token_type: "bearer",
+          scope: fake.scope,
+        });
+      }
+      if (token.includes("bad"))
+        return json(401, {
+          status: 401,
+          title: "Unauthorized Request",
+          detail: "Missing authentication, or failed to authenticate",
+        });
+      if (url === "/v2/organizations/me")
+        return json(
+          200,
+          token === PLATFORM_KEY
+            ? { id: "org_platform", name: "Platform B.V." }
+            : { id: `org_${token.replace(/^access_/, "")}`, name: "Seller B.V." },
+        );
+      if (url === "/v2/onboarding/me")
+        return json(200, { status: "completed", canReceivePayments: true, canReceiveSettlements: true });
+      if (url === "/v2/profiles")
+        return json(200, { _embedded: { profiles: [{ id: "pfl_seller", status: "verified" }] } });
+      if (url === "/v2/payments" && req.method === "POST") {
+        const id = `tr_m${++n}`;
+        const b = JSON.parse(body);
+        fake.created.push({ token, body: b, idempotency: req.headers["idempotency-key"] as string | undefined });
+        fake.payments.set(id, {
+          id,
+          status: "open",
+          amount: b.amount,
+          metadata: b.metadata,
+          customerId: b.customerId,
+          sequenceType: b.sequenceType ?? "oneoff",
+          ...(b.method ? { method: b.method, billingAddress: b.billingAddress } : {}),
+          _links: { checkout: { href: `https://www.mollie.test/checkout/${id}` } },
+        });
+        return json(201, fake.payments.get(id));
+      }
+      const pay = url.match(/^\/v2\/payments\/(tr_[A-Za-z0-9]+)(\/(routes|chargebacks))?$/);
+      if (pay) {
+        const p = fake.payments.get(pay[1]!);
+        if (!p) return json(404, { status: 404, detail: "No payment exists with token" });
+        if (pay[3] === "chargebacks")
+          return json(200, { _embedded: { chargebacks: fake.chargebacks.get(p.id) ?? [] } });
+        if (pay[3] === "routes") {
+          if (fake.failRoutes)
+            return json(422, { status: 422, detail: "The routed amount exceeds the payment amount" });
+          fake.routes.push({
+            paymentId: p.id,
+            body: JSON.parse(body),
+            idempotency: req.headers["idempotency-key"] as string | undefined,
+          });
+          return json(201, { resource: "route", id: `rt_${fake.routes.length}` });
+        }
+        return json(200, p);
+      }
+      // Customers and subscriptions on an organisation's account (ADR 0270).
+      const key = req.headers["idempotency-key"] as string | undefined;
+      if (url === "/v2/customers" && req.method === "POST") {
+        const id = `cst_${++n}`;
+        fake.customers.set(id, { id, token, ...JSON.parse(body) });
+        fake.keys.push(key);
+        return json(201, { id });
+      }
+      const sub = url.match(/^\/v2\/customers\/(cst_\w+)\/subscriptions(?:\/(sub_\w+))?(\/payments)?$/);
+      if (sub) {
+        const [, customerId, subId, list] = sub;
+        if (!subId && req.method === "GET")
+          return json(200, {
+            _embedded: { subscriptions: [...fake.subscriptions.values()].filter((x) => x.customerId === customerId) },
+          });
+        if (!subId && req.method === "POST") {
+          const id = `sub_${++n}`;
+          fake.subscriptions.set(id, { id, customerId, status: "active", token, ...JSON.parse(body) });
+          fake.keys.push(key);
+          return json(201, fake.subscriptions.get(id));
+        }
+        const found = fake.subscriptions.get(subId!);
+        if (!found || found.customerId !== customerId)
+          return json(404, { status: 404, detail: "No subscription exists with token" });
+        if (list) return json(200, { _embedded: { payments: fake.subscriptionPayments.get(subId!) ?? [] } });
+        if (req.method === "PATCH") {
+          const b = JSON.parse(body);
+          fake.patches.push(b);
+          found.amount = b.amount;
+          return json(200, found);
+        }
+        if (req.method === "DELETE") {
+          found.status = "canceled";
+          found.canceledAt = new Date().toISOString();
+          return json(200, found);
+        }
+        return json(200, found);
+      }
+      json(404, { status: 404, detail: "not in the double" });
+    });
+  });
+}
+
+const call = (
+  u: AuthResponse | null,
+  method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
+  url: string,
+  payload?: object,
+) =>
+  ctx.app.inject({
+    method,
+    url,
+    remoteAddress: IP,
+    ...(u ? { headers: bearer(u.token) } : {}),
+    ...(payload ? { payload } : {}),
+  });
+
+/** Mollie's webhook: only the payment's id, form-encoded. */
+const webhook = (orderId: string, paymentId: string) =>
+  ctx.app.inject({
+    method: "POST",
+    url: `/v1/payments/mollie/webhook/${orderId}`,
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    payload: `id=${paymentId}`,
+  });
+
+/** An organisation with a paid course (49 €) its members buy. */
+async function shop(priceCents = 4900) {
+  const owner = await signup(ctx.app);
+  await publishOrganisation(ctx.app, owner);
+  const { course } = await draftCourse(ctx.app, owner.token, "Mollie course");
+  await call(owner, "POST", `/v1/courses/${course.id}/publish`);
+  expect(
+    (
+      await call(owner, "PATCH", `/v1/courses/${course.id}/settings`, {
+        listedPublicly: true,
+        priceCents,
+        currency: "eur",
+        access: "restricted",
+      })
+    ).statusCode,
+  ).toBe(200);
+  const buyer = await addUser(ctx.app, owner, "student");
+  return { owner, course, buyer };
+}
+
+/** The organisation's admin connects its Mollie account: Mollie's consent screen, then its redirect with a code. */
+async function connectMollie(owner: AuthResponse, org: string) {
+  const { url } = (await call(owner, "POST", "/v1/admin/marketplace/mollie/connect")).json() as { url: string };
+  const auth = new URL(url);
+  expect(auth.origin + auth.pathname).toBe("https://my.mollie.test/oauth2/authorize");
+  expect(auth.searchParams.get("client_id")).toBe(APP.clientId);
+  expect(auth.searchParams.get("scope")).toContain("payments.write");
+  const back = await ctx.app.inject({
+    method: "GET",
+    url: `/v1/payments/mollie/oauth?code=code_${org}&state=${encodeURIComponent(auth.searchParams.get("state")!)}`,
+  });
+  expect(back.statusCode).toBe(302);
+  expect(back.headers.location).toContain("/admin/sales?mollie=done");
+  return auth.searchParams.get("state")!;
+}
+
+// ── The admin console's side: it writes these rows itself, and asks the portal for releases by platform jobs ──
+/** The payout settings as the admin console saves them (ADR 0205): the platform_marketplace row. */
+async function savePayouts(input: Record<string, unknown>) {
+  const p = MarketplacePayouts.parse(input);
+  await ctx.services.sql`update platform_marketplace set providers = ${p.providers}::text[],
+    stripe_dashboard = ${p.stripe.dashboard}, stripe_losses = ${p.stripe.losses}, stripe_agency_charge = ${p.stripe.agencyCharge},
+    commission_bps = ${p.commission.bps}, commission_fixed_cents = ${p.commission.fixedCents}, stripe_fees_by = ${p.commission.providerFeesBy},
+    hold_days = ${p.holdDays}, payout_interval = ${p.interval}, payout_minimum_cents = ${p.minimumCents}, payout_release = ${p.release},
+    refund_commission = ${p.refundCommission}, dispute_costs_by = ${p.disputeCostsBy}, claim_days = ${p.claimDays}, statements = ${p.statements},
+    refund_limit_buyer = ${p.refundLimit.buyer}, refund_limit_organisation = ${p.refundLimit.organisation}, refund_limit_days = ${p.refundLimit.days},
+    seller_required = ${p.sellerRequired}::text[],
+    payout_debtor_name = ${p.payoutAccount?.name ?? null}, payout_debtor_iban = ${p.payoutAccount?.iban ?? null}, payout_debtor_bic = ${p.payoutAccount?.bic ?? null},
+    invoicing = ${p.invoicing}, klarna = ${p.klarna}::text[], issuer_name = ${p.issuer?.name ?? null}, issuer_address = ${p.issuer?.address ?? null},
+    issuer_vat_number = ${p.issuer?.vatNumber ?? null}, issuer_registration = ${p.issuer?.registrationNumber ?? null}, updated_at = now()`;
+}
+/** Switches the marketplace on or off, with who sells, as the admin console does (ADR 0200). */
+const saveMarketplace = (m: {
+  enabled: boolean;
+  allowOwn: boolean;
+  allowMarketplace: boolean;
+  saleModel?: "agency" | "resale";
+}) => ctx.services.sql`
+  update platform_marketplace set enabled_at = case when ${m.enabled}::boolean and not enabled then now() else enabled_at end,
+    enabled = ${m.enabled}, allow_own = ${m.allowOwn}, allow_marketplace = ${m.allowMarketplace}, sale_model = coalesce(${m.saleModel ?? null}, sale_model), updated_at = now()`;
+/** The tax rates for Academy's own invoices, as the admin console saves them (ADR 0205). */
+async function saveTaxRates(rates: { country: string; kind: string; rateBps: number }[]) {
+  await ctx.services.sql.begin(async (tx) => {
+    await tx`delete from marketplace_tax_rates`;
+    for (const r of rates)
+      await tx`insert into marketplace_tax_rates (country, kind, rate_bps) values (${r.country}, ${r.kind}, ${r.rateBps})`;
+  });
+}
+/** Prepares a payout run as the admin console does, and returns it as the runs view shows it. */
+async function prepare(provider: RunProvider) {
+  const { runId } = await prepareRun(ctx.services.sql, null, provider);
+  return (await payoutRuns(ctx.services.sql)).find((r) => r.id === runId)!;
+}
+/** Cancels a prepared run as the admin console does. */
+async function cancel(runId: string) {
+  await ctx.services
+    .sql`update marketplace_payout_runs set status = 'cancelled', cancelled_at = now() where id = ${runId} and status = 'prepared'`;
+  await ctx.services.sql`update marketplace_payouts set status = 'cancelled' where run_id = ${runId}`;
+}
+/** Releases a provider's run through the platform job the admin console asks for (ADR 0262), and returns the run. */
+async function releaseByJob(runId: string) {
+  const job = await runPlatformJob(ctx, platformJobRunner(ctx), "payout_run_release", { runId });
+  expect(job.status, job.errorDetail ?? "").toBe("done");
+  return (await payoutRuns(ctx.services.sql)).find((r) => r.id === runId)!;
+}
+
+beforeAll(async () => {
+  mollie = fakeMollie();
+  await new Promise<void>((r) => mollie.listen(0, "127.0.0.1", r));
+  ctx = await createTestApp({
+    mollieApiUrl: `http://127.0.0.1:${(mollie.address() as AddressInfo).port}`,
+    mollieOauthUrl: "https://my.mollie.test",
+    webUrl: "https://academy.example.com",
+  });
+  // No Stripe here: the marketplace sells through Mollie only.
+  await ctx.services.sql`delete from platform_stripe`;
+  await ctx.services.sql`delete from platform_mollie`;
+  await ctx.services.platformStripe.refresh();
+  await ctx.services.platformMollie.refresh();
+  await saveTaxRates([{ country: "*", kind: "*", rateBps: 2400 }]);
+  // The platform's Mollie account and OAuth app as the admin console keeps them: sealed (Platform → Finanzen → Mollie).
+  await ctx.services.sql`
+    insert into platform_mollie (id, api_key, client_id, client_secret, key_hint, organization_id, organization_name, testmode)
+    values (true, ${ctx.services.kms.sealSecret(PLATFORM_KEY)}, ${APP.clientId}, ${ctx.services.kms.sealSecret(APP.clientSecret)}, ${mollieKeyHint(PLATFORM_KEY)},
+            'org_platform', 'Platform B.V.', true)`;
+  // The portal reads it again every minute; here at once.
+  await ctx.services.platformMollie.refresh();
+}, 120000);
+afterAll(async () => {
+  await ctx.services.sql`delete from platform_mollie`;
+  await setMarketplace(ctx, { enabled: false });
+  await ctx.services.sql`update platform_marketplace set providers = '{stripe,manual}', invoicing = 'stripe'`;
+  await ctx?.close();
+  mollie?.close();
+});
+
+describe("the platform's Mollie account", () => {
+  it("is read from what the admin console sealed", async () => {
+    const [row] = await ctx.services.sql<
+      { apiKey: Buffer; clientSecret: Buffer }[]
+    >`select api_key, client_secret from platform_mollie`;
+    expect(row!.apiKey.toString("utf8")).not.toContain(PLATFORM_KEY);
+    expect(row!.clientSecret.toString("utf8")).not.toContain(APP.clientSecret);
+    expect(await ctx.services.platformMollie.refresh()).toMatchObject({
+      apiKey: PLATFORM_KEY,
+      clientId: APP.clientId,
+      testmode: true,
+      organizationId: "org_platform",
+    });
+  });
+});
+
+describe("selling through Mollie (ADR 0205)", () => {
+  it("resale: the platform takes the payment, books tax, commission and share once, and a Mollie run routes the share", async () => {
+    await savePayouts({ ...payouts(["mollie", "manual"]), invoicing: "stripe" });
+    await saveMarketplace({ enabled: true, allowOwn: false, allowMarketplace: true, saleModel: "resale" });
+    const { owner, course, buyer } = await shop();
+    // Without Academy invoicing Mollie takes no marketplace payments (it calculates no tax).
+    expect(
+      (
+        await call(buyer, "POST", `/v1/courses/${course.id}/checkout`, { waiver: true, waiverAcknowledged: true })
+      ).json().error,
+    ).toBe("payments_unavailable");
+    await savePayouts(payouts(["mollie", "manual"]));
+
+    const res = await call(buyer, "POST", `/v1/courses/${course.id}/checkout`, {
+      waiver: true,
+      waiverAcknowledged: true,
+    });
+    expect(res.statusCode).toBe(200);
+    expect(JSON.stringify(res.json())).toContain("https://www.mollie.test/checkout/");
+    const [order] = await ctx.services.sql<
+      { id: string; molliePaymentId: string; paymentProvider: string; stripeAccount: string; saleModel: string }[]
+    >`
+      select id, mollie_payment_id, payment_provider, stripe_account, sale_model from orders where course_id = ${course.id}`;
+    expect(order).toMatchObject({ paymentProvider: "mollie", stripeAccount: "platform", saleModel: "resale" });
+    const created = fake.created.at(-1)!;
+    expect(created.token).toBe(PLATFORM_KEY);
+    expect(created.idempotency).toBe(`order-${order!.id}`);
+    expect(created.body).toMatchObject({
+      amount: { currency: "EUR", value: "49.00" },
+      metadata: { academy_order: order!.id },
+    });
+    expect(created.body.webhookUrl).toMatch(new RegExp(`/v1/payments/mollie/webhook/${order!.id}$`));
+    expect(created.body.applicationFee).toBeUndefined();
+    expect(created.body.profileId).toBeUndefined();
+
+    // A call for another order or a payment that isn't the order's changes nothing.
+    expect((await webhook(order!.id, "tr_notours")).json().outcome).toBe("unknown order");
+    expect((await webhook(order!.id, "nonsense")).statusCode).toBe(400);
+    // Paid: read back from Mollie, booked once however often Mollie calls.
+    Object.assign(fake.payments.get(order!.molliePaymentId)!, {
+      status: "paid",
+      paidAt: new Date().toISOString(),
+      countryCode: "NL",
+    });
+    expect((await webhook(order!.id, order!.molliePaymentId)).json().outcome).toBe("paid");
+    await webhook(order!.id, order!.molliePaymentId);
+    const [enrolled] = await ctx.services
+      .sql`select 1 from course_enrollments where course_id = ${course.id} and user_id = ${buyer.user.id} and status = 'active'`;
+    expect(enrolled).toBeTruthy();
+    let st = (await call(owner, "GET", "/v1/admin/marketplace/statement")).json() as MarketplaceStatementView;
+    // 49 € with 24 % tax: 9.48 €, net 39.52 €; commission 10 % + 0.50 € = 4.45 €, share 35.07 €.
+    expect(st.entries).toEqual([
+      expect.objectContaining({
+        kind: "sale",
+        grossCents: 4900,
+        taxCents: 948,
+        netCents: 3952,
+        commissionCents: 445,
+        shareCents: 3507,
+      }),
+    ]);
+
+    // Not connected yet: the Mollie run withholds the organisation.
+    expect((await call(owner, "GET", "/v1/admin/marketplace/mollie")).json() as MollieAccountView).toMatchObject({
+      allowed: true,
+      platformReady: true,
+      organizationId: null,
+    });
+    // The organisation chose Mollie: withheld until its account is connected.
+    await ctx.services
+      .sql`insert into organisation_payments (tenant_id, payout_provider) values (${owner.user.tenantId}, 'mollie')
+      on conflict (tenant_id) do update set payout_provider = 'mollie'`;
+    let run = await prepare("mollie");
+    expect(run.payouts.find((p) => p.tenantId === owner.user.tenantId)).toMatchObject({
+      status: "withheld",
+      withheld: ["mollie_account"],
+    });
+    await cancel(run.id);
+
+    await connectMollie(owner, "resale1");
+    const view = (await call(owner, "GET", "/v1/admin/marketplace/mollie")).json() as MollieAccountView;
+    expect(view).toMatchObject({
+      organizationId: "org_resale1",
+      status: { onboarding: "completed", payments: true, settlements: true },
+    });
+    const [sealed] = await ctx.services.sql<
+      { token: Buffer }[]
+    >`select mollie_refresh_token as token from organisation_payments where tenant_id = ${owner.user.tenantId}`;
+    expect(sealed!.token.toString("utf8")).not.toContain("refresh_resale1");
+
+    run = await prepare("mollie");
+    expect(run).toMatchObject({ provider: "mollie", status: "prepared" });
+    expect(run.payouts.find((p) => p.tenantId === owner.user.tenantId)).toMatchObject({
+      status: "prepared",
+      amountCents: 3507,
+    });
+    run = await releaseByJob(run.id);
+    expect(run.payouts.find((p) => p.tenantId === owner.user.tenantId)).toMatchObject({
+      status: "paid",
+      amountCents: 3507,
+    });
+    expect(fake.routes.at(-1)).toMatchObject({
+      paymentId: order!.molliePaymentId,
+      body: {
+        amount: { currency: "EUR", value: "35.07" },
+        destination: { type: "organization", organizationId: "org_resale1" },
+      },
+    });
+    st = (await call(owner, "GET", "/v1/admin/marketplace/statement")).json() as MarketplaceStatementView;
+    expect(st.balance.totalCents).toBe(0);
+
+    // A partial refund after the payout (in Mollie's dashboard): the share is taken back, the balance owes it.
+    Object.assign(fake.payments.get(order!.molliePaymentId)!, { amountRefunded: { currency: "EUR", value: "14.50" } });
+    expect((await webhook(order!.id, order!.molliePaymentId)).json().outcome).toContain("partial refund");
+    await webhook(order!.id, order!.molliePaymentId);
+    st = (await call(owner, "GET", "/v1/admin/marketplace/statement")).json() as MarketplaceStatementView;
+    expect(st.entries.filter((e) => e.kind === "refund")).toEqual([
+      expect.objectContaining({ grossCents: -1450, commissionCents: -132 }),
+    ]);
+    expect(st.balance.totalCents).toBe(-(1450 - 281 - 132));
+
+    // A chargeback on a second purchase, then reversed: booked once each.
+    const buyer2 = await addUser(ctx.app, owner, "student");
+    await call(buyer2, "POST", `/v1/courses/${course.id}/checkout`, { waiver: true, waiverAcknowledged: true });
+    const [second] = await ctx.services.sql<{ id: string; molliePaymentId: string }[]>`
+      select id, mollie_payment_id from orders where course_id = ${course.id} and user_id = ${buyer2.user.id}`;
+    const p2 = fake.payments.get(second!.molliePaymentId)!;
+    Object.assign(p2, {
+      status: "paid",
+      paidAt: new Date().toISOString(),
+      amountChargedBack: { currency: "EUR", value: "49.00" },
+      _links: { ...p2._links, chargebacks: { href: "x" } },
+    });
+    fake.chargebacks.set(p2.id, [{ id: "chb_1", amount: { currency: "EUR", value: "49.00" } }]);
+    expect((await webhook(second!.id, p2.id)).json().outcome).toBe("paid, chargeback: organisation");
+    await webhook(second!.id, p2.id);
+    fake.chargebacks.set(p2.id, [
+      { id: "chb_1", amount: { currency: "EUR", value: "49.00" }, reversedAt: new Date().toISOString() },
+    ]);
+    await webhook(second!.id, p2.id);
+    await webhook(second!.id, p2.id);
+    st = (await call(owner, "GET", "/v1/admin/marketplace/statement")).json() as MarketplaceStatementView;
+    expect(
+      st.entries
+        .filter((e) => e.orderId === second!.id)
+        .map((e) => [e.kind, e.shareCents])
+        .sort(),
+    ).toEqual([
+      ["dispute", -3507],
+      ["dispute_won", 3507],
+      ["sale", 3507],
+    ]);
+  });
+
+  it("keeps the application fee within Mollie's limit", () => {
+    expect(maxApplicationFee(1000)).toBe(905);
+    expect(maxApplicationFee(4900)).toBe(4571);
+    expect(maxApplicationFee(30)).toBe(0);
+  });
+});

@@ -1,0 +1,226 @@
+{
+  "note": "The golden payout fixture (ADR 0469 of the portal, ADR 0009 of the console). The SAME file lives in both repositories (apps/api/test/fixtures/payout-golden.json) and each side's test proves its own code produces exactly these figures from the same seeded sales: the portal turns the sales into balance entries and runs its payout run, the console takes the entries and runs its own. Change a rule, a fee or a rounding and both copies change together, or one test fails. Every figure was worked out by hand: commission = round(net * bps / 10000) + fixed, never more than the net price; agency share = gross - commission, resale share = net - commission; refunds and disputes take back in proportion with Math.round.",
+  "settings": {
+    "saleModel": "resale",
+    "holdDays": 0,
+    "minimumCents": 500,
+    "commissionBps": 1000,
+    "commissionFixedCents": 30,
+    "statements": "self_billing",
+    "refundCommission": "proportional",
+    "disputeCostsBy": "organisation"
+  },
+  "orgs": [
+    {
+      "key": "steady",
+      "sales": [
+        { "gross": 1999, "tax": 319 },
+        { "gross": 4500, "tax": 0 },
+        { "gross": 3000, "tax": 0, "held": true }
+      ],
+      "refunds": [{ "sale": 0, "total": 501 }]
+    },
+    {
+      "key": "agency",
+      "model": "agency",
+      "sales": [{ "gross": 2400, "tax": 383 }],
+      "refunds": [{ "sale": 0, "total": 1000 }]
+    },
+    {
+      "key": "disputed",
+      "sales": [
+        { "gross": 6000, "tax": 0 },
+        { "gross": 3000, "tax": 0 }
+      ],
+      "disputes": [{ "sale": 0, "amount": 6000, "fee": 1500 }]
+    },
+    {
+      "key": "negative",
+      "sales": [{ "gross": 1000, "tax": 0 }],
+      "disputes": [{ "sale": 0, "amount": 1000, "fee": 200 }]
+    },
+    { "key": "small", "sales": [{ "gross": 400, "tax": 0 }] },
+    { "key": "missing", "seller": "partial", "sales": [{ "gross": 2500, "tax": 0 }] },
+    { "key": "unagreed", "agreed": false, "sales": [{ "gross": 2500, "tax": 0 }] },
+    { "key": "notready", "ready": false, "sales": [{ "gross": 2500, "tax": 0 }] },
+    { "key": "elsewhere", "route": "other", "sales": [{ "gross": 2500, "tax": 0 }] }
+  ],
+  "entries": {
+    "steady": [
+      { "kind": "sale", "gross": 1999, "tax": 319, "net": 1680, "commission": 198, "share": 1482, "held": false },
+      { "kind": "sale", "gross": 4500, "tax": 0, "net": 4500, "commission": 480, "share": 4020, "held": false },
+      { "kind": "sale", "gross": 3000, "tax": 0, "net": 3000, "commission": 330, "share": 2670, "held": true },
+      { "kind": "refund", "gross": -501, "tax": -80, "net": -421, "commission": -50, "share": -371, "held": false }
+    ],
+    "agency": [
+      { "kind": "sale", "gross": 2400, "tax": 383, "net": 2017, "commission": 232, "share": 2168, "held": false },
+      { "kind": "refund", "gross": -1000, "tax": -160, "net": -840, "commission": -97, "share": -903, "held": false }
+    ],
+    "disputed": [
+      { "kind": "sale", "gross": 6000, "tax": 0, "net": 6000, "commission": 630, "share": 5370, "held": false },
+      { "kind": "sale", "gross": 3000, "tax": 0, "net": 3000, "commission": 330, "share": 2670, "held": false },
+      { "kind": "dispute", "gross": -6000, "tax": 0, "net": -6000, "commission": -630, "share": -6870, "held": false }
+    ],
+    "negative": [
+      { "kind": "sale", "gross": 1000, "tax": 0, "net": 1000, "commission": 130, "share": 870, "held": false },
+      { "kind": "dispute", "gross": -1000, "tax": 0, "net": -1000, "commission": -130, "share": -1070, "held": false }
+    ],
+    "small": [{ "kind": "sale", "gross": 400, "tax": 0, "net": 400, "commission": 70, "share": 330, "held": false }],
+    "missing": [
+      { "kind": "sale", "gross": 2500, "tax": 0, "net": 2500, "commission": 280, "share": 2220, "held": false }
+    ],
+    "unagreed": [
+      { "kind": "sale", "gross": 2500, "tax": 0, "net": 2500, "commission": 280, "share": 2220, "held": false }
+    ],
+    "notready": [
+      { "kind": "sale", "gross": 2500, "tax": 0, "net": 2500, "commission": 280, "share": 2220, "held": false }
+    ],
+    "elsewhere": [
+      { "kind": "sale", "gross": 2500, "tax": 0, "net": 2500, "commission": 280, "share": 2220, "held": false }
+    ]
+  },
+  "pay": {
+    "note": "What the provider's payer does in the test: pays in full with the reference ref-<amount>; 1265 pays only 1000 (Mollie routes from what it took); 1170 is refused.",
+    "partial": { "amount": 1265, "paid": 1000 },
+    "refused": { "amount": 1170, "message": "insufficient funds" }
+  },
+  "cases": {
+    "manual": {
+      "prepared": {
+        "steady": { "amount": 5131, "status": "prepared", "withheld": [] },
+        "agency": { "amount": 1265, "status": "prepared", "withheld": [] },
+        "disputed": { "amount": 1170, "status": "prepared", "withheld": [] },
+        "missing": { "amount": 2220, "status": "withheld", "withheld": ["tax_number", "iban"] },
+        "unagreed": { "amount": 2220, "status": "withheld", "withheld": ["self_billing"] },
+        "notready": { "amount": 2220, "status": "prepared", "withheld": [] }
+      },
+      "released": {
+        "steady": {
+          "status": "released",
+          "amount": 5131,
+          "reason": null,
+          "ref": null,
+          "after": [["payout", -5131]],
+          "balance": 2670
+        },
+        "agency": {
+          "status": "released",
+          "amount": 1265,
+          "reason": null,
+          "ref": null,
+          "after": [["payout", -1265]],
+          "balance": 0
+        },
+        "disputed": {
+          "status": "released",
+          "amount": 1170,
+          "reason": null,
+          "ref": null,
+          "after": [["payout", -1170]],
+          "balance": 0
+        },
+        "missing": { "status": "withheld", "amount": 2220, "reason": null, "ref": null, "after": [], "balance": 2220 },
+        "unagreed": { "status": "withheld", "amount": 2220, "reason": null, "ref": null, "after": [], "balance": 2220 },
+        "notready": {
+          "status": "released",
+          "amount": 2220,
+          "reason": null,
+          "ref": null,
+          "after": [["payout", -2220]],
+          "balance": 0
+        }
+      }
+    },
+    "stripe": {
+      "prepared": {
+        "steady": { "amount": 5131, "status": "prepared", "withheld": [] },
+        "agency": { "amount": 1265, "status": "prepared", "withheld": [] },
+        "disputed": { "amount": 1170, "status": "prepared", "withheld": [] },
+        "missing": { "amount": 2220, "status": "withheld", "withheld": ["tax_number", "iban"] },
+        "unagreed": { "amount": 2220, "status": "withheld", "withheld": ["self_billing"] },
+        "notready": { "amount": 2220, "status": "withheld", "withheld": ["stripe_account"] }
+      },
+      "released": "paid"
+    },
+    "mollie": {
+      "prepared": {
+        "steady": { "amount": 5131, "status": "prepared", "withheld": [] },
+        "agency": { "amount": 1265, "status": "prepared", "withheld": [] },
+        "disputed": { "amount": 1170, "status": "prepared", "withheld": [] },
+        "missing": { "amount": 2220, "status": "withheld", "withheld": ["tax_number", "iban"] },
+        "unagreed": { "amount": 2220, "status": "withheld", "withheld": ["self_billing"] },
+        "notready": { "amount": 2220, "status": "withheld", "withheld": ["mollie_account"] }
+      },
+      "released": "paid"
+    },
+    "mangopay": {
+      "prepared": {
+        "steady": { "amount": 5131, "status": "prepared", "withheld": [] },
+        "agency": { "amount": 1265, "status": "prepared", "withheld": [] },
+        "disputed": { "amount": 1170, "status": "prepared", "withheld": [] },
+        "missing": { "amount": 2220, "status": "withheld", "withheld": ["tax_number", "iban"] },
+        "unagreed": { "amount": 2220, "status": "withheld", "withheld": ["self_billing"] },
+        "notready": { "amount": 2220, "status": "withheld", "withheld": ["mangopay_account"] }
+      },
+      "released": "paid"
+    },
+    "adyen": {
+      "prepared": {
+        "steady": { "amount": 5131, "status": "prepared", "withheld": [] },
+        "agency": { "amount": 1265, "status": "prepared", "withheld": [] },
+        "disputed": { "amount": 1170, "status": "prepared", "withheld": [] },
+        "missing": { "amount": 2220, "status": "withheld", "withheld": ["tax_number", "iban"] },
+        "unagreed": { "amount": 2220, "status": "withheld", "withheld": ["self_billing"] },
+        "notready": { "amount": 2220, "status": "withheld", "withheld": ["adyen_account"] }
+      },
+      "released": "paid"
+    },
+    "viva": {
+      "prepared": {
+        "steady": { "amount": 5131, "status": "prepared", "withheld": [] },
+        "agency": { "amount": 1265, "status": "prepared", "withheld": [] },
+        "disputed": { "amount": 1170, "status": "prepared", "withheld": [] },
+        "missing": { "amount": 2220, "status": "withheld", "withheld": ["tax_number", "iban"] },
+        "unagreed": { "amount": 2220, "status": "withheld", "withheld": ["self_billing"] },
+        "notready": { "amount": 2220, "status": "withheld", "withheld": ["viva_account"] }
+      },
+      "released": "paid"
+    }
+  },
+  "paidRelease": {
+    "note": "What a run released through a provider's payer leaves, the same for every provider with a payer (stripe, mollie, mangopay, adyen, viva).",
+    "steady": {
+      "status": "paid",
+      "amount": 5131,
+      "reason": null,
+      "ref": "ref-5131",
+      "after": [["payout", -5131]],
+      "balance": 2670
+    },
+    "agency": {
+      "status": "paid",
+      "amount": 1000,
+      "reason": "paid 1000 of 1265; the rest follows with the next run",
+      "ref": "ref-1265",
+      "after": [
+        ["adjustment", 265],
+        ["payout", -1265]
+      ],
+      "balance": 265
+    },
+    "disputed": {
+      "status": "failed",
+      "amount": 1170,
+      "reason": "insufficient funds",
+      "ref": null,
+      "after": [
+        ["adjustment", 1170],
+        ["payout", -1170]
+      ],
+      "balance": 1170
+    },
+    "missing": { "status": "withheld", "amount": 2220, "reason": null, "ref": null, "after": [], "balance": 2220 },
+    "unagreed": { "status": "withheld", "amount": 2220, "reason": null, "ref": null, "after": [], "balance": 2220 },
+    "notready": { "status": "withheld", "amount": 2220, "reason": null, "ref": null, "after": [], "balance": 2220 }
+  }
+}

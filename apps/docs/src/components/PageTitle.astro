@@ -1,0 +1,51 @@
+---
+// Starlight's page title with the Academy's colour bar under it (src/styles/academy.css), plus the
+// handbook this page belongs to as a search filter, so the search can start in the handbook one is
+// reading (src/pagefind-ui.js). The handbooks are English only, so each page also carries, out of sight,
+// the German words of the interface its English words stand for ("Passwort" on a page about passwords):
+// the search finds it in German too, as the portal's help does (apps/web/src/help/german-words.json).
+import Default from "@astrojs/starlight/components/PageTitle.astro";
+import { HANDBOOKS } from "../handbooks";
+import germanWords from "../../../web/src/help/german-words.json";
+
+const [locale, handbook] = Astro.locals.starlightRoute.id.split("/");
+const h = HANDBOOKS.find((x) => x.id === handbook);
+const key = locale === "de" ? "Handbuch" : "Handbook";
+const body = (Astro.locals.starlightRoute.entry.body ?? "").toLowerCase();
+// How often the page has an English word, as a whole word only: "lab" stands for Labor, "label" doesn't.
+const times = (w: string) =>
+  body.match(new RegExp(`\\b${w.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`, "g"))?.length ?? 0;
+// Each German word weighs as much as its English words count on the page, so "Passwort" ranks the pages
+// as "password" does: the page about signing in first, not one that names a password once.
+const german = Object.entries(germanWords as Record<string, string[]>)
+  .map(([word, english]) => ({ word, n: english.reduce((sum, w) => sum + times(w), 0) }))
+  .filter((x) => x.n > 0)
+  .map((x) => ({ ...x, weight: Math.min(10, Math.max(0.5, x.n / 3)).toFixed(1) }));
+---
+
+<Default />
+<span class="academy-bar" aria-hidden="true"></span>
+{h && <div hidden data-academy-tone={h.id} />}
+{h && <div hidden data-pagefind-filter={`${key}:${h.label[locale as "en" | "de"] ?? h.label.en}`} />}
+{
+  german.length > 0 && (
+    <div class="academy-search-words" aria-hidden="true">
+      Deutsch:{" "}
+      {german.map((x) => (
+        <span data-pagefind-weight={x.weight}>{x.word} </span>
+      ))}
+    </div>
+  )
+}
+
+<style>
+  /* Only for the search: out of sight and not read aloud. */
+  .academy-search-words {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+</style>

@@ -1,0 +1,155 @@
+<!doctype html>
+<!--
+  nginx shows this page whenever an Academy host can't answer: the portal's web app, its API, the
+  content and docs hosts, the admin console and the website, in a restart, a deploy, a crash or a
+  maintenance window (ADR 0284). It needs nothing else: no app, no API, no database, no fonts and
+  no outside files; everything is in this file. The one thing it asks for is /academy-maintenance.json
+  on the same host, a static file the portal's server keeps up to date from the maintenance windows
+  (deploy/maintenance/state.sh): while a window is locked the page says it is the planned
+  maintenance, with its times. It reloads every minute; the address stays the one asked for.
+  The console and the website keep exact copies (their deploy/maintenance/): change it here, in the portal,
+  then take it over there (the copy guard, portal ADR 0568).
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="refresh" content="60">
+<meta name="robots" content="noindex">
+<title>Academy</title>
+<style>
+  :root { color-scheme: light dark; --bg: #f8fafc; --card: #fff; --text: #0f172a; --muted: #64748b; --line: #e2e8f0; --soft: #f1f5f9; --brand: #0d9488; --warn: #b45309; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #020617; --card: #0f172a; --text: #e2e8f0; --muted: #94a3b8; --line: #1e293b; --soft: #1e293b; --brand: #2dd4bf; --warn: #fcd34d; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; background: var(--bg); color: var(--text); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  nav { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .25rem; padding: 1rem; }
+  nav button { font: inherit; font-size: .8125rem; color: var(--muted); background: none; border: 1px solid transparent; border-radius: .5rem; padding: .125rem .5rem; cursor: pointer; }
+  nav button:hover, nav button:focus-visible { color: var(--text); border-color: var(--line); }
+  nav button[aria-pressed="true"] { color: var(--brand); border-color: var(--brand); }
+  main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 0 1rem 2rem; }
+  .box { width: 100%; max-width: 28rem; text-align: center; }
+  .logo { display: block; margin: 0 auto 1rem; width: 52px; height: 52px; }
+  h1 { color: var(--brand); font-size: 1.5rem; line-height: 1.25; margin: 0 0 1rem; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 1rem; padding: 1.5rem; text-align: left; font-size: .9375rem; }
+  .card p { margin: 0 0 .75rem; }
+  .card .when { font-weight: 600; }
+  .card .over { font-weight: 600; color: var(--warn); }
+  .card .note { background: var(--soft); border-radius: .5rem; padding: .5rem .75rem; white-space: pre-line; }
+  .card .note b { display: block; font-size: .75rem; text-transform: uppercase; letter-spacing: .03em; color: var(--muted); }
+  .card .small { margin: 0; color: var(--muted); font-size: .8125rem; }
+  section:not(:lang(en)), .planned, [hidden] { display: none; }
+  html.is-planned .planned { display: block; }
+  html.is-planned .plain { display: none; }
+</style>
+</head>
+<body>
+<nav aria-label="Language">
+  <button type="button" data-lang="en" lang="en" aria-pressed="true">English</button>
+  <button type="button" data-lang="de" lang="de">Deutsch</button>
+  <button type="button" data-lang="fr" lang="fr">Français</button>
+  <button type="button" data-lang="es" lang="es">Español</button>
+  <button type="button" data-lang="it" lang="it">Italiano</button>
+  <button type="button" data-lang="et" lang="et">Eesti</button>
+</nav>
+<main>
+<div class="box">
+  <svg class="logo" viewBox="0 0 52 52" role="img" aria-label="Academy"><rect width="52" height="52" rx="12" fill="#0d9488"/><path d="M26 13 8 21.5 26 30l14-6.6V33h3V21.5Z" fill="#fff"/><path d="M15 27.3v6.2c0 2.7 4.9 5.5 11 5.5s11-2.8 11-5.5v-6.2L26 32.5Z" fill="#fff" opacity=".85"/></svg>
+
+  <section lang="en">
+    <div class="plain"><h1>The Academy will be back shortly</h1><div class="card"><p>We are restarting or maintaining the Academy right now. Please try again in a few minutes.</p><p class="small">This page reloads every minute.</p></div></div>
+    <div class="planned"><h1>The Academy is being maintained</h1><div class="card"><p>We are working on the Academy right now. Signing in is not possible until we are done; everyone was signed out when the maintenance began.</p><p class="when" data-until="Planned until {time}."></p><p class="over" hidden>The maintenance is taking longer than planned. We are on it and will open the Academy again as soon as everything works.</p><p class="note" hidden><b>From the Academy team</b><span></span></p><p class="small">This page reloads every minute.</p></div></div>
+  </section>
+  <section lang="de">
+    <div class="plain"><h1>Die Academy ist gleich wieder da</h1><div class="card"><p>Wir starten die Academy gerade neu oder warten sie. Bitte versuchen Sie es in ein paar Minuten noch einmal.</p><p class="small">Diese Seite lädt sich jede Minute neu.</p></div></div>
+    <div class="planned"><h1>Die Academy wird gerade gewartet</h1><div class="card"><p>Wir arbeiten gerade an der Academy. Bis wir fertig sind, ist keine Anmeldung möglich; zu Beginn der Wartung wurden alle abgemeldet.</p><p class="when" data-until="Geplant bis {time}."></p><p class="over" hidden>Die Wartung dauert länger als geplant. Wir sind dran und geben die Academy wieder frei, sobald alles funktioniert.</p><p class="note" hidden><b>Vom Academy-Team</b><span></span></p><p class="small">Diese Seite lädt sich jede Minute neu.</p></div></div>
+  </section>
+  <section lang="fr">
+    <div class="plain"><h1>L’Academy sera bientôt de retour</h1><div class="card"><p>Nous redémarrons ou assurons la maintenance de l’Academy en ce moment. Veuillez réessayer dans quelques minutes.</p><p class="small">Cette page se recharge toutes les minutes.</p></div></div>
+    <div class="planned"><h1>L’Academy est en maintenance</h1><div class="card"><p>Nous travaillons actuellement sur l’Academy. Il n’est pas possible de se connecter tant que nous n’avons pas terminé ; tous les utilisateurs ont été déconnectés au début de la maintenance.</p><p class="when" data-until="Prévue jusqu’à {time}."></p><p class="over" hidden>La maintenance prend plus de temps que prévu. Nous y travaillons et rouvrirons l’Academy dès que tout fonctionnera à nouveau.</p><p class="note" hidden><b>L’équipe de l’Academy</b><span></span></p><p class="small">Cette page se recharge toutes les minutes.</p></div></div>
+  </section>
+  <section lang="es">
+    <div class="plain"><h1>La Academy volverá en breve</h1><div class="card"><p>Estamos reiniciando o realizando el mantenimiento de la Academy en este momento. Vuelva a intentarlo en unos minutos.</p><p class="small">Esta página se recarga cada minuto.</p></div></div>
+    <div class="planned"><h1>Se está realizando el mantenimiento de la Academy</h1><div class="card"><p>Estamos trabajando en la Academy. No es posible iniciar sesión hasta que hayamos terminado; se ha cerrado la sesión de todos los usuarios al comenzar el mantenimiento.</p><p class="when" data-until="Previsto hasta {time}."></p><p class="over" hidden>El mantenimiento está tardando más de lo previsto. Estamos trabajando en ello y reabriremos la Academy tan pronto como todo funcione correctamente.</p><p class="note" hidden><b>El equipo de Academy</b><span></span></p><p class="small">Esta página se recarga cada minuto.</p></div></div>
+  </section>
+  <section lang="it">
+    <div class="plain"><h1>L’Academy tornerà a breve</h1><div class="card"><p>Stiamo riavviando o effettuando la manutenzione dell’Academy in questo momento. Riprova tra qualche minuto.</p><p class="small">Questa pagina si ricarica ogni minuto.</p></div></div>
+    <div class="planned"><h1>L’Academy è in manutenzione</h1><div class="card"><p>Stiamo lavorando all’Academy. Non è possibile accedere finché non avremo terminato; tutti gli utenti sono stati disconnessi all’inizio della manutenzione.</p><p class="when" data-until="Prevista fino a {time}."></p><p class="over" hidden>L’intervento sta richiedendo più tempo del previsto. Stiamo lavorando per risolvere e riapriremo l’Academy non appena tutto funzionerà correttamente.</p><p class="note" hidden><b>Dal team dell’Academy</b><span></span></p><p class="small">Questa pagina si ricarica ogni minuto.</p></div></div>
+  </section>
+  <section lang="et">
+    <div class="plain"><h1>Academy on varsti tagasi</h1><div class="card"><p>Taaskäivitame Academy’t või teeme hooldustöid. Palun proovige mõne minuti pärast uuesti.</p><p class="small">See leht laaditakse iga minuti järel uuesti.</p></div></div>
+    <div class="planned"><h1>Academy'is toimuvad hooldustööd</h1><div class="card"><p>Töötame praegu Academy kallal. Sisselogimine ei ole võimalik enne, kui oleme töö lõpetanud; hooldustööde alguses logiti kõik kasutajad välja.</p><p class="when" data-until="Kavandatud kuni {time}."></p><p class="over" hidden>Hooldustööd võtavad rohkem aega kui planeeritud. Töötame selle kallal ja avame Academy uuesti niipea, kui kõik toimib.</p><p class="note" hidden><b>Academy meeskonnalt</b><span></span></p><p class="small">See leht laaditakse iga minuti järel uuesti.</p></div></div>
+  </section>
+</div>
+</main>
+<script>
+  (function () {
+    var root = document.documentElement;
+    var sections = document.querySelectorAll("section[lang]");
+    var buttons = document.querySelectorAll("nav button[data-lang]");
+    var state = null;
+
+    // The browser's language among those written here; English otherwise (and without JavaScript).
+    var wanted = navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || "en"];
+    var lang = "en";
+    for (var i = 0; i < wanted.length; i++) {
+      var l = String(wanted[i]).slice(0, 2).toLowerCase();
+      if (document.querySelector('section[lang="' + l + '"]')) { lang = l; break; }
+    }
+
+    function when(iso) {
+      var d = new Date(iso);
+      try { return new Intl.DateTimeFormat(lang, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", timeZoneName: "short" }).format(d); }
+      catch (e) { return d.toUTCString(); }
+    }
+
+    // The planned window's times and note in the chosen language. Text only: nothing from the file
+    // is ever read as HTML.
+    function fill() {
+      root.classList.toggle("is-planned", !!state);
+      if (!state) return;
+      var s = document.querySelector('section[lang="' + lang + '"]');
+      var w = state.window;
+      var overrun = Date.parse(w.plannedEndAt) <= Date.now();
+      var until = s.querySelector(".when");
+      until.textContent = until.getAttribute("data-until").replace("{time}", when(w.plannedEndAt));
+      until.hidden = overrun;
+      s.querySelector(".over").hidden = !overrun;
+      var notes = w.note && typeof w.note === "object" ? w.note : {};
+      var note = notes[lang] || notes.en || "";
+      if (!note) for (var k in notes) { if (typeof notes[k] === "string" && notes[k]) { note = notes[k]; break; } }
+      var box = s.querySelector(".note");
+      box.querySelector("span").textContent = typeof note === "string" ? note.slice(0, 300) : "";
+      box.hidden = !box.querySelector("span").textContent;
+    }
+
+    function show(next) {
+      lang = next;
+      root.lang = lang;
+      sections.forEach(function (s) { s.style.display = s.lang === lang ? "block" : "none"; });
+      buttons.forEach(function (b) { b.setAttribute("aria-pressed", b.getAttribute("data-lang") === lang ? "true" : "false"); });
+      fill();
+    }
+    buttons.forEach(function (b) { b.addEventListener("click", function () { show(b.getAttribute("data-lang")); }); });
+    show(lang);
+
+    // Planned maintenance: a window locked now, in a file written at most half an hour ago (an older
+    // one may be left over from a writer that stopped). The lock begins by itself at the window's start.
+    var MAX_AGE = 30 * 60 * 1000;
+    function planned(s) {
+      if (!s || typeof s !== "object" || !s.window || typeof s.window !== "object") return false;
+      var written = Date.parse(s.generatedAt);
+      if (isNaN(written) || Date.now() - written > MAX_AGE) return false;
+      if (isNaN(Date.parse(s.window.plannedEndAt))) return false;
+      if (s.phase === "locked" || s.phase === "testing") return true;
+      return (s.phase === "announced" || s.phase === "warning") && Date.parse(s.window.startsAt) <= Date.now();
+    }
+    if (window.fetch) {
+      fetch("/academy-maintenance.json", { cache: "no-store", credentials: "omit" })
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (s) { state = planned(s) ? s : null; fill(); })
+        .catch(function () {});
+    }
+  })();
+</script>
+</body>
+</html>

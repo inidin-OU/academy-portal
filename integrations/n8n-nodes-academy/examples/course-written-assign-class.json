@@ -1,0 +1,66 @@
+{
+  "name": "Course written → publish and assign to the starting class",
+  "nodes": [
+    {
+      "parameters": { "events": ["course_run.completed"] },
+      "name": "Academy Trigger",
+      "type": "n8n-nodes-academy.academyTrigger",
+      "typeVersion": 1,
+      "position": [0, 0],
+      "credentials": { "academyApi": { "id": "", "name": "Academy API" } }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": { "caseSensitive": true, "leftValue": "", "typeValidation": "strict" },
+          "conditions": [
+            {
+              "id": "ours",
+              "leftValue": "={{ $json.data.title }}",
+              "rightValue": "Einstieg ",
+              "operator": { "type": "string", "operation": "startsWith" }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "name": "Written for onboarding?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [240, 0]
+    },
+    {
+      "parameters": {
+        "resource": "courseRun",
+        "operation": "publish",
+        "runId": "={{ $json.data.runId }}"
+      },
+      "name": "Publish the course",
+      "type": "n8n-nodes-academy.academy",
+      "typeVersion": 1,
+      "position": [480, -100],
+      "credentials": { "academyApi": { "id": "", "name": "Academy API" } }
+    },
+    {
+      "parameters": {
+        "resource": "class",
+        "operation": "assignCourse",
+        "classId": "REPLACE_WITH_CLASS_ID",
+        "courseId": "={{ $json.courseId }}",
+        "additionalFields": { "dueAt": "={{ $now.plus({ days: 14 }).toISO() }}" }
+      },
+      "name": "Assign to the starting class",
+      "type": "n8n-nodes-academy.academy",
+      "typeVersion": 1,
+      "position": [720, -100],
+      "credentials": { "academyApi": { "id": "", "name": "Academy API" } }
+    }
+  ],
+  "connections": {
+    "Academy Trigger": { "main": [[{ "node": "Written for onboarding?", "type": "main", "index": 0 }]] },
+    "Written for onboarding?": { "main": [[{ "node": "Publish the course", "type": "main", "index": 0 }], []] },
+    "Publish the course": { "main": [[{ "node": "Assign to the starting class", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}

@@ -1,0 +1,43 @@
+# The models Docling reads, written by scripts/pin-docling-models.py: each Hugging Face
+# repository at one commit, every file with its hash (sha256 for LFS files, the git blob's sha1
+# otherwise), and RapidOCR's models out of the hash-locked rapidocr wheel. deploy/docling-models.py
+# fetches exactly these and stops the installation at any difference; the service then runs offline.
+# Taken from the Hub's metadata on 2026-11-19, no model downloaded: the first live
+# installation confirms them.
+#   repo <repository> <commit> <folder>
+#   file <folder>/<path> <sha256|gitsha1>:<hex> <size>
+#   wheel <folder>/<file> rapidocr:models/<file> sha256:<hex>
+repo docling-project/docling-layout-heron 8f39ad3c0b4c58e9c2d2c84a38465abf757272d8 docling-project--docling-layout-heron
+file docling-project--docling-layout-heron/config.json gitsha1:98434d37ace2399b824d685b0795ab7a68e53dd2 3268
+file docling-project--docling-layout-heron/model.safetensors sha256:00333a43451945aaf89db8ca9c0a17e75d1537c17db60fdb91aa95f4c7929e0c 171658996
+file docling-project--docling-layout-heron/preprocessor_config.json gitsha1:fcdff16b42e5ebc51d28f59184490c6eff91a88b 444
+repo docling-project/docling-layout-heron-onnx 40bde044036bb181c130ddf6c51792187268748f docling-project--docling-layout-heron-onnx
+file docling-project--docling-layout-heron-onnx/config.json gitsha1:cef10999e937989e05c6ab0ba46faf60dcd4a958 878
+file docling-project--docling-layout-heron-onnx/model.onnx sha256:59c81a3a2923042d85034ffc487f8f47e4854117e879aef89b2b9f728fb4922a 171220471
+file docling-project--docling-layout-heron-onnx/preprocessor_config.json gitsha1:85fa3f04d309bd1e9e817669f2a6704c6f5a0e98 445
+repo docling-project/docling-models fc0f2d45e2218ea24bce5045f58a389aed16dc23 docling-project--docling-models
+file docling-project--docling-models/config.json gitsha1:4dc84c9101238bb955158144660155da99438490 41
+file docling-project--docling-models/model_artifacts/tableformer/accurate/tableformer_accurate.safetensors sha256:2a7d6c924b3cd12fb99a09280ca9c33a89c5d60b93253617d2e088c1a40374d9 212758388
+file docling-project--docling-models/model_artifacts/tableformer/accurate/tm_config.json gitsha1:5036aa114b9393f607440cb0f6cc54229b5b30e1 7060
+file docling-project--docling-models/model_artifacts/tableformer/fast/tableformer_fast.safetensors sha256:3119563aab5a7c96fda4d621119b63fd8806272b86c30936d15507616422f718 145453276
+file docling-project--docling-models/model_artifacts/tableformer/fast/tm_config.json gitsha1:d02c5889d288b8baefd42e9e4da094f0cea07bbe 7060
+repo docling-project/DocumentFigureClassifier-v2.5 f859dfbff5c9916cd996942d4b0db7fa25808220 docling-project--DocumentFigureClassifier-v2.5
+file docling-project--DocumentFigureClassifier-v2.5/config.json gitsha1:0aecf700b276034667c64049cfef382ff8d92000 2522
+file docling-project--DocumentFigureClassifier-v2.5/model.onnx sha256:27ffc48c27ae4e12c99b6f6de0dd730005245e47b70dd0c1339e62cbac3ec4c0 16940439
+file docling-project--DocumentFigureClassifier-v2.5/model.safetensors sha256:6bf1e44d6bce316dcade6eb9929d8f8d23b6e8d9d29062b3b4011cff87c7c3cd 16378200
+file docling-project--DocumentFigureClassifier-v2.5/preprocessor_config.json gitsha1:557b4156d6d0231194df86bcf22705455026946d 377
+repo docling-project/CodeFormulaV2 ecedbe111d15c2dc60bfd4a823cbe80127b58af4 docling-project--CodeFormulaV2
+file docling-project--CodeFormulaV2/added_tokens.json gitsha1:c9d4d39e1c5e9247a895a404fdfd7eece995e3fc 975
+file docling-project--CodeFormulaV2/chat_template.json gitsha1:acc2acf81c603bcdaec1b6806b592b44f130ce30 422
+file docling-project--CodeFormulaV2/config.json gitsha1:ac931358b512fd683deed6ce07d154d4947576a0 2638
+file docling-project--CodeFormulaV2/generation_config.json gitsha1:f34e02c8b42f0a0d3c6eac76e4f0e84819028516 169
+file docling-project--CodeFormulaV2/model.safetensors sha256:4b04e77af34c4e682a7ab1617628340d658f3c3dcd12456dd2a7fff805cf79d2 630993616
+file docling-project--CodeFormulaV2/preprocessor_config.json gitsha1:893236748032d4bf033823d6a4a0d62b78b6bc0e 486
+file docling-project--CodeFormulaV2/processor_config.json gitsha1:b3b1deadd0e6e18c2070fdb0c29074892ea58ffe 68
+file docling-project--CodeFormulaV2/special_tokens_map.json gitsha1:62eb0df50b48277dc8824b4f6117c1684794c6b8 1071
+file docling-project--CodeFormulaV2/tokenizer.json gitsha1:120f755869b80a9ad41aea3ba95acff83051886e 7160031
+file docling-project--CodeFormulaV2/tokenizer_config.json gitsha1:94ec944dbd1cf1eb40cfdec02d433ab3439bbc71 24952
+file docling-project--CodeFormulaV2/vocab.json gitsha1:3d43e13943cfbdbd6f1d50aad78c7ea229bb15a6 1612747
+wheel RapidOcr/PP-OCRv6_det_small.onnx rapidocr:models/PP-OCRv6_det_small.onnx sha256:090f04abcd9d9a7498bc4ebf677e4cb9bdce1fe4197ddb7e529f1ef44e1ff94f
+wheel RapidOcr/PP-OCRv6_rec_small.onnx rapidocr:models/PP-OCRv6_rec_small.onnx sha256:6f327246b50388f3c176ae304bd95767ea6dc0c9ae92153ef8cbe210b3c14884
+wheel RapidOcr/ch_ppocr_mobile_v2.0_cls_mobile.onnx rapidocr:models/ch_ppocr_mobile_v2.0_cls_mobile.onnx sha256:e47acedf663230f8863ff1ab0e64dd2d82b838fceb5957146dab185a89d6215c

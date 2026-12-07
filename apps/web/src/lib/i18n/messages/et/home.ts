@@ -1,0 +1,112 @@
+// Made by `pnpm i18n:translate` (ADR 0240): change the English text, or overrides/et.json, not this file.
+import type en from "../en/home";
+import type { Widen } from "../../types";
+
+export default {
+  welcome: "Tere tulemast, {name}",
+  welcomeBack: "Tere tulemast tagasi, {name}",
+  subtitle: "Jätkake sealt, kus pooleli jäite, või alustage midagi uut.",
+  continueTitle: "Jätka õppimist",
+  continue: "Jätka",
+  start: "Alusta",
+  review: "Vaata üle",
+  percentDone: "{percent} % valmis",
+  completed: "Lõpetatud",
+  notStarted: "Alustamata",
+  coursesTitle: "Teie kursused",
+  stats: {
+    lessonsDone: "Lõpetatud õppetunnid",
+    inProgress: "Käimasolevad kursused",
+    coursesDone: "Lõpetatud kursused",
+  },
+  noCoursesLearner: "Teil pole veel ühtegi kursust. Kui teie organisatsioon avaldab mõne, ilmub see siia.",
+  noCoursesStaff: "Avaldatud kursusi pole veel. Looge kursus jaotises „Õpetamine“.",
+  due: "Tähtaeg {date}",
+  overdue: "Tähtaeg ületatud · {date}",
+  setup: {
+    title: "Alustamine",
+    subtitle: "Mõned sammud akadeemia loomiseks.",
+    progress: "{done}/{total} valmis",
+    hide: "Peida",
+    createCourse: "Loo oma esimene kursus",
+    createCourseHint: "Andke sellele pealkiri ja lühikirjeldus.",
+    addContent: "Lisa õppetunnid",
+    addContentHint: "Lugemismaterjalid, videod, testid või harjutused.",
+    publish: "Avalda kursus",
+    publishHint: "Õppijad näevad ainult avaldatud kursusi.",
+    invite: "Kutsu inimesi",
+    inviteHint: "Saatke oma õppijatele ja kolleegidele e-posti kutsed.",
+    live: "Planeeri otsetund",
+    liveHint: "Valikuline: kohtuge õppijatega veebis.",
+    go: "Alusta",
+    allDone: "Kõik on tehtud! Teie akadeemia on valmis.",
+  },
+  badges: {
+    title: "Minu märgid",
+    empty: "Lõpetage kursus, et teenida märk, mida saate jagada.",
+    revoked: "tühistatud",
+    download: "Laadi alla minu andmed",
+  },
+  activity: {
+    title: "Mis on uut",
+    empty: "Veel pole midagi. Siia ilmuvad uued kursused, otsetunnid ja liikmed.",
+    course: {
+      published: "Uus kursus: {title}",
+    },
+    session: {
+      scheduled: "Otsetund planeeritud: {title}",
+      started: "Praegu otse: {title}",
+    },
+    user: {
+      created: "Liitus uus {role}",
+    },
+    roles: {
+      owner: "omanik",
+      admin: "administraator",
+      instructor: "õpetaja",
+      learner: "õppija",
+      org_admin: "administraator",
+      trainer: "koolitaja",
+      mentor: "mentor",
+      mentee: "juhendatav",
+      student: "õpilane",
+    },
+  },
+  todo: {
+    evaluations: "Ootame teie tagasisidet",
+    giveFeedback: "Anna tagasisidet",
+  },
+  messages: {
+    unread: "{count, plural, other {# uut sõnumit} one {# uus sõnum}}",
+    open: "Ava sõnumid",
+  },
+  news: {
+    title: "Uudised teile",
+    markAllRead: "Märgi kõik loetuks",
+    unread: "Uus:",
+    graded: "Teie esitatud töö „{title}“ on hinnatud",
+    labGraded: "Teie laboriülesanne „{title}“ on hinnatud",
+    labMoved: "„{title}“ töötab nüüd laborikeskkonna uusimas versioonis",
+    labSecurity: "Teie laboripildil „{title}“ on uus kõrge või kriitiline turvaleid",
+    verdict: {
+      passed: "Arvestatud",
+      failed: "Mittearvestatud",
+      returned: "Tagastatud parandamiseks",
+    },
+  },
+  team: {
+    behind: "{count, plural, one {# inimene on} other {# inimest on}} kohustuslike koolitustega maha jäänud.",
+    fine: "Kõigil teie meeskonna liikmetel on kohustuslikud koolitused ajakohased.",
+    open: "Ava minu meeskond",
+  },
+  trainings: {
+    title: "Minu kohustuslikud koolitused",
+    state: {
+      done: "Valmis",
+      open: "Avatud",
+      overdue: "Tähtaeg ületatud",
+    },
+    dueOn: "tähtaeg {date}",
+    validUntil: "kehtib kuni {date}",
+  },
+} satisfies Widen<typeof en>;
