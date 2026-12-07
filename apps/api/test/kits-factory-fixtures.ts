@@ -1,3 +1,4 @@
+import { withTestKitBudget } from "./public-fixtures.js";
 // The block factory tests' shared fixtures (ADR 0181, 0420, 0505): a PHP topic's key, a PHP "sandbox", a block
 // as the writer gives it, scripted models, and a factory on the test app. kits-factory*.test.ts are one topic in
 // two files (each builds its own app and topic).
@@ -65,7 +66,12 @@ export function picker(answers: ScriptedAnswers) {
  */
 export function kitFactoryFixtures(ctx: () => TestContext, token: () => string) {
   const api = (method: "GET" | "POST", url: string, payload?: object) =>
-    ctx().app.inject({ method, url, headers: bearer(token()), ...(payload ? { payload } : {}) });
+    ctx().app.inject({
+      method,
+      url,
+      headers: bearer(token()),
+      ...(payload ? { payload: withTestKitBudget(method, url, payload) } : {}),
+    });
 
   const factory = (pick: KitModelPicker) =>
     new KitFactory({

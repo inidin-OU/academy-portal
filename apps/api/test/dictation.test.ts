@@ -1,10 +1,11 @@
+import { createPublicAiTestApp } from "./public-fixtures.js";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AiModelRole, AiPurpose, AuthResponse } from "@academy/contracts";
 import { loadConfig } from "../src/config.js";
 import { AiKeys, inScope, insertConnection, saveRoutes, saveScopeSettings, setModel } from "../src/ai/connections.js";
-import { addUser, bearer, createTestApp, operatorSession, signup, uniqueSlug, type TestContext } from "./helpers.js";
+import { addUser, bearer, operatorSession, signup, uniqueSlug, type TestContext } from "./helpers.js";
 
 /** Which server was asked to transcribe, with which model and language. */
 const heard: { server: string; model?: string; language?: string }[] = [];
@@ -98,7 +99,7 @@ beforeAll(async () => {
   deepl = fakeDeepL();
   await Promise.all([alpha, beta, deepl].map((s) => new Promise<void>((r) => s.listen(0, "127.0.0.1", r))));
   const opsSlug = uniqueSlug("ops");
-  ctx = await createTestApp({
+  ctx = await createPublicAiTestApp({
     ai: { ...loadConfig().ai, fallback: null },
     deeplUrl: url(deepl),
   });

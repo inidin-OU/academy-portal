@@ -1,3 +1,4 @@
+import { createPublicAiTestApp } from "./public-fixtures.js";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { platformAiDayKey } from "../src/auth/premium.js";
 import { localDay } from "../src/time/calendar.js";
@@ -7,7 +8,6 @@ import {
   addUser,
   bearer,
   catalogLearner,
-  createTestApp,
   platformAccountSession,
   publishOrganisation,
   signup,
@@ -17,7 +17,7 @@ import { setLearnerPolicy } from "../src/policy/learner.js";
 
 let ctx: TestContext;
 beforeAll(async () => {
-  ctx = await createTestApp();
+  ctx = await createPublicAiTestApp();
 }, 60_000);
 afterAll(() => ctx.close());
 

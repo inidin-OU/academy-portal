@@ -54,7 +54,7 @@ describe("names a registered agent may take", () => {
       "Claude Code [academy]",
       "(academy)",
       " (academy)",
-      "Claude Code (academy)",
+      "Claude Code (ACADEMY)",
       "Academy (plugin:academy:academy)",
       "Аcademy (plugin:academy:academy)",
       "(plugin:academy:academy)",

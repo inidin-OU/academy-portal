@@ -142,7 +142,7 @@ describe("web search for the knowledge base", () => {
     const search = ctx.services.commons.search;
     await ctx.services.sql`delete from search_connections where tenant_id is null`;
     expect(await search.available()).toBe(false);
-    const m = await searchAccount("mojeek", "mojeek-key-123", 0);
+    const m = await searchAccount("mojeek", "mojeek-key-123", 0, 4); // Synthetic provider price.
     const b = await searchAccount("brave", "brave-key-1234", 1, 5);
     expect(await search.available()).toBe(true);
 
@@ -152,7 +152,7 @@ describe("web search for the knowledge base", () => {
     expect(asked.map((a) => a.vendor)).toEqual(["mojeek", "brave"]);
     expect(found.hits.map((h) => h.title)).toEqual(["/free", "/copyrighted"]);
     expect(found).toMatchObject({ vendor: "mojeek", queries: 2 });
-    expect(found.costEur).toBeCloseTo(0.0023 + 0.005, 6);
+    expect(found.costEur).toBeCloseTo(0.004 + 0.005, 6);
     const spent = await searchSpent(ctx.services.sql);
     expect([spent.get(m)?.queries, spent.get(b)?.queries]).toEqual([1, 1]);
 

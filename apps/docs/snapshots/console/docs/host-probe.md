@@ -31,7 +31,7 @@ The script is the console's (`deploy/host-probe/install.sh`; it moved here from 
 
    - Where `/etc/academy/roles.env` exists, `--listen` defaults to its `THIS_ADDR`.
    - A copy with the certificate in its `CLIENT_CERT_B64=""` line needs no `--client-cert`.
-   - **Lab nodes** have only the lab node's checkout ([`academy-lab-node`](https://github.com/example-org/academy-lab-node)), **media and TURN servers** only the portal's. Both keep a byte-for-byte copy of this script. Their installers (the lab node's `install.sh`, the portal's `install.sh --roles rtc|turn`) run it when they get `HOST_PROBE_CLIENT_CERT=<the copied client.crt>` (the portal's ADR 0484 and 0497).
+   - **Lab nodes** have only the lab node's checkout ([`academy-lab-node`](https://github.com/inidin-OU/academy-lab-node)), **media and TURN servers** only the portal's. Both keep a byte-for-byte copy of this script. Their installers (the lab node's `install.sh`, the portal's `install.sh --roles rtc|turn`) run it when they get `HOST_PROBE_CLIENT_CERT=<the copied client.crt>` (the portal's ADR 0484 and 0497).
 3. **Port 9100, for the console's servers only:**
    - `academy-network` does it on the servers it manages: `ADMIN_ADDRS`, or `PORTAL_ADDRS` while the console shares the portal's machine.
    - On the database server, add `ip saddr <the console's address> tcp dport 9100 accept` to `/etc/nftables.conf`.

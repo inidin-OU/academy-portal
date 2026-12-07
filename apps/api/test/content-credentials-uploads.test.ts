@@ -302,19 +302,19 @@ describe.skipIf(!loads)("uploads and derived files, with signing", () => {
       "avatarVideo:ours",
       "derived:ours",
     ]);
-    // A kind of file nothing can sign keeps its mark and is not refused, in production too.
+    // Production refuses declared AI media whose format cannot carry the required signature.
     writeFileSync(
       at("picture.webp"),
       Buffer.concat([Buffer.from("RIFF"), Buffer.alloc(4, 1), Buffer.from("WEBPVP8 "), Buffer.alloc(16)]),
     );
-    expect(
-      await markUploadedFile(
+    await expect(
+      markUploadedFile(
         { contentCredentials: { ...config.contentCredentials, mode: "production" } },
         at("picture.webp"),
         at("picture.signed"),
         { declaredAi: true },
       ),
-    ).toMatchObject({ signed: null, ai: true, credentials: "none" });
+    ).rejects.toMatchObject({ code: "content_credentials_unavailable", reason: "this kind of file can not be signed" });
   });
 
   it("marks a provider's stream as before", async () => {

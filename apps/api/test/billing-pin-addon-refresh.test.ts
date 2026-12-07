@@ -1,3 +1,4 @@
+import { createPublicPlanTestApp } from "./public-fixtures.js";
 // Pins reading an add-on order's Checkout back (billing/addon-orders.ts refreshAddonOrder) as it is before it is cut
 // into steps: the Checkout must be the order's, what was paid must be what was sold, and only then the order moves on.
 import { randomBytes, randomUUID } from "node:crypto";
@@ -5,7 +6,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { refreshAddonOrder } from "../src/billing/addon-orders.js";
-import { createTestApp, signup, type TestContext } from "./helpers.js";
+import { signup, type TestContext } from "./helpers.js";
 
 type Obj = Record<string, any>;
 let ctx: TestContext, stripe: Server, tenant: string;
@@ -29,7 +30,7 @@ function fakeStripe(): Server {
 beforeAll(async () => {
   stripe = fakeStripe();
   await new Promise<void>((r) => stripe.listen(0, "127.0.0.1", r));
-  ctx = await createTestApp({
+  ctx = await createPublicPlanTestApp({
     stripe: {
       secretKey: "sk_test_pin_addons",
       webhookSecret: "whsec_pin_addons",
@@ -124,13 +125,13 @@ describe("an add-on order read back from Stripe", () => {
     await refreshAddonOrder(deps(), expired.id);
     expect(await stateOf(expired.id)).toMatchObject({ status: "expired", checkoutUrl: null });
 
-    const pack = await order("factory_runs_25", 1, 5900);
+    const pack = await order("factory_runs_25", 1, 500);
     sessions.set(pack.checkoutId, {
       id: pack.checkoutId,
       mode: "payment",
       status: "complete",
       payment_status: "paid",
-      amount_subtotal: 5900,
+      amount_subtotal: 500,
       currency: "eur",
       payment_intent: { id: "pi_pin_pack" },
       customer: "cus_pin",

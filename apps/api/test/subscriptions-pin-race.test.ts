@@ -1,3 +1,4 @@
+import { createPublicPlanTestApp } from "./public-fixtures.js";
 /**
  * Pinning tests for startOrgCheckout (billing/subscriptions.ts) when another administrator's Checkout runs at the
  * same time: lost to it, and storing the session while the other one holds the organisation's lock. Also when
@@ -9,7 +10,7 @@ import { afterAll, afterEach, beforeAll, expect, it } from "vitest";
 import { startOrgCheckout } from "../src/billing/subscriptions.js";
 import type { Tx } from "../src/db/client.js";
 import { HttpError } from "../src/errors.js";
-import { createTestApp, signup, type TestContext } from "./helpers.js";
+import { signup, type TestContext } from "./helpers.js";
 import { SECRET, planFixtures, type PlanRow } from "./organisation-plans-fixtures.js";
 import { failure, line, pinKit, recordingStripe } from "./subscriptions-pin-stripe.js";
 
@@ -37,7 +38,7 @@ const booked: Choice = {
 
 beforeAll(async () => {
   await new Promise<void>((r) => stripe.server.listen(0, "127.0.0.1", r));
-  ctx = await createTestApp({
+  ctx = await createPublicPlanTestApp({
     webUrl: "https://academy.example.test",
     stripe: {
       // Its own key: the API keeps the Stripe products it made per key for the whole process (ensureProduct).

@@ -1,3 +1,4 @@
+import { createPublicPlanTestApp } from "./public-fixtures.js";
 /**
  * Pinning tests for reading a plan back (refreshOrg, reconcileOrg and applyOrgEvent in billing/subscriptions.ts):
  * no Stripe, no Checkout yet, a waiting or expired Checkout, every binding, price and add-on mismatch with its
@@ -9,7 +10,7 @@ import { afterAll, afterEach, beforeAll, expect, it } from "vitest";
 import { applyOrgEvent, refreshOrg } from "../src/billing/subscriptions.js";
 import { HttpError } from "../src/errors.js";
 import { StripeError } from "../src/payments/stripe.js";
-import { createTestApp, signup, type TestContext } from "./helpers.js";
+import { signup, type TestContext } from "./helpers.js";
 import { SECRET, planFixtures, type Obj, type PlanRow } from "./organisation-plans-fixtures.js";
 import { failure, pinKit, recordingStripe, type Running } from "./subscriptions-pin-stripe.js";
 
@@ -25,7 +26,7 @@ const kit = pinKit(() => ctx, f);
 
 beforeAll(async () => {
   await new Promise<void>((r) => stripe.server.listen(0, "127.0.0.1", r));
-  ctx = await createTestApp({
+  ctx = await createPublicPlanTestApp({
     webUrl: "https://academy.example.test",
     stripe: {
       // Its own key: the API keeps the Stripe products it made per key for the whole process (ensureProduct).
@@ -43,7 +44,7 @@ beforeAll(async () => {
   // Business with a pack of learners: a plan item and a pack item at the double.
   live = await kit.running({ plan: "business", interval: "month", extraPacks: 1 });
   // And an active lab node with its row: the item every add-on mismatch below changes.
-  await kit.addonItem(live, 24900, "month");
+  await kit.addonItem(live, 250, "month");
   await refreshOrg(kit.deps(), live.id);
 }, 120000);
 afterEach(() => stripe.answerWith(null));
@@ -59,7 +60,7 @@ afterAll(async () => {
 const requestedNode = async (tenantId: string, subscriptionId: string) => {
   const [r] = await ctx.services.sql<{ id: string }[]>`insert into organisation_subscription_addons
     (tenant_id, subscription_id, addon, status, unit_cents, interval)
-    values (${tenantId}, ${subscriptionId}, 'lab_node', 'requested', 24900, 'month') returning id`;
+    values (${tenantId}, ${subscriptionId}, 'lab_node', 'requested', 250, 'month') returning id`;
   return r!.id;
 };
 const nodeStatus = async (id: string) =>
@@ -70,7 +71,7 @@ const nodeStatus = async (id: string) =>
 it("without the platform's Stripe account: 409 plan_unavailable before anything else, the row marked", async () => {
   const org = await signup(ctx.app);
   const [made] = await ctx.services.sql<{ id: string }[]>`insert into organisation_subscriptions
-    (tenant_id, plan, interval, amount_cents, currency) values (${org.user.tenantId}, 'pro', 'month', 19900, 'eur')
+    (tenant_id, plan, interval, amount_cents, currency) values (${org.user.tenantId}, 'pro', 'month', 1000, 'eur')
     returning id`;
   const noStripe = { sql: ctx.services.sql, config: { ...ctx.config, stripe: null } };
   const from = stripe.calls.length;
@@ -185,7 +186,7 @@ it.each<[string, string, Break, number]>([
         id: "si_pin_stray",
         quantity: 1,
         price: {
-          unit_amount: 24900,
+          unit_amount: 250,
           currency: "eur",
           product: "academy_addon_lab_node",
           recurring: { interval: "month" },
@@ -219,7 +220,7 @@ it.each<[string, string, Break, number]>([
     expect(await kit.row(live.id)).toMatchObject({
       status: "active",
       plan: "business",
-      amountCents: 69900,
+      amountCents: 2000,
       extraPacks: 1,
       syncError: true,
     });

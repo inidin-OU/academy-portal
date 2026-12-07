@@ -270,7 +270,7 @@ release_companions() {
 # door, the relay) need a tool of at least ACADEMY_NETWORK_MIN, and the console's update brings it. The
 # tool is never loaded here (academy-network apply and confirm do that). Version 5: the machine's only
 # firewall, with the forward chain the Git area's image build (docker build --pull) needs.
-ACADEMY_NETWORK_MIN=5
+ACADEMY_NETWORK_MIN=7
 network_tool() {
   local have
   [ -x /usr/local/sbin/academy-network ] || { echo "academy-network: not installed here (the admin console puts it there)"; return 0; }

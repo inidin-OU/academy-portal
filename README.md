@@ -1,5 +1,9 @@
 <h1 align="center">Academy portal</h1>
 
+Developed by **inidin OÜ**. [About inidin](https://www.i3-innovation.com/en) · [Academy project](https://www.inidin.academy) · [Source repositories](https://github.com/inidin-OU).
+
+These links identify the project and its creators. Each self-hosted installation uses its own operator details, domains, infrastructure, provider accounts and credentials. Starting prices and budgets are zero; configure your own values before publishing offers.
+
 <p align="center">
   <strong>The open learning platform for organisations and independent learners.</strong><br>
   Courses, live sessions, required trainings and AI on your own account, in one platform you can run yourself.
@@ -8,12 +12,12 @@
 <p align="center">
   <a href="LICENSE"><img alt="Licence: AGPL-3.0-only" src="https://img.shields.io/badge/licence-AGPL--3.0--only-1a3865"></a>
   <img alt="Status: public beta" src="https://img.shields.io/badge/status-public%20beta-0f8f8f">
-  <a href="https://docs.example.org/en/"><img alt="Documentation" src="https://img.shields.io/badge/docs-handbooks-1a3865"></a>
+  <a href="docs/README.md"><img alt="Documentation" src="https://img.shields.io/badge/docs-handbooks-1a3865"></a>
 </p>
 
 <p align="center">
-  <a href="https://www.example.org">Website</a> ·
-  <a href="https://docs.example.org/en/">Handbooks</a> ·
+  <a href="https://www.i3-innovation.com/en">Website</a> ·
+  <a href="docs/README.md">Handbooks</a> ·
   <a href="docs/features.md">Features</a> ·
   <a href="docs/architecture.md">Architecture</a> ·
   <a href="CONTRIBUTING.md">Contributing</a> ·
@@ -31,10 +35,9 @@ This repository is the **portal**: the web app people use, the API behind it, th
 services and the database schema. It also holds the docs site with the handbooks. The admin
 console and the learning app are [separate projects](#the-academy-projects).
 
-The code names no product. Every installation sets its own product name in the admin console
+The project is developed by inidin OÜ; installations choose their own identity. Every installation sets its own product name in the admin console
 (Operations → Operator), and the portal, its mails, documents and integrations show that name;
-without one they say "Academy". Our own hosted installation is called Academy
-(ADR 0500).
+without one they say "Academy". No hosted installation settings are supplied with this distribution.
 
 > [!NOTE]
 > Academy is in a **public beta**. Everything described here is built and in use. Interfaces
@@ -81,9 +84,9 @@ Every area with the decisions behind it: [**What Academy does**](docs/features.m
 | You want to… | Start here |
 |---|---|
 | **use it** | obtain the address of an installation from its operator |
-| **run your own server** | [Installing the portal](https://docs.example.org/en/operate/install/). One installer sets the portal up natively on AlmaLinux, Rocky, RHEL, Debian or Ubuntu; its Docker installation builds locally and is meant for tests. Self-hosting is free, without limits. Tested with Node 26.14.0 (`versions.json`). |
+| **run your own server** | [Installing the portal](docs/install.md). One installer sets the portal up natively on AlmaLinux, Rocky, RHEL, Debian or Ubuntu; its Docker installation builds locally and is meant for tests. Self-hosting is free, without limits. Tested with Node 26.14.0 (`versions.json`). |
 | **work on the code** | [Local development](docs/development.md): the setup, demo data and the checks a pull request must pass |
-| **connect your systems** | [Develop and integrate](https://docs.example.org/en/develop/): the automation API, webhooks, MCP and connectors |
+| **connect your systems** | [Develop and integrate](docs/developers/quickstart.md): the automation API, webhooks, MCP and connectors |
 
 ## How it fits together
 
@@ -127,11 +130,11 @@ pgvector, Redis, LiveKit, Starlight and pnpm workspaces.
 
 | Handbook | For | |
 |---|---|---|
-| **Learn** | learners | [docs.example.org/en/learn](https://docs.example.org/en/learn/) |
-| **Teach** | trainers and authors | [docs.example.org/en/teach](https://docs.example.org/en/teach/) |
-| **Manage an organisation** | organisation administrators | [docs.example.org/en/manage](https://docs.example.org/en/manage/) |
-| **Run a server** | operators | [docs.example.org/en/operate](https://docs.example.org/en/operate/) |
-| **Develop and integrate** | developers | [docs.example.org/en/develop](https://docs.example.org/en/develop/) |
+| **Learn** | learners | [Read the guide](apps/docs/src/content/docs/en/learn/index.md) |
+| **Teach** | trainers and authors | [Read the guide](apps/docs/src/content/docs/en/teach/index.md) |
+| **Manage an organisation** | organisation administrators | [Read the guide](apps/docs/src/content/docs/en/manage/index.md) |
+| **Run a server** | operators | [Read the guide](docs/README.md#run-a-server) |
+| **Develop and integrate** | developers | [Read the guide](docs/developers/quickstart.md) |
 
 The guides for servers and developers are the Markdown files in [`docs/`](docs/README.md). The docs
 site publishes them as they are. Inside the platform, **Help** shows each person only the handbooks
@@ -142,9 +145,9 @@ for their roles.
 | Repository | |
 |---|---|
 | **portal** (this one) | The learning platform, its API and the docs site |
-| [admin](https://github.com/example-org/academy-admin) | The admin console a platform team uses to run an installation |
-| [learning-companion](https://github.com/example-org/academy-learning-companion) | The learning app for Android, Windows and Linux, with on-device AI |
-| [lab-node](https://github.com/example-org/academy-lab-node) | A lab node: runs learners' code in containers under gVisor, without network |
+| [admin](https://github.com/inidin-OU/academy-admin) | The admin console a platform team uses to run an installation |
+| [learning-companion](https://github.com/inidin-OU/academy-learning-companion) | The learning app for Android, Windows and Linux, with on-device AI |
+| [lab-node](https://github.com/inidin-OU/academy-lab-node) | A lab node: runs learners' code in containers under gVisor, without network |
 
 How they work together, how versions relate and how releases are made:
 [the open-source projects](docs/open-source.md).

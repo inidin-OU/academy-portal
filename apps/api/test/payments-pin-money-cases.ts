@@ -153,7 +153,9 @@ export async function sellerCase() {
         ? [marketplaceRow(settings)]
         : text.includes("from organisation_payments") && payments
           ? [payments]
-          : [],
+          : text.includes("from platform_operator")
+            ? [{ operationMode: "saas" }] // Explicit synthetic marketplace operator; installations start in single mode.
+            : [],
     );
     out.push({ view: await outcome(sellerView(tx.sql, sql.sql, "t-1")), queries: tx.ran });
   }
@@ -294,7 +296,7 @@ export async function statementCase() {
     number: "MP-2026-000042",
     runNumber: 7,
     issuedAt: new RealDate("2026-05-31T22:30:00Z"),
-    timeZone: "UTC",
+    timeZone: "Europe/Helsinki",
     platform: "Platform Ltd",
     seller: {
       legalName: "Seller OÜ",

@@ -8,6 +8,8 @@ In production the API refuses to start without `JWT_SECRET` and `KMS_MASTER_KEY`
 
 These are what belongs to one server or deployment. What the platform's team changes (mail, payment providers, AI, the sign-in apps, the organisations' defaults, the lab policy, the source agent, the operator's addresses, the RTC targets …) is set in the admin console and kept in the database; the portal reads it live (ADR 0478; the console's `docs/configuration.md` lists the settings that were environment variables here).
 
+`COMPANY_TIME_ZONE` controls the operator's accounting dates and defaults to `UTC`. It is read by `apps/api/src/time/zones.ts`, separately from the settings schema. The installer asks for `PLATFORM_TIME_ZONE`, which controls operational schedules; it does not ask for the accounting zone. Set the same IANA `COMPANY_TIME_ZONE` explicitly in both API environments before issuing documents. For native services edit `/etc/Academy-api.env` and `/etc/academy/admin/admin.env`, then restart both APIs. For Docker edit the portal's `deploy/docker/api.env` and the console's `docker/admin.env`, then recreate both API containers.
+
 ## Server, database and sessions
 
 | Setting | Values | Default | What it does |

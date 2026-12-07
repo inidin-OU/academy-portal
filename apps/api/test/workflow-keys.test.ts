@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error a plain ES module of the repository's scripts, without types
 import { duplicateKeys } from "../../../scripts/workflow-keys.mjs";
 
-const dir = new URL("../../../.gitea/workflows/", import.meta.url);
+const dir = new URL("../../../.github/workflows/", import.meta.url);
 
 describe("the CI workflows", () => {
   it("write no key twice in the same mapping", () => {

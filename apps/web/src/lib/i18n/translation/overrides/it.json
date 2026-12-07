@@ -741,7 +741,7 @@
   },
   "admin.hr.connector.typeHint": {
     "text": "academy.people-ldap per Active Directory o LDAP, academy.people-csv per un file di esportazione su un server locale, o l’identificativo del Suo connettore.",
-    "source": "9c5d4e66a48998c9",
+    "source": "da92c4b3848dc8e8",
     "why": "Informal tu in a full sentence; formal Lei (capitalised) required."
   },
   "admin.hr.createPeople": {

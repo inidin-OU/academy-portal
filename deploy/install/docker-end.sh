@@ -224,7 +224,7 @@ $( [ "$INSTALL_MODE" = native ] && printf 'Settings:    %s, %s (root only)\nKeys
 
 Keep a copy of KMS_MASTER_KEY from the settings$( [ "$INSTALL_MODE" = native ] && echo " and of $KEYS_DIR (the console's keys)" || echo " and of CONSOLE_KMS_KEY and MAIL_SETTINGS_KEY there"): encrypted data can't be read without them.
 $( [ "$INSTALL_MODE" = native ] && echo "Network:     $ROLES_FILE; the firewall: sudo academy-network check, then apply, then confirm from a new SSH session" )
-$( [ "$INSTALL_MODE" = native ] && echo "Next:        in the admin console's checkout sudo ./install.sh --db-setup and --portal-settings, then the website (its install.sh)" || echo "Next:        the admin console beside it, from its own checkout (https://github.com/example-org/academy-admin): sudo ./install.sh --docker" )
+$( [ "$INSTALL_MODE" = native ] && echo "Next:        in the admin console's checkout sudo ./install.sh --db-setup and --portal-settings, then the website (its install.sh)" || echo "Next:        the admin console beside it, from its own checkout (https://github.com/inidin-OU/academy-admin): sudo ./install.sh --docker" )
 
 Still to do by hand (docs/install.md, "After the installation"):
 - The platform's team signs in to the admin console, not here (ADR 0449, 0450).$( [ "$BETA_MODE" = yes ] && printf '

@@ -1,3 +1,4 @@
+import { createPublicCommerceTestApp } from "./public-fixtures.js";
 import { createHash, randomUUID } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -8,7 +9,6 @@ import { clearLimit } from "../src/auth/ratelimit.js";
 import {
   bearer,
   catalogLearner,
-  createTestApp,
   draftCourse,
   platformAccountSession,
   LEGAL_TEXTS,
@@ -74,7 +74,7 @@ const sha = (s: string) => createHash("sha256").update(s, "utf8").digest("hex");
 beforeAll(async () => {
   await new Promise<void>((r) => fakeStripe.listen(0, "127.0.0.1", r));
   const api = `http://127.0.0.1:${(fakeStripe.address() as AddressInfo).port}`;
-  ctx = await createTestApp({
+  ctx = await createPublicCommerceTestApp({
     webUrl: "https://academy.example.test",
     stripeApiUrl: api,
     stripe: {

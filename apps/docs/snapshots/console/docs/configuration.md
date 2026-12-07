@@ -9,6 +9,8 @@ Runtime settings that the team changes in the console's pages (prices, AI set-up
 and the like) are not here: they are kept in the database and read live; the ones that were the portal's
 environment are listed below.
 
+`COMPANY_TIME_ZONE` controls the operator's accounting dates and defaults to `UTC`. It is read by `apps/api/src/time/zones.ts`, separately from the settings schema. The installer asks for `PLATFORM_TIME_ZONE`, which controls operational schedules; it does not ask for the accounting zone. Set the same IANA `COMPANY_TIME_ZONE` explicitly in both API environments before issuing documents. For native services edit `/etc/Academy-api.env` and `/etc/academy/admin/admin.env`, then restart both APIs. For Docker edit the portal's `deploy/docker/api.env` and the console's `docker/admin.env`, then recreate both API containers.
+
 ## Settings that were the portal's environment
 
 The operator's settings below were variables of the portal's settings file. Now

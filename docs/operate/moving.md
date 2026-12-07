@@ -4,7 +4,7 @@ Four kinds of move: the data of an old installation onto new servers, the instal
 
 ## Onto new servers (academy-move)
 
-`academy-move` moves the data of an existing installation (an old server that runs everything, still updated from its checkout) onto servers installed with the installers (ADR 0443). It is the admin console's: `deploy/academy-move` in the console's checkout, installed as `/usr/local/sbin/academy-move` by the console's update. Every step checks what it got against the old server, and each import can go back. The full steps: the console's install guide, "Moving the data of an old installation" ([The admin console](https://github.com/example-org/academy-admin/blob/main/docs/install.md)), and the console's handbook, **Runbooks → Moving to new servers**.
+`academy-move` moves the data of an existing installation (an old server that runs everything, still updated from its checkout) onto servers installed with the installers (ADR 0443). It is the admin console's: `deploy/academy-move` in the console's checkout, installed as `/usr/local/sbin/academy-move` by the console's update. Every step checks what it got against the old server, and each import can go back. The full steps: the console's install guide, "Moving the data of an old installation" ([The admin console](https://github.com/inidin-OU/academy-admin/blob/main/docs/install.md)), and the console's handbook, **Runbooks → Moving to new servers**.
 
 In short:
 

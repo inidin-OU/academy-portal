@@ -1,10 +1,11 @@
+import { createPublicAiTestApp } from "./public-fixtures.js";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AiModelRole, AiPurpose, AiSetupView, AuthResponse, MentorStreamEvent } from "@academy/contracts";
 import { AiKeys, inScope, insertConnection, saveRoutes, saveScopeSettings, setModel } from "../src/ai/connections.js";
 import { loadConfig } from "../src/config.js";
-import { addUser, bearer, createTestApp, signup, type TestContext } from "./helpers.js";
+import { addUser, bearer, signup, type TestContext } from "./helpers.js";
 
 /** What each own model server was asked: its name, the model and whether it streamed. */
 const seen: { server: string; model?: string; stream?: boolean }[] = [];
@@ -74,7 +75,7 @@ beforeAll(async () => {
   beta = modelServer("beta");
   await Promise.all([alpha, beta].map((s) => new Promise<void>((r) => s.listen(0, "127.0.0.1", r))));
   // As in production: no fallback, only what is connected.
-  ctx = await createTestApp({ ai: { ...loadConfig().ai, fallback: null } });
+  ctx = await createPublicAiTestApp({ ai: { ...loadConfig().ai, fallback: null } });
 }, 60_000);
 afterAll(async () => {
   // The test database is shared: the next files expect no platform AI settings.

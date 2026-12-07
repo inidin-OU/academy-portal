@@ -1,3 +1,4 @@
+import { createPublicAiTestApp } from "./public-fixtures.js";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -5,7 +6,7 @@ import type { AuthResponse, MentorStreamEvent } from "@academy/contracts";
 import { loadConfig } from "../src/config.js";
 import { AiKeys, inScope, removePrimary, saveScopeSettings, setPrimary } from "../src/ai/connections.js";
 import { reindexCourse } from "../src/ai/knowledge.js";
-import { addUser, bearer, createTestApp, platformAccountSession, signup, type TestContext } from "./helpers.js";
+import { addUser, bearer, platformAccountSession, signup, type TestContext } from "./helpers.js";
 
 /** Requests to the organisation's own model server: path, key and body. */
 const seen: {
@@ -87,7 +88,7 @@ beforeAll(async () => {
   locked = ownModel(true);
   await Promise.all([open, locked].map((s) => new Promise<void>((r) => s.listen(0, "127.0.0.1", r))));
   // As in production: no fallback, only what organisations connect and the platform sets.
-  ctx = await createTestApp({ ai: { ...loadConfig().ai, fallback: null } });
+  ctx = await createPublicAiTestApp({ ai: { ...loadConfig().ai, fallback: null } });
 }, 60_000);
 afterAll(async () => {
   // The test database is shared: the next files expect no platform AI settings (the fallback answers).

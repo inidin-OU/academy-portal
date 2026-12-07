@@ -1,3 +1,4 @@
+import { createPublicTranslationTestApp } from "./public-fixtures.js";
 // The platform's topics in other languages through DeepL and the kit factory (ADR 0241, 0248, 0256); an
 // organisation's topic on its own DeepL account is in kits-translate-organisation.test.ts.
 import { randomBytes } from "node:crypto";
@@ -32,7 +33,7 @@ import {
   saveProject,
 } from "../src/kits/store.js";
 import { composeInLanguage, startKitTranslation, translationsView } from "../src/kits/translate.js";
-import { createTestApp, type TestContext } from "./helpers.js";
+import { type TestContext } from "./helpers.js";
 import { body, claimsCheck, fakeDeepl, FENCE, picker, spanish } from "./kits-translate-fixtures.js";
 
 /**
@@ -142,7 +143,9 @@ async function setUpTopic(id: string): Promise<void> {
 beforeAll(async () => {
   deeplServer = fakeDeepLServer();
   await new Promise<void>((r) => deeplServer.listen(0, "127.0.0.1", r));
-  ctx = await createTestApp({ deeplUrl: `http://127.0.0.1:${(deeplServer.address() as AddressInfo).port}` });
+  ctx = await createPublicTranslationTestApp({
+    deeplUrl: `http://127.0.0.1:${(deeplServer.address() as AddressInfo).port}`,
+  });
 
   topicId = await platformTopic({ key, title: "Git im Alltag", language: "de" });
   await setUpTopic(topicId);

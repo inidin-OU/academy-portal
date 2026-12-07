@@ -6,10 +6,10 @@ never through shared code.
 
 | Project | What it is | Built with |
 |---|---|---|
-| [**portal**](https://github.com/example-org/academy-portal) | The learning platform: the web app, the API, the background services, the database schema and its migrations, the docs site | TypeScript, Fastify, Next.js, PostgreSQL, Redis |
-| [**admin**](https://github.com/example-org/academy-admin) | The admin console of the team that runs an installation: operation, support, courses, AI, finance and the team itself | TypeScript, Fastify, Next.js |
-| [**learning-companion**](https://github.com/example-org/academy-learning-companion) | The learning app for Android, Windows and Linux, with on-device AI and an encrypted local store | Dart, Flutter, llama.cpp, LiteRT-LM |
-| [**lab-node**](https://github.com/example-org/academy-lab-node) | A lab node: runs learners' code in containers under gVisor, without network | TypeScript, Docker, gVisor |
+| [**portal**](https://github.com/inidin-OU/academy-portal) | The learning platform: the web app, the API, the background services, the database schema and its migrations, the docs site | TypeScript, Fastify, Next.js, PostgreSQL, Redis |
+| [**admin**](https://github.com/inidin-OU/academy-admin) | The admin console of the team that runs an installation: operation, support, courses, AI, finance and the team itself | TypeScript, Fastify, Next.js |
+| [**learning-companion**](https://github.com/inidin-OU/academy-learning-companion) | The learning app for Android, Windows and Linux, with on-device AI and an encrypted local store | Dart, Flutter, llama.cpp, LiteRT-LM |
+| [**lab-node**](https://github.com/inidin-OU/academy-lab-node) | A lab node: runs learners' code in containers under gVisor, without network | TypeScript, Docker, gVisor |
 
 ## How they meet
 

@@ -43,7 +43,7 @@ describe("install.sh: the portal from its checkout (ADR 0444)", () => {
     // A lab node installs from its own repository (ADR 0497).
     const lab = roles("lab");
     expect(lab.status).not.toBe(0);
-    expect(lab.stderr).toContain("https://github.com/example-org/academy-lab-node");
+    expect(lab.stderr).toContain("https://github.com/inidin-OU/academy-lab-node");
     expect(roles("rtc").stdout).toContain("roles=rtc");
     expect(roles("turn").stdout).toContain("roles=turn");
     for (const r of ["db", "admin", "web", "all", "portal,admin"]) {

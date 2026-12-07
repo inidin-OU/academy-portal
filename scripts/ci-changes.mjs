@@ -44,7 +44,6 @@ const api = fileURLToPath(new URL("../apps/api/", import.meta.url));
 
 /** The API test files that read files outside apps/api, as described above: they run even when the API suite is skipped. */
 export const REPO_FILE_TESTS = [
-  "test/adr-index.test.ts", // docs/adr through scripts/adr-index.mjs
   "test/attendance-deploy.test.ts", // deploy/configure-livekit-webhook.mjs
   "test/c2pa-binary-cache.test.ts", // deploy/c2pa-binary.mjs, deploy/c2pa-binaries.json
   "test/ci-changes.test.ts", // this list against what the tests read
@@ -88,7 +87,6 @@ export const REPO_FILE_TESTS = [
   "test/operator.test.ts", // scans apps/ and packages/ for an operator's own names
   "test/provenance.test.ts", // a picture in apps/web/public/help
   ...LEFT_OUT_TESTS.filter((test) => existsSync(resolve(api, test))),
-  "test/public-export.test.ts", // scripts/public-export.sh and the tests it leaves out
   "test/release-artifacts.test.ts", // scripts/release, deploy/release.json, the CI workflow
   "test/running-release.test.ts", // deploy/academy-api.service, deploy/academy-web.service (their stop settings)
   "test/test-impact-fallbacks.test.ts", // scripts/test-impact.mjs, test-impact-store/-users/-routes/-narrow.mjs

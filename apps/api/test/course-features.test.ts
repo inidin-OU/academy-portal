@@ -1,3 +1,4 @@
+import { createPublicCourseTestApp } from "./public-fixtures.js";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type {
@@ -9,7 +10,7 @@ import type {
   MentorStreamEvent,
   SendMentorMessageRequest,
 } from "@academy/contracts";
-import { addUser, bearer, createTestApp, offerAiToLearners, signup, type TestContext } from "./helpers.js";
+import { addUser, bearer, offerAiToLearners, signup, type TestContext } from "./helpers.js";
 import { loadConfig } from "../src/config.js";
 import { balanceOf, onOrderJobChanged } from "../src/companion/orders.js";
 import { featureReady, featuresDue, giveFeatureBack } from "../src/companion/features.js";
@@ -18,7 +19,7 @@ import { featureReady, featuresDue, giveFeatureBack } from "../src/companion/fea
 
 let ctx: TestContext;
 beforeAll(async () => {
-  ctx = await createTestApp();
+  ctx = await createPublicCourseTestApp();
   // Offered: the catalogue starts unpublished; the test publishes it as the console would.
   await ctx.services.sql`update course_features set published = true`;
 }, 60_000);
@@ -91,9 +92,9 @@ describe("course features (ADR 0437)", () => {
     const audio = offer.features.find((x) => x.key === "audio_narrated")!;
     // The build plan's start values: 3 / 5 / 9 points; Pro's money price at its discount.
     expect(audio.sizes).toEqual([
-      { size: "short", points: 3, listCents: 390, cents: 351 },
-      { size: "medium", points: 5, listCents: 590, cents: 531 },
-      { size: "long", points: 9, listCents: 990, cents: 891 },
+      { size: "short", points: 3, listCents: 200, cents: 160 },
+      { size: "medium", points: 5, listCents: 400, cents: 320 },
+      { size: "long", points: 9, listCents: 600, cents: 480 },
     ]);
 
     const placed = await call(f.learner, "POST", "/v1/companion/orders", {
@@ -130,7 +131,7 @@ describe("course features (ADR 0437)", () => {
 
     // The course page: what it has, and what can be added.
     const view = (await call(f.learner, "GET", `/v1/me/courses/${courseId}/features`)).json() as CourseFeaturesView;
-    expect(view).toMatchObject({ courseId, size: "medium", pay: "points", balance: 12, discountPercent: 10 });
+    expect(view).toMatchObject({ courseId, size: "medium", pay: "points", balance: 12, discountPercent: 20 });
     expect(view.features.map((x) => [x.key, x.status])).toEqual([
       ["read_aloud", "ordered"],
       ["audio_narrated", "ordered"],

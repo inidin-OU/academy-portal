@@ -20,6 +20,8 @@
 #   academy-network status    whether it is the only firewall, and what to do where not (exit 1 then)
 #   academy-network version   its version (installers keep the newest)
 #
+# Version 7: tunnel nodes reach the hub API on TCP 4080 through academy-lab only;
+# status reports active firewalld as an additional firewall.
 # Version 6: the unit loads after nftables.service, so a kept /etc/nftables.conf beginning with
 # "flush ruleset" can't clear these rules at boot; status names a second firewall (a table that
 # drops forwarded packets, which stops containers) and an unconfirmed or older confirm.
@@ -67,7 +69,7 @@ umask 077
 # (ADR 0007; installer-e2e.sh of the portal fails when they differ). The installers put it in /usr/local/sbin
 # when the one there has a lower version: raise it with every change. The portal's deploy checks the version
 # against its ACADEMY_NETWORK_MIN (deploy/update.sh).
-ACADEMY_NETWORK_VERSION=6
+ACADEMY_NETWORK_VERSION=7
 [ "${1:-}" != version ] || { echo "$ACADEMY_NETWORK_VERSION"; exit 0; }
 
 ROLES_FILE=${ACADEMY_ROLES_FILE:-/etc/academy/roles.env}
@@ -210,6 +212,7 @@ EOF
   if has portal && [ "$LAB_NODES" = wireguard ]; then
     # The lab nodes' hub (ADR 0213): nodes may sit anywhere; WireGuard lets in only known keys.
     printf '    udp dport 51820 accept\n'
+    printf '    iifname "academy-lab" tcp dport 4080 accept\n'
   elif has portal && [ -n "$LAB_ADDRS" ]; then
     # The door for lab nodes in the private network: only from the lab nodes.
     printf '    ip saddr %s tcp dport %s accept\n' "$(nft_set "$LAB_ADDRS")" "$LAB_DOOR_PORT"
@@ -383,8 +386,12 @@ live_foreign_tables() {
 # The installers and updates show it (they never load rules themselves).
 cmd_status() {
   load
-  if one_machine; then say "one machine for all roles: no firewall of academy-network needed"; return 0; fi
   local todo=0 tables
+  if systemctl is-active --quiet firewalld 2>/dev/null; then
+    say "!! firewalld is active too: both firewalls must allow the required ports. Check its active zones; academy-network does not change it"
+    todo=1
+  fi
+  if one_machine; then say "one machine for all roles: no firewall of academy-network needed"; return "$todo"; fi
   if nft list table inet academy >/dev/null 2>&1; then
     say "the rules are loaded"
   else

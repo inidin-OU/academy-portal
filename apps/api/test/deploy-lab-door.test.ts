@@ -238,7 +238,7 @@ describe("the portal's installer: the door by default, the tunnel only when aske
 
   it("installs no lab node: those come from their own repository (ADR 0497)", () => {
     expect(install).toContain(
-      'lab) fail "lab nodes install from their own repository (https://github.com/example-org/academy-lab-node, ADR 0497): clone it on the node and run its install.sh" ;;',
+      'lab) fail "lab nodes install from their own repository (https://github.com/inidin-OU/academy-lab-node, ADR 0497): clone it on the node and run its install.sh" ;;',
     );
     expect(install).not.toMatch(/install-lab-node\.sh|lab-pair\.mjs|--pair-again|ACADEMY_LAB_LOCAL/);
     for (const gone of ["deploy/install-lab-node.sh", "deploy/lab-pair.mjs", "deploy/install-lab-sandbox.sh"])

@@ -37,7 +37,7 @@ First steps for any problem:
 | `the first update didn't go through (above). Fix it and run: sudo deploy/update.sh` | The first build, migration or start failed. | Read the lines above (see [Updating the portal](#updating-the-portal)), fix it, run `sudo deploy/update.sh` in the checkout. |
 | `!! no academy-network in /usr/local/sbin: install the admin console first (it puts the firewall tool there)` | The console's update didn't run on this machine. | Install or update the console. |
 | `!! the beta mode could not be switched on: switch it on in the admin console before you give out the portal's address` | The installer couldn't write the setting. | Switch the beta mode on in the console. |
-| `lab nodes install from their own repository (https://github.com/example-org/academy-lab-node, ADR 0497): clone it on the node and run its install.sh` | The role `lab` was asked of the portal's installer. | Use the lab node repository: [Add a lab node](lab-nodes.md). |
+| `lab nodes install from their own repository (https://github.com/inidin-OU/academy-lab-node, ADR 0497): clone it on the node and run its install.sh` | The role `lab` was asked of the portal's installer. | Use the lab node repository: [Add a lab node](lab-nodes.md). |
 | `!! EPEL could not be installed (above): …` | AlmaLinux and Rocky have `epel-release` in their own repositories; on RHEL it comes from `https://dl.fedoraproject.org/pub/epel/` (`deploy/epel.sh`), which the server must reach. | Read the lines above; on RHEL check the connection to dl.fedoraproject.org, or install EPEL by hand as its guide says, then run the installer again. |
 | `Redis on … doesn't answer (REDIS_PASSWORD, REDIS_CA_FILE?)`, or `neither redis-cli nor valkey-cli is installed` | The installer asks Redis with `redis-cli`, or with `valkey-cli` where the system has Valkey (RHEL 10). | Check the password, TLS and the CA file; on RHEL 10 `dnf install valkey`. |
 | `!! ffmpeg is missing (videos aren't processed): install it, e.g. from RPM Fusion` | RHEL-like system without EPEL's ffmpeg. | Install ffmpeg, then run the update. |
@@ -133,7 +133,7 @@ These are reported, but the release stays.
 
 ## The admin console
 
-The console's install guide has its own steps ([The admin console](https://github.com/example-org/academy-admin/blob/main/docs/install.md)). The messages you are most likely to meet:
+The console's install guide has its own steps ([The admin console](https://github.com/inidin-OU/academy-admin/blob/main/docs/install.md)). The messages you are most likely to meet:
 
 | What you see | Why | What to do |
 |---|---|---|

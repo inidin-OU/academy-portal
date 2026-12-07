@@ -109,6 +109,9 @@ export default async function setup() {
   const settings = createSql(DATABASE_URL, { max: 1 });
   try {
     await settings.unsafe(`alter database ${databaseName(DATABASE_URL)} set search_path = public, platform`);
+    // The operator must supply its own model catalogue; test models are added only by their cases.
+    const [catalog] = await settings<{ count: number }[]>`select count(*)::int as count from companion_models`;
+    if (catalog?.count !== 0) throw new Error("Public migrations must leave the model catalogue empty");
   } finally {
     await settings.end();
   }

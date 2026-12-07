@@ -1,3 +1,4 @@
+import { createPublicPlanTestApp } from "./public-fixtures.js";
 /**
  * Pinning tests for what reconcileOrg (billing/subscriptions.ts) does to a running plan: the Stripe calls in order
  * for a change now, a change for the next term, a new choice, cancelling, resuming and the portal; which action wins
@@ -8,7 +9,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { refreshOrg, type ReconcileOpts } from "../src/billing/subscriptions.js";
 import { HttpError } from "../src/errors.js";
 import { StripeError } from "../src/payments/stripe.js";
-import { createTestApp, type TestContext } from "./helpers.js";
+import { type TestContext } from "./helpers.js";
 import { SECRET, planFixtures, type PlanRow } from "./organisation-plans-fixtures.js";
 import { failure, pinKit, recordingStripe, type Running } from "./subscriptions-pin-stripe.js";
 
@@ -24,7 +25,7 @@ const kit = pinKit(() => ctx, f);
 
 beforeAll(async () => {
   await new Promise<void>((r) => stripe.server.listen(0, "127.0.0.1", r));
-  ctx = await createTestApp({
+  ctx = await createPublicPlanTestApp({
     webUrl: "https://academy.example.test",
     stripe: {
       // Its own key: the API keeps the Stripe products it made per key for the whole process (ensureProduct).
@@ -69,7 +70,7 @@ const item = (i: number, unit: number, product: string, quantity: number) => ({
 });
 
 it("a bigger plan now: one update of both items with proration, then the read; the row takes it all", async () => {
-  // Business with a pack, monthly: 69900 + 10900. Enterprise with a pack: 249000 + 8900.
+  // Business with a pack, monthly: 2000 + 10900. Enterprise with a pack: 4000 + 100.
   const run = await kit.running({ plan: "business", interval: "month", extraPacks: 1 });
   const [planItem, packItem] = (subs.get(run.subId)!.items.data as { id: string }[]).map((i) => i.id);
   const from = stripe.mark();
@@ -79,18 +80,18 @@ it("a bigger plan now: one update of both items with proration, then the read; t
   expect(calls[2]!.key).toBeNull();
   expect(calls[2]!.form).toEqual({
     "items[0][id]": planItem,
-    ...item(0, 249000, "academy_org_plan_enterprise", 1),
+    ...item(0, 4000, "academy_org_plan_enterprise", 1),
     "items[1][id]": packItem,
-    ...item(1, 8900, "academy_org_learner_pack", 1),
+    ...item(1, 100, "academy_org_learner_pack", 1),
     proration_behavior: "always_invoice",
     cancel_at_period_end: "false",
   });
   expect(await kit.row(run.id)).toMatchObject({
     plan: "enterprise",
     interval: "month",
-    amountCents: 249000,
+    amountCents: 4000,
     extraPacks: 1,
-    extraCents: 8900,
+    extraCents: 100,
     pendingChange: null,
     scheduleId: null,
   });
@@ -118,8 +119,8 @@ describe("for the next term: one schedule, a new choice releases it first, today
       plan: "business",
       interval: "month",
       extraPacks: 0,
-      amountCents: 69900,
-      extraCents: 10900,
+      amountCents: 2000,
+      extraCents: 100,
       from: new Date(end * 1000).toISOString(),
       addonUnits: {},
     });
@@ -138,7 +139,7 @@ describe("for the next term: one schedule, a new choice releases it first, today
       read(run)[1],
     ]);
     expect(schedules.get(old)!.status).toBe("released");
-    expect((await kit.row(run.id)).pendingChange).toMatchObject({ plan: "pro", amountCents: 19900 });
+    expect((await kit.row(run.id)).pendingChange).toMatchObject({ plan: "pro", amountCents: 1000 });
   });
 
   it("today's plan again: the waiting schedule released, nothing else", async () => {

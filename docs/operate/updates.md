@@ -18,11 +18,11 @@ The order matters for the lab images too: the portal's update writes the image t
 
 | Part | Update | Back to the version before |
 |---|---|---|
-| Admin console ([academy-admin](https://github.com/example-org/academy-admin)) | `sudo git -C /srv/Academy-admin pull --ff-only && sudo /srv/Academy-admin/deploy/update.sh` | `sudo /srv/Academy-admin/deploy/update.sh rollback` |
-| Portal ([academy-portal](https://github.com/example-org/academy-portal)) | `sudo git -C /srv/Academy-portal pull --ff-only && sudo /srv/Academy-portal/deploy/update.sh` | `sudo /srv/Academy-portal/deploy/update.sh rollback` |
+| Admin console ([academy-admin](https://github.com/inidin-OU/academy-admin)) | `sudo git -C /srv/Academy-admin pull --ff-only && sudo /srv/Academy-admin/deploy/update.sh` | `sudo /srv/Academy-admin/deploy/update.sh rollback` |
+| Portal ([academy-portal](https://github.com/inidin-OU/academy-portal)) | `sudo git -C /srv/Academy-portal pull --ff-only && sudo /srv/Academy-portal/deploy/update.sh` | `sudo /srv/Academy-portal/deploy/update.sh rollback` |
 | Portal with Docker | `sudo git -C /srv/Academy-portal pull --ff-only && sudo /srv/Academy-portal/install.sh --update` | `sudo git -C /srv/Academy-portal checkout <earlier commit> && sudo /srv/Academy-portal/install.sh --update --older`, later `git checkout main` again |
 | Website | `sudo git -C <checkout> pull --ff-only && sudo <checkout>/deploy/update.sh` | `sudo <checkout>/deploy/update.sh rollback` |
-| Lab node ([academy-lab-node](https://github.com/example-org/academy-lab-node)) | `sudo git -C /srv/Academy-lab-node pull --ff-only && sudo /srv/Academy-lab-node/install.sh` | switches back by itself when the new agent doesn't keep running |
+| Lab node ([academy-lab-node](https://github.com/inidin-OU/academy-lab-node)) | `sudo git -C /srv/Academy-lab-node pull --ff-only && sudo /srv/Academy-lab-node/install.sh` | switches back by itself when the new agent doesn't keep running |
 | Media or TURN server | `sudo git -C <checkout> pull --ff-only && sudo <checkout>/install.sh --roles rtc` (or `turn`) with the same answers | check out the older commit and run the installer again |
 
 The folders are examples; use your checkouts. One commit of `origin/main` instead of the newest: `sudo <checkout>/deploy/update.sh <commit>`; the checkout goes back to its branch afterwards.
@@ -44,7 +44,7 @@ The scripts check the checkout before anything else:
 6. With pending migrations: dumps every schema of the database (`public`, `platform`, `admin`, `site`), each as the role that owns it, into `/var/backups/academy/portal` (the last five sets stay). A failed dump stops the update before anything changes.
 7. Migrates, writes the lab image templates, gives the relay its rights.
 8. Switches `current` to the new release, restarts `Academy-api` and `academy-portal`, and checks that they answer.
-9. Sets up the services beside the portal again: Node.js at its pinned version, nginx and certificates, LiveKit, the document reader, the malware scanner, the docs site, the relay node and the rest.
+9. Sets up the services beside the portal again, using the existing Node.js installation: nginx and certificates, LiveKit, the document reader, the malware scanner, the docs site, the relay node and the rest.
 
 If the migration, the switch or the health check fails, it puts the schema `public` back from its dump and the release before back in place. A service beside the portal that fails is reported, but the release stays. The details: [Services and modules](../deploy.md#updating).
 

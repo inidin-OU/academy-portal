@@ -43,6 +43,8 @@ export default defineConfig({
     setupFiles: ["./test/zone-setup.ts", "./test/worker-setup.ts", "./test/impact-setup.ts"],
     env: {
       NODE_ENV: "test",
+      // Synthetic operator for calendar/DST cases; installations default to UTC.
+      COMPANY_TIME_ZONE: "Europe/Helsinki",
       DATABASE_URL: process.env.TEST_DATABASE_URL ?? "postgres://academy:academy@localhost:5432/academy_test",
       REDIS_URL: process.env.TEST_REDIS_URL ?? "redis://localhost:6379/15",
       STORAGE_DIR: process.env.ACADEMY_TEST_STORAGE,

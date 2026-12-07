@@ -1,3 +1,4 @@
+import { createPublicPlanTestApp } from "./public-fixtures.js";
 // Plans for organisations, continued: a lab node of the organisation's own (ADR 0415), its set-up ticket, add-ons
 // booked with the plan in one Checkout (ADR 0419) and a Checkout started again. Its own file to keep
 // organisation-plans.test.ts small; every test signs up its own organisation (fixtures in organisation-plans-fixtures.ts).
@@ -8,7 +9,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { OrganisationPlanView } from "@academy/contracts";
 import { loadConfig } from "../src/config.js";
 import { sweepRecurringAddons } from "../src/billing/recurring-addons.js";
-import { createTestApp, signup, type TestContext } from "./helpers.js";
+import { signup, type TestContext } from "./helpers.js";
 import { SECRET, type Obj, n, type PlanRow, sessionOf, planFixtures } from "./organisation-plans-fixtures.js";
 
 let ctx: TestContext, stripe: Server, original: PlanRow[], overrides: Partial<ReturnType<typeof loadConfig>>;
@@ -33,7 +34,7 @@ beforeAll(async () => {
       invoices: false,
     },
   };
-  ctx = await createTestApp(overrides);
+  ctx = await createPublicPlanTestApp(overrides);
   original = await ctx.services.sql<
     PlanRow[]
   >`select key, published, learners, quotas from pricing_plans order by position`;
@@ -60,7 +61,7 @@ describe("plans for organisations", () => {
     expect(o.json().addon).toMatchObject({
       addon: "lab_node",
       status: "requested",
-      unitCents: 24900,
+      unitCents: 250,
       interval: "month",
     });
     const [t] = await ctx.services.sql<
@@ -108,7 +109,7 @@ describe("plans for organisations", () => {
     await sweep();
     const item = subs.get(subId)!.items.data.find((i: Obj) => i.price.product === "academy_addon_lab_node");
     expect(item).toMatchObject({
-      price: { unit_amount: 24900, recurring: { interval: "month" } },
+      price: { unit_amount: 250, recurring: { interval: "month" } },
       metadata: { academy_addon_item: o.json().addon.id },
     });
     expect(item.form).toMatchObject({ proration_behavior: "always_invoice" });
@@ -118,22 +119,22 @@ describe("plans for organisations", () => {
     v = (
       await call(org, "POST", "/v1/admin/plan/change", { plan: "business", interval: "year", extraPacks: 0 })
     ).json();
-    expect(v.subscription).toMatchObject({ interval: "year", amountCents: 699000 });
-    expect(v.recurringAddons[0]).toMatchObject({ status: "active", unitCents: 249000, interval: "year" });
+    expect(v.subscription).toMatchObject({ interval: "year", amountCents: 20000 });
+    expect(v.recurringAddons[0]).toMatchObject({ status: "active", unitCents: 2500, interval: "year" });
     // Back to monthly waits for the year's end, the node along with it.
     v = (
       await call(org, "POST", "/v1/admin/plan/change", { plan: "business", interval: "month", extraPacks: 0 })
     ).json();
     expect(schedules.get(subs.get(subId)!.schedule)!.form).toMatchObject({
       "phases[1][items][1][price_data][product]": "academy_addon_lab_node",
-      "phases[1][items][1][price_data][unit_amount]": "24900",
+      "phases[1][items][1][price_data][unit_amount]": "250",
       "phases[1][items][1][metadata][academy_addon_item]": o.json().addon.id,
     });
     nextTerm(subId);
     await hook("customer.subscription.updated", { id: subId });
     v = (await call(org, "GET", "/v1/admin/plan")).json();
-    expect(v.subscription).toMatchObject({ interval: "month", amountCents: 69900, pendingChange: null });
-    expect(v.recurringAddons[0]).toMatchObject({ status: "active", unitCents: 24900, interval: "month" });
+    expect(v.subscription).toMatchObject({ interval: "month", amountCents: 2000, pendingChange: null });
+    expect(v.recurringAddons[0]).toMatchObject({ status: "active", unitCents: 250, interval: "month" });
     // Cancelled: it runs until the term ends; its item goes a day before, without credit.
     v = (await call(org, "POST", `/v1/admin/addons/recurring/${o.json().addon.id}/cancel`, {})).json();
     const ending = (await call(org, "GET", "/v1/admin/plan")).json() as OrganisationPlanView;

@@ -40,4 +40,4 @@ A name is a name, also when it starts like an address: `127.db.example` is any h
 Change both repositories in the same way: the rule, the cases and the two lines below. The test fails until the lines match the files.
 
 - src/dev-keys.ts: 506fb44eb703a24ea8827625654842a55dabc28a4fd02515b3e515c6be0e1e9f
-- test/dev-key-cases.json: 89e6ffa787a33653ea822de5bab22be7452189d768853e9dd84956fe6cde026a
+- test/dev-key-cases.json: 1d81ce0412e6e0ed624aaaa17ee9056b58a5d4f04559d4f0d135109fe6a91fb8

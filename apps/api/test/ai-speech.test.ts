@@ -1,3 +1,4 @@
+import { createPublicAiTestApp } from "./public-fixtures.js";
 // Speech for AI providers: speech recognition and output as roles, narration, captions, the companion's voice,
 // Mistral's voices, native pronunciation (ADR 0219) and the platform's speech. The speech servers and helpers are
 // in ai-speech-fixtures.ts.
@@ -6,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AuthResponse } from "@academy/contracts";
 import { loadConfig } from "../src/config.js";
 import { speak } from "../src/ai/audio.js";
-import { addUser, createTestApp, operatorSession, signup, uniqueSlug, type TestContext } from "./helpers.js";
+import { addUser, operatorSession, signup, uniqueSlug, type TestContext } from "./helpers.js";
 import { url, speechFixtures } from "./ai-speech-fixtures.js";
 
 let alpha: Server;
@@ -35,7 +36,7 @@ beforeAll(async () => {
   await Promise.all([alpha, beta, gamma].map((s) => new Promise<void>((r) => s.listen(0, "127.0.0.1", r))));
   const opsSlug = uniqueSlug("ops");
   // As in production: no fallback, and no speech recognition from the server's configuration.
-  ctx = await createTestApp({
+  ctx = await createPublicAiTestApp({
     ai: { ...loadConfig().ai, fallback: null },
   });
   operator = await operatorSession(ctx, `owner@${opsSlug}.test`);

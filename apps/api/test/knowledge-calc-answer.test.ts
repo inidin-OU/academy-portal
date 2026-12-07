@@ -175,7 +175,7 @@ describe("calculations in answers from the knowledge (ADR 0542)", () => {
 
   it("FACT-03: a time without a zone counts in the organisation's, said with it and in the person's own time", async () => {
     const { person, tenantId } = await organisation("Proben werden werktags bis 17:00 angenommen.");
-    await ctx.services.sql`update tenants set time_zone = 'UTC' where id = ${tenantId}`;
+    await ctx.services.sql`update tenants set time_zone = 'Europe/Helsinki' where id = ${tenantId}`;
     await ctx.services.sql`
       update accounts set time_zone = 'Europe/Paris'
       where id = (select account_id from users where id = ${person.user.id})`;
@@ -188,11 +188,11 @@ describe("calculations in answers from the knowledge (ADR 0542)", () => {
     expect(message.calculations).toEqual([
       expect.objectContaining({
         gap: null,
-        zone: "UTC",
+        zone: "Europe/Helsinki",
         notes: expect.arrayContaining(["zone_of_organisation"]),
       }),
     ]);
-    expect(message.text).toContain("UTC");
+    expect(message.text).toContain("Europe/Helsinki");
     expect(message.text).toContain("Europe/Paris");
   });
 

@@ -106,7 +106,7 @@ describe("periods", () => {
       key: "2027-01-01",
     });
     expect(periodOf("month", "UTC", early).key).toBe("2026-12-01");
-    // The company's year has begun in UTC an hour before Paris.
+    // The company's year has begun in Helsinki an hour before Paris.
     expect(periodOf("year", COMPANY_TIME_ZONE, new Date("2026-12-31T22:30:00Z")).key).toBe("2027-01-01");
   });
 
@@ -154,7 +154,7 @@ describe("adding months and days", () => {
 
 describe("zones by who initiates", () => {
   it("takes the platform's, the company's or the customer's zone", () => {
-    expect(zoneOf("company")).toBe("UTC");
+    expect(zoneOf("company")).toBe("Europe/Helsinki");
     expect(zoneOf("operation")).toBe(process.env.PLATFORM_TIME_ZONE?.trim() || "Europe/Paris");
     expect(zoneOf("customer", "America/New_York")).toBe("America/New_York");
     expect(() => zoneOf("customer")).toThrow();

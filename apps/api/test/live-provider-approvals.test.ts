@@ -1,19 +1,11 @@
+import { createPublicAiTestApp } from "./public-fixtures.js";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AuthResponse, LiveApprovalsView } from "@academy/contracts";
 import { loadConfig } from "../src/config.js";
 import { AiKeys, inScope, insertConnection, saveRoutes, saveScopeSettings, setModel } from "../src/ai/connections.js";
-import {
-  addUser,
-  approveLive,
-  bearer,
-  createTestApp,
-  LIVE_APPROVAL,
-  relayNode,
-  signup,
-  type TestContext,
-} from "./helpers.js";
+import { addUser, approveLive, bearer, LIVE_APPROVAL, relayNode, signup, type TestContext } from "./helpers.js";
 
 /**
  * Approval of the live providers (ADR 0311): the register of an organisation's
@@ -64,7 +56,7 @@ const url = () => `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 beforeAll(async () => {
   server = fake();
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
-  ctx = await createTestApp({ ai: { ...loadConfig().ai, fallback: null } });
+  ctx = await createPublicAiTestApp({ ai: { ...loadConfig().ai, fallback: null } });
 }, 60_000);
 afterAll(async () => {
   // The test database is shared: the next files expect no platform AI settings or entries.

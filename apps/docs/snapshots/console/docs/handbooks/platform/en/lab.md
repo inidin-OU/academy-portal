@@ -17,7 +17,7 @@ handbook.
 ### The chain
 
 1. **A lab node** is a server (AlmaLinux, Rocky or RHEL 9 or 10, Debian 12 or 13, or Ubuntu 24.04). It
-   is installed from its own repository, `https://github.com/example-org/academy-lab-node`: `git clone`, then `sudo
+   is installed from its own repository, `https://github.com/inidin-OU/academy-lab-node`: `git clone`, then `sudo
    ./install.sh` in the checkout. The installer sets up Docker, gVisor and the node's agent, and at the
    end shows a **pairing code**. You paste the code into the console (Lab → Nodes → **+ Add a node**);
    the console hands the node what it needs to join the portal, and the node joins by itself. From

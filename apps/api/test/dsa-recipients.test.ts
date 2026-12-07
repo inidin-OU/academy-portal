@@ -7,7 +7,7 @@ import { atInstant } from "./time.js";
  * The monthly active recipients under Art. 24(3) DSA (ADR 0331): each account that signed in during a
  * month counts once in it, free learners included; the maintenance test accounts are left
  * out and counted apart; the country is the organisation's seat where known. The months are the company's
- * (UTC, ADR 0535). The test runs in 2031 and 2032, where nothing else of the test database signed in.
+ * (Europe/Helsinki, ADR 0535). The test runs in 2031 and 2032, where nothing else of the test database signed in.
  */
 
 let ctx: TestContext;
@@ -71,7 +71,7 @@ describe("the DSA's monthly active recipients (ADR 0331)", () => {
       insert into accounts (email, name, last_sign_in_at) values (${`dsa-${Date.now()}@z5.test`}, 'Dora', ${new Date("2032-03-31T21:30:00Z")})
       returning id`;
     try {
-      // 00:30 on 1 April in UTC (summer time), 23:30 on 31 March in Paris.
+      // 00:30 on 1 April in Helsinki (summer time), 23:30 on 31 March in Paris.
       await atInstant("2032-04-02T12:00:00Z", () => countRecipients(sql()));
       expect(await month("2032-04-01")).toMatchObject({ recipients: 1 });
       expect(await month("2032-03-01")).toMatchObject({ recipients: 0 });

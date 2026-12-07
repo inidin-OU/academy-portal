@@ -18,7 +18,7 @@ Other parts read and write some tables of `public` directly, with their own data
 
 A drop or rename without that breaks the other side's deploy, because its grants fail, and its pages.
 
-## The admin console (`academy_admin_core` and `academy_admin`, repository [academy-admin](https://github.com/example-org/academy-admin))
+## The admin console (`academy_admin_core` and `academy_admin`, repository [academy-admin](https://github.com/inidin-OU/academy-admin))
 
 - **Two roles**, so neither runs the other's code (security review #4):
   - `academy_admin` owns the schemas `admin` and `platform`; after the console's `deploy/database-role-split.sql` it has no right in `public` at all, and no `BYPASSRLS`.

@@ -99,9 +99,9 @@ describe("a person's time zone", () => {
 
   it("is in the person's own data export", async () => {
     const learner = await platformAccountSession(ctx);
-    await send(learner, "PATCH", "/v1/me", { timeZone: "UTC" });
+    await send(learner, "PATCH", "/v1/me", { timeZone: "Europe/Helsinki" });
     const data = (await get(learner, "/v1/me/export")).json<{ timeZones: unknown }>();
-    expect(data.timeZones).toMatchObject({ timeZone: "UTC" });
+    expect(data.timeZones).toMatchObject({ timeZone: "Europe/Helsinki" });
   });
 
   it("is in a member's export of an organisation too", async () => {

@@ -63,7 +63,7 @@ describe("maintenance mails", () => {
     for (const part of ["14 November 2026", "16:00–17:30", "(22:00–23:30"]) expect(ny).toContain(part);
     // Past midnight the end has its date.
     // The parts, not Intl's whole sentence: weekday names, separators and zone names change with ICU (ADR 0518).
-    const late = windowWhen("en", start, new Date("2026-11-14T23:00:00Z"), "UTC");
+    const late = windowWhen("en", start, new Date("2026-11-14T23:00:00Z"), "Europe/Helsinki");
     for (const part of ["15 November 2026", "01:00", "(22:00–00:00"]) expect(late).toContain(part);
     // An unknown zone falls back to the platform's instead of failing the mail.
     expect(windowWhen("en", start, end, "Nowhere/Land")).toContain("22:00–23:30");
