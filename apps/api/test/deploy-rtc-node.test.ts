@@ -82,11 +82,11 @@ describe("academy-network: LiveKit's ports (version 3)", () => {
     expect(check(`${db}RTC_REDIS_PORT=6381\n`).out).not.toContain("6381");
   });
 
-  it("is version 5 or newer (the only firewall, ADR 0430), and the portal's deploy asks for 5", () => {
+  it("is version 7 or newer (the tunnel-aware firewall), and the portal's deploy asks for 7", () => {
     expect(Number(/^ACADEMY_NETWORK_VERSION=(\d+)$/m.exec(read("deploy/academy-network"))?.[1])).toBeGreaterThanOrEqual(
-      5,
+      7,
     );
-    expect(shellText(root, "deploy/update.sh")).toMatch(/^ACADEMY_NETWORK_MIN=5$/m);
+    expect(shellText(root, "deploy/update.sh")).toMatch(/^ACADEMY_NETWORK_MIN=7$/m);
   });
 });
 
