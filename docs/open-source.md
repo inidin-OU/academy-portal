@@ -1,15 +1,20 @@
 # The open-source projects
 
-Academy is four open-source projects under one licence. Each one stands on its own: it has
-its own repository, installer, tests and release. They meet at a few well-defined points, and
-never through shared code.
+Academy is organised into four projects. The portal, admin console and lab node have public
+source code, installation instructions and development guides. The Learning Companion repository
+currently publishes its overview and licence; its application code will be published separately
+when its release is approved.
+
+The projects have separate repositories and meet at defined interfaces. The integration details
+below describe the architecture; they do not mean that companion binaries or source are already
+available in its public repository.
 
 | Project | What it is | Built with |
 |---|---|---|
-| [**portal**](https://github.com/example-org/academy-portal) | The learning platform: the web app, the API, the background services, the database schema and its migrations, the docs site | TypeScript, Fastify, Next.js, PostgreSQL, Redis |
-| [**admin**](https://github.com/example-org/academy-admin) | The admin console of the team that runs an installation: operation, support, courses, AI, finance and the team itself | TypeScript, Fastify, Next.js |
-| [**learning-companion**](https://github.com/example-org/academy-learning-companion) | The learning app for Android, Windows and Linux, with on-device AI and an encrypted local store | Dart, Flutter, llama.cpp, LiteRT-LM |
-| [**lab-node**](https://github.com/example-org/academy-lab-node) | A lab node: runs learners' code in containers under gVisor, without network | TypeScript, Docker, gVisor |
+| [**portal**](https://github.com/inidin-OU/academy-portal) | The learning platform: the web app, the API, the background services, the database schema and its migrations, the docs site | TypeScript, Fastify, Next.js, PostgreSQL, Redis |
+| [**admin**](https://github.com/inidin-OU/academy-admin) | The admin console of the team that runs an installation: operation, support, courses, AI, finance and the team itself | TypeScript, Fastify, Next.js |
+| [**learning-companion**](https://github.com/inidin-OU/academy-learning-companion) | Companion project targeting Android, Windows and Linux, with on-device AI and local learning data; application code not yet public | Dart, Flutter, llama.cpp, LiteRT-LM (documented implementation) |
+| [**lab-node**](https://github.com/inidin-OU/academy-lab-node) | A lab node: runs learners' code in containers under gVisor, without network | TypeScript, Docker, gVisor |
 
 ## How they meet
 
