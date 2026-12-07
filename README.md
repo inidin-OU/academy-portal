@@ -26,8 +26,8 @@ These links identify the project and its creators. Each self-hosted installation
 
 ---
 
-Academy is a complete learning platform for organisations that teach and must prove it, such
-as companies, schools and training providers. It also serves people who learn on their own.
+Academy is an open-source learning platform developed by **inidin OÜ** for companies, schools
+and training providers that need to deliver learning and track its outcomes. It also serves people who learn on their own.
 Self-paced courses, live classes, mandatory trainings and their records all live in one system.
 AI works throughout, on the organisation's own vendor account.
 
@@ -35,14 +35,15 @@ This repository is the **portal**: the web app people use, the API behind it, th
 services and the database schema. It also holds the docs site with the handbooks. The admin
 console and the learning app are [separate projects](#the-academy-projects).
 
-The project is developed by inidin OÜ; installations choose their own identity. Every installation sets its own product name in the admin console
-(Operations → Operator), and the portal, its mails, documents and integrations show that name;
-without one they say "Academy". No hosted installation settings are supplied with this distribution.
+Every installation sets its own product name in the admin console (Operations → Operator).
+The portal, its emails, documents and integrations use that identity; the default name is
+"Academy". Operators supply their own infrastructure, provider accounts and settings.
+No hosted installation settings are supplied with this distribution.
 
 > [!NOTE]
-> Academy is in a **public beta**. Everything described here is built and in use. Interfaces
-> can still change before the first stable release, and the [future features](docs/future-features.md)
-> list what is not there yet.
+> The portal is in **public beta**. Interfaces can change before the first stable release.
+> Read [future features and known limits](docs/future-features.md) when evaluating it.
+> The companion app is a separate project whose application code is not yet publicly released.
 
 ## Why Academy
 
@@ -53,13 +54,13 @@ same code that you can run yourself. You never meet a feature locked behind a se
 Gemini, Mistral or any OpenAI-compatible server. It picks a model per task and pays the vendor
 directly. AI answers cite their sources. AI-made media carry Content Credentials (C2PA).
 
-**Compliance built in, not bolted on.** Required trainings run once or recurring. Records hold
+**Training records and operational oversight.** Required trainings run once or recurring. Records hold
 date and result, with reminders and escalations to managers. Reports run on a schedule, and policies
 are acknowledged. Retention is confirmed, and an audit trail records every change.
 
 **Privacy by design.** PostgreSQL row-level security separates every organisation's data, and
 sensitive fields are encrypted with per-organisation keys. In the learning companion, what a person
-writes belongs to that person alone. The platform is built for the EU, under the applicable law.
+writes belongs to that person alone. Operators configure the policies and retention settings for their installation.
 
 **Standards, not lock-in.** SCORM 1.2, cmi5, xAPI, H5P and LTI 1.3 in both directions. SCIM 2.0,
 OpenID Connect and SAML 2.0 for directories and sign-in. Open Badges 3.0 for certificates.
@@ -130,11 +131,11 @@ pgvector, Redis, LiveKit, Starlight and pnpm workspaces.
 
 | Handbook | For | |
 |---|---|---|
-| **Learn** | learners | [Read the guide](apps/docs/src/content/docs/en/learn/index.md) |
-| **Teach** | trainers and authors | [Read the guide](apps/docs/src/content/docs/en/teach/index.md) |
-| **Manage an organisation** | organisation administrators | [Read the guide](apps/docs/src/content/docs/en/manage/index.md) |
-| **Run a server** | operators | [Read the guide](docs/README.md#run-a-server) |
-| **Develop and integrate** | developers | [Read the guide](docs/developers/quickstart.md) |
+| **Learn** | learners | [Learner handbook](apps/docs/src/content/docs/en/learn/index.md) |
+| **Teach** | trainers and authors | [Teaching handbook](apps/docs/src/content/docs/en/teach/index.md) |
+| **Manage an organisation** | organisation administrators | [Organisation handbook](apps/docs/src/content/docs/en/manage/index.md) |
+| **Run a server** | operators | [Operator guides](docs/README.md#run-a-server) |
+| **Develop and integrate** | developers | [Developer quickstart](docs/developers/quickstart.md) |
 
 The guides for servers and developers are the Markdown files in [`docs/`](docs/README.md). The docs
 site publishes them as they are. Inside the platform, **Help** shows each person only the handbooks
@@ -142,11 +143,11 @@ for their roles.
 
 ## The Academy projects
 
-| Repository | |
+| Repository | Purpose |
 |---|---|
 | **portal** (this one) | The learning platform, its API and the docs site |
 | [admin](https://github.com/inidin-OU/academy-admin) | The admin console a platform team uses to run an installation |
-| [learning-companion](https://github.com/inidin-OU/academy-learning-companion) | The learning app for Android, Windows and Linux, with on-device AI |
+| [learning-companion](https://github.com/inidin-OU/academy-learning-companion) | The companion project for local learning and on-device AI; application code not yet public |
 | [lab-node](https://github.com/inidin-OU/academy-lab-node) | A lab node: runs learners' code in containers under gVisor, without network |
 
 How they work together, how versions relate and how releases are made:

@@ -13,7 +13,7 @@ the same files.
 | [What the Academy does](features.md) | Every area of the beta, with the decisions behind it |
 | [Future features](future-features.md) | What is not built yet, the known limits, and what was decided against |
 | [Architecture](architecture.md) | How the portal is built today: modules, tenancy, events, encryption, AI gateway |
-| [The open-source projects](open-source.md) | The three repositories, how they meet, versions and releases |
+| [The open-source projects](open-source.md) | The four projects, public availability, integration, versions and releases |
 | Architecture decision records | More than 400 decisions with date, status and what changed them later |
 | [High-level design](HLD.md) | The original target design, superseded where the ADRs decided otherwise |
 
