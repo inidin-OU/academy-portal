@@ -223,7 +223,7 @@ Renewing every year, and what to do when the key or the access may be in the wro
 
 ### Log
 
-
+**What AI media came with**, under **Operations → Content Credentials → Log**, shows whether AI-generated files arrived with provider credentials and how the portal handled them.
 
 Every picture, sound and video the AI makes goes through the marking: the portal reads whether the file came with Content Credentials of its provider, passes those on unchanged, and signs what came without. The tab says when the portal last signed a file itself, and how many files in the last 24 hours were not made because no signature could be had (in red when there are any). No person, organisation or file is in the log.
 

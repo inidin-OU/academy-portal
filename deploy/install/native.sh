@@ -250,7 +250,10 @@ packages_dnf() {
   dnf install -y -q postgresql17 >/dev/null
   for b in psql pg_dump pg_restore; do [ -x "/usr/pgsql-17/bin/$b" ] && ln -sfn "/usr/pgsql-17/bin/$b" "/usr/local/bin/$b"; done
   # nginx may hand requests to the services on 127.0.0.1; the firewall lets the web in.
-  ! command -v setsebool >/dev/null || setsebool -P httpd_can_network_connect 1
+  # Minimal containers may ship the tools without an active SELinux policy.
+  if command -v setsebool >/dev/null && { ! command -v selinuxenabled >/dev/null || selinuxenabled; }; then
+    setsebool -P httpd_can_network_connect 1
+  fi
   if systemctl is-active -q firewalld; then firewall-cmd -q --permanent --add-service=http --add-service=https && firewall-cmd -q --reload; fi
   systemctl enable --now nginx >/dev/null
 }
