@@ -27,11 +27,7 @@ describe("accounting records", () => {
    */
   const currentYear = async () =>
     // fixed clock: the year the sweep sees, in UTC
-    (
-      (await sql()`select extract(year from now() at time zone 'UTC')::int as y`) as unknown as [
-        { y: number },
-      ]
-    )[0].y;
+    ((await sql()`select extract(year from now() at time zone 'UTC')::int as y`) as unknown as [{ y: number }])[0].y;
 
   it("goes seven years after the end of its financial year, not before", async () => {
     const tag = randomUUID();

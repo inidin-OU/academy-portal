@@ -71,5 +71,4 @@ export const LABELS: Record<TextLocale, { facts: string; rule: string; ends: str
   et: { facts: "Mis juhtus", rule: "Rikutud reegel", ends: "Tingimused lõpevad", changes: "Mis muutub" },
 };
 /** A day as these mails name it: long, in the recipient's language, on UTC's calendar. */
-export const day = (d: Date, locale: Locale) =>
-  d.toLocaleDateString(locale, { dateStyle: "long", timeZone: "UTC" });
+export const day = (d: Date, locale: Locale) => d.toLocaleDateString(locale, { dateStyle: "long", timeZone: "UTC" });

@@ -113,5 +113,4 @@ describe("the site templates in deploy/ and their placeholders", () => {
     );
     expect(r.stdout).toContain("reverse_proxy 127.0.0.1:7880");
   });
-
 });
