@@ -78,6 +78,14 @@ The native installation goes in this order:
 7. **The first update** from this checkout, `deploy/update.sh` ([deploy](deploy.md#updating)): it builds, delivers the runtime to `APP_DIR/releases/<commit>`, migrates the new database, switches `current`, starts the services and sets up those beside them (nginx with a Let's Encrypt certificate for the portal and the API, the modules chosen). With the module `relay` the relay gets its address from the setup and starts too.
 8. **Summary**: addresses, services, where the settings are, and what is left to do by hand.
 
+**Reading the output** (ADR 0626). On a terminal every step starts with a blue `== heading`; green `OK` lines are done, yellow `!!` lines are warnings (the run goes on), red `!!` lines are errors. At the end the installer, every update and every script they run print one verdict:
+
+- **ALL OK**: finished, no warning, no error.
+- **PARTLY OK**: finished, but with warnings or errors; each is listed under the step it came from. Read them: the steps without a mark are done.
+- **FAILED**: stopped. The verdict names the step, the reason (or the command that failed and where), and that the steps after it were not done. Fix it and run the same command again.
+
+A run without a terminal (a pipe, a log file) prints the plain lines of before and no verdict; `UI_SUMMARY=1` asks for the verdict there too, `UI_COLOR=always` for the colours, `NO_COLOR=1` switches them off.
+
 The Docker installation builds the images (`deploy/docker/Dockerfile`), starts PostgreSQL and Redis, sets up the role `academy_portal`, migrates, and starts the API, the web app and Caddy, which gets the certificates (`deploy/docker/compose.yml`). The settings are in `deploy/docker/.env` and `deploy/docker/api.env`, both readable by root only. The modules need the host (systemd, gVisor), so they stay off with Docker for now. Code exercises run on lab nodes there. Closed beta is off by default (`BETA_MODE=no`). If you explicitly choose `BETA_MODE=yes`, the installer switches the beta mode on in the new database before the services start, as natively.
 
 **The admin console with Docker** comes after the portal, beside it on the same machine, from its own repository ([academy-admin](https://github.com/inidin-OU/academy-admin), its install guide's section "With Docker"):

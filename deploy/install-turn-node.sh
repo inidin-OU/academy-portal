@@ -26,10 +26,9 @@ RELAY_MIN=${TURN_RELAY_MIN:-49152}
 RELAY_MAX=${TURN_RELAY_MAX:-65535}
 CHANGED=""
 
-say() { printf '%s\n' "$*"; }
-log() { printf '\n== %s\n' "$*"; }
-warn() { printf '!! %s\n' "$*" >&2; }
-fail() { printf '\n!! %s\n' "$*" >&2; exit 1; }
+# Status lines and the run's verdict (log, say, ok, warn, err, fail): deploy/ui.sh, ADR 0626.
+# shellcheck source=deploy/ui.sh
+declare -F ui_end >/dev/null || . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/ui.sh"
 
 host_re='^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$'
 ip_re='^[0-9]{1,3}(\.[0-9]{1,3}){3}$'
@@ -179,7 +178,7 @@ main() {
   systemctl enable -q coturn
   if [ -n "$CHANGED" ] || ! systemctl is-active -q coturn; then systemctl restart coturn; fi
   answers_here || fail "coturn doesn't answer on 3478 and 5349: journalctl -u coturn"
-  say "coturn answers on 3478 (TURN) and 5349 (TURN over TLS)"
+  ok "coturn answers on 3478 (TURN) and 5349 (TURN over TLS)"
 }
 
 [ "${BASH_SOURCE[0]}" != "$0" ] || main "$@"

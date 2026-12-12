@@ -433,7 +433,7 @@ else fs.writeFileSync(file, fs.readFileSync(dir + "/" + name).subarray(4));
     expect(app).toMatch(/pending=\$\(app_pending "\$new"\)[\s\S]*dump=\$\(app_dump "\$target"\)[\s\S]*migrate-cli\.js/);
     // After them the lab images' templates from the release (ADR 0493), as the checkout's deploy does; a failure only warns.
     expect(app).toMatch(
-      /migrate-cli\.js[\s\S]*cd "\$new\/apps\/api" && api_node dist\/labs\/lab-templates-cli\.js\) \|\|\n\s*echo "!!/,
+      /migrate-cli\.js[\s\S]*cd "\$new\/apps\/api" && api_node dist\/labs\/lab-templates-cli\.js\) \|\|\n\s*warn "/,
     );
     expect(app).toMatch(/Not healthy: going back[\s\S]*app_restore "\$dump"[\s\S]*app_switch "\$previous"/);
   });

@@ -62,9 +62,9 @@ epel() {
   . "$here/deploy/epel.sh"
   epel
 }
-log() { printf '\n== %s\n' "$*"; }
-warn() { printf '!! %s\n' "$*" >&2; }
-fail() { printf '\n!! %s\n' "$*" >&2; exit 1; }
+# Status lines and the run's verdict (log, say, ok, warn, err, fail): deploy/ui.sh, ADR 0626.
+# shellcheck source=deploy/ui.sh
+declare -F ui_end >/dev/null || . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/deploy/ui.sh"
 
 ALL_MODULES="live relay content git lab preview docling"
 ENV_FILE=/etc/Academy-api.env
@@ -167,7 +167,7 @@ main() {
   ask_roles
   ask_everything
   checks
-  [ -z "$check" ] || { log "The checks passed: the machine is ready for the installation"; exit 0; }
+  [ -z "$check" ] || { ok "The checks passed: the machine is ready for the installation"; exit 0; }
   sizing
   if [ "$INSTALL_MODE" = docker ]; then
     docker_install

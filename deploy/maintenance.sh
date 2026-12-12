@@ -5,6 +5,10 @@
 # hands the request on to it. What stays with the portal: the lock and its guard in the API, the mails
 # to everyone with an account, and this gate.
 
+# Status lines and the run's verdict (log, say, ok, warn, err, fail): deploy/ui.sh, ADR 0626.
+# shellcheck source=deploy/ui.sh
+declare -F ui_end >/dev/null || . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/ui.sh"
+
 # The database as the API's own role: globals m_url, m_db, m_container.
 maintenance_db() {
   m_url=$(sed -n 's/^DATABASE_URL=//p' "$env_file" | head -1)

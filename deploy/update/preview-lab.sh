@@ -56,12 +56,12 @@ lab_preview() {
       if [ "$mode" = wildcard-auto ]; then preview_wildcard_auto "$domain" || return 0; fi
       cert=/etc/letsencrypt/live/$domain/fullchain.pem
       if [ ! -f "$cert" ]; then
-        echo "!! no certificate for *.$domain yet: run sudo $dir/deploy/update.sh preview-certificate (it shows the DNS record to add); the preview stays off"
+        warn "no certificate for *.$domain yet: run sudo $dir/deploy/update.sh preview-certificate (it shows the DNS record to add); the preview stays off" 2>&1
         return 0
       fi
       if ! openssl x509 -checkend $((21 * 86400)) -noout -in "$cert" >/dev/null 2>&1; then
-        if [ "$mode" = wildcard-manual ]; then echo "!! the certificate for *.$domain ends within 21 days: run sudo $dir/deploy/update.sh preview-certificate"
-        else echo "!! the certificate for *.$domain ends within 21 days and certbot's renewal hasn't replaced it: see /var/log/letsencrypt"; fi
+        if [ "$mode" = wildcard-manual ]; then warn "the certificate for *.$domain ends within 21 days: run sudo $dir/deploy/update.sh preview-certificate" 2>&1
+        else warn "the certificate for *.$domain ends within 21 days and certbot's renewal hasn't replaced it: see /var/log/letsencrypt" 2>&1; fi
       fi
       template=$dir/deploy/nginx-preview.conf
       ;;
@@ -70,7 +70,7 @@ lab_preview() {
       template=$dir/deploy/nginx-preview-single.conf
       ;;
     *)
-      echo "!! PREVIEW_CERTIFICATES=$mode is none of wildcard-manual, wildcard-auto, single: the preview stays as it is"
+      warn "PREVIEW_CERTIFICATES=$mode is none of wildcard-manual, wildcard-auto, single: the preview stays as it is" 2>&1
       return 0
       ;;
   esac
@@ -82,9 +82,9 @@ lab_preview() {
     mv "$conf.new" "$conf"
     [ -n "$link" ] && ln -sf "$conf" "$link/$domain.conf"
     if nginx -t 2>/dev/null; then
-      systemctl reload nginx 9>&- || echo "!! nginx did not reload"
+      systemctl reload nginx 9>&- || warn "nginx did not reload" 2>&1
     else
-      echo "!! nginx refused the preview's site; it is taken back. nginx -t said:"
+      warn "nginx refused the preview's site; it is taken back. nginx -t said:" 2>&1
       nginx -t 2>&1 | grep -E 'emerg|error|failed' | sed 's/^/   /' | head -5
       if [ -f "$conf.before" ]; then
         mv "$conf.before" "$conf"
@@ -102,7 +102,7 @@ lab_preview() {
     printf 'PREVIEW_DOMAIN=%s\n' "$domain" >> "$env_file"
     log "Restarting $services (lab preview on)"
     # shellcheck disable=SC2086
-    systemctl restart $services 9>&- && healthy "$api_url" "$web_url" || echo "!! the apps didn't come back after switching the preview on"
+    systemctl restart $services 9>&- && healthy "$api_url" "$web_url" || warn "the apps didn't come back after switching the preview on" 2>&1
   fi
   if [ "$mode" = single ]; then echo "preview: https://p-<16 hex>.$domain, one host and certificate per project"
   else echo "preview: https://<session>.$domain"; fi
@@ -119,17 +119,17 @@ preview_wildcard_auto() {
   wait=$(setting PREVIEW_DNS_PROPAGATION_SECONDS)
   renewal=${LETSENCRYPT_DIR:-/etc/letsencrypt}/renewal/$domain.conf
   if ! [[ $auth =~ ^[a-z0-9-]+$ ]]; then
-    echo "!! PREVIEW_CERTIFICATES=wildcard-auto needs PREVIEW_DNS_AUTHENTICATOR, the certbot DNS plugin (dns-cloudflare, dns-ovh, dns-rfc2136, …)"
+    warn "PREVIEW_CERTIFICATES=wildcard-auto needs PREVIEW_DNS_AUTHENTICATOR, the certbot DNS plugin (dns-cloudflare, dns-ovh, dns-rfc2136, …)" 2>&1
     return 1
   fi
   if [ -z "$creds" ] || [ ! -f "$creds" ]; then
-    echo "!! the credentials file of $auth (PREVIEW_DNS_CREDENTIALS=${creds:-unset}) is not on this server: the admin puts it there, 0600 root"
+    warn "the credentials file of $auth (PREVIEW_DNS_CREDENTIALS=${creds:-unset}) is not on this server: the admin puts it there, 0600 root" 2>&1
     return 1
   fi
   if [ $(( 0$(stat -c %a "$creds") & 077 )) -ne 0 ]; then chmod 600 "$creds"; echo "preview: $creds made readable by root only"; fi
-  command -v certbot >/dev/null || { echo "!! certbot is missing"; return 1; }
+  command -v certbot >/dev/null || { err "certbot is missing" 2>&1; return 1; }
   if ! certbot plugins --authenticators 2>/dev/null | grep -qE "^\* $auth\$"; then
-    echo "!! certbot has no plugin $auth: install it (e.g. python3-certbot-$auth or pip install certbot-$auth)"
+    warn "certbot has no plugin $auth: install it (e.g. python3-certbot-$auth or pip install certbot-$auth)" 2>&1
     return 1
   fi
   # A certificate made another way (by hand) is made again once with the plugin, so the timer can renew it.
@@ -139,7 +139,7 @@ preview_wildcard_auto() {
     --deploy-hook "systemctl reload nginx" ${ACADEMY_CERT_EMAIL:+-m "$ACADEMY_CERT_EMAIL"} 9>&- >/dev/null 2>&1; then
     echo "preview: certificate for *.$domain through $auth${force:+ (made again with the plugin)}; certbot's timer renews it"
   else
-    echo "!! certbot could not get *.$domain through $auth: see /var/log/letsencrypt"
+    warn "certbot could not get *.$domain through $auth: see /var/log/letsencrypt" 2>&1
     return 1
   fi
 }
@@ -158,9 +158,9 @@ nginx_group() {
 # settings, the webroot for HTTP-01 and the folder nginx reads the certificates from.
 preview_single() {
   local dir=$1 domain=$2 unit=/etc/systemd/system/academy-preview-certs.service conf=/etc/academy/preview-certs.env group weekly i
-  command -v certbot >/dev/null || { echo "!! certbot is missing: single certificates need it"; return 1; }
-  id -u academy-api >/dev/null 2>&1 || { echo "!! no user academy-api: the API's user comes first (api_user)"; return 1; }
-  group=$(nginx_group) || { echo "!! nginx's workers' group not found"; return 1; }
+  command -v certbot >/dev/null || { err "certbot is missing: single certificates need it" 2>&1; return 1; }
+  id -u academy-api >/dev/null 2>&1 || { err "no user academy-api: the API's user comes first (api_user)" 2>&1; return 1; }
+  group=$(nginx_group) || { err "nginx's workers' group not found" 2>&1; return 1; }
   weekly=$(setting PREVIEW_CERT_WEEKLY)
   install -d -m 0755 /var/lib/academy-preview /var/lib/academy-preview/webroot /etc/academy
   install -d -m 0750 -o root -g "$group" /var/lib/academy-preview/tls
@@ -173,17 +173,17 @@ preview_single() {
   if cmp -s "$conf.new" "$conf"; then rm -f "$conf.new"; else mv "$conf.new" "$conf"; fi
   sed -e "s#/opt/academy#$dir#g" -e "s#^ExecStart=/usr/bin/node #ExecStart=$(command -v node) #" "$dir/deploy/academy-preview-certs.service" > "$unit.new"
   if cmp -s "$unit.new" "$unit"; then rm -f "$unit.new"; else mv "$unit.new" "$unit"; systemctl daemon-reload; systemctl enable --quiet academy-preview-certs; fi
-  systemctl restart academy-preview-certs 9>&- || { echo "!! the preview certificates' service did not start (journalctl -u academy-preview-certs)"; return 1; }
+  systemctl restart academy-preview-certs 9>&- || { err "the preview certificates' service did not start (journalctl -u academy-preview-certs)" 2>&1; return 1; }
   for i in $(seq 1 10); do
     [ -S /run/academy-preview/certs.sock ] && break
     sleep 1
   done
-  [ -S /run/academy-preview/certs.sock ] || { echo "!! the preview certificates' service has no socket (journalctl -u academy-preview-certs)"; return 1; }
+  [ -S /run/academy-preview/certs.sock ] || { err "the preview certificates' service has no socket (journalctl -u academy-preview-certs)" 2>&1; return 1; }
   # certbot's own timer renews them; without it, nothing would.
   if systemctl list-unit-files 'certbot*.timer' 'snap.certbot.renew.timer' --no-legend 2>/dev/null | grep -q enabled; then
     echo "preview: certificates per project from academy-preview-certs (at most ${weekly:-20} new a week), renewed by certbot's timer"
   else
-    echo "!! no certbot renewal timer is enabled: single certificates would not be renewed (systemctl enable --now certbot-renew.timer)"
+    warn "no certbot renewal timer is enabled: single certificates would not be renewed (systemctl enable --now certbot-renew.timer)" 2>&1
   fi
 }
 
@@ -249,12 +249,12 @@ lab_tunnel() {
   [ -z "${ACADEMY_LAB_TUNNEL_HOST:-}" ] || LAB_TUNNEL_HOST=$ACADEMY_LAB_TUNNEL_HOST
   [ "$LAB_TUNNEL" = on ] || return 0
   log "Lab tunnel"
-  command -v docker >/dev/null || { echo "!! no docker: no tunnel for lab nodes"; return 0; }
-  [ -n "$LAB_TUNNEL_HOST" ] || { echo "!! deploy/lab-tunnel.conf has no LAB_TUNNEL_HOST"; return 0; }
+  command -v docker >/dev/null || { warn "no docker: no tunnel for lab nodes" 2>&1; return 0; }
+  [ -n "$LAB_TUNNEL_HOST" ] || { warn "deploy/lab-tunnel.conf has no LAB_TUNNEL_HOST" 2>&1; return 0; }
   network=$LAB_TUNNEL_NETWORK hub=${LAB_TUNNEL_NETWORK%.0/24}.1 port=$LAB_TUNNEL_PORT
   api_port=$(sed -n 's/^PORT=//p' "$env_file" | head -1)
   command -v wg >/dev/null || dnf install -y -q wireguard-tools 9>&- >/dev/null 2>&1 || apt-get install -y -qq wireguard-tools 9>&- >/dev/null 2>&1 ||
-    { echo "!! wireguard-tools could not be installed: no tunnel"; return 0; }
+    { warn "wireguard-tools could not be installed: no tunnel" 2>&1; return 0; }
 
   # The hub's key never leaves this server; nodes get its public half when they join.
   install -d -m 700 /etc/wireguard
@@ -266,7 +266,7 @@ lab_tunnel() {
   printf 'net.ipv4.ip_nonlocal_bind = 1\n' > /etc/sysctl.d/90-academy-lab-tunnel.conf
   sysctl -q -p /etc/sysctl.d/90-academy-lab-tunnel.conf || true
   systemctl enable --quiet "wg-quick@$wg"
-  systemctl is-active --quiet "wg-quick@$wg" || systemctl start "wg-quick@$wg" 9>&- || { echo "!! the tunnel didn't come up (journalctl -u wg-quick@$wg)"; return 0; }
+  systemctl is-active --quiet "wg-quick@$wg" || systemctl start "wg-quick@$wg" 9>&- || { warn "the tunnel didn't come up (journalctl -u wg-quick@$wg)" 2>&1; return 0; }
   # Only the UDP port is open to the world; in the tunnel nodes reach the API's node paths.
   if command -v firewall-cmd >/dev/null && firewall-cmd --state >/dev/null 2>&1; then
     firewall-cmd --quiet --query-port="$port/udp" || firewall-cmd --quiet --permanent --add-port="$port/udp"
@@ -275,7 +275,7 @@ lab_tunnel() {
     firewall-cmd --quiet --permanent --zone="$wg" --query-port=4080/tcp || firewall-cmd --quiet --permanent --zone="$wg" --add-port=4080/tcp
     # The registry's port of before (ADR 0488) closes again.
     ! firewall-cmd --quiet --permanent --zone="$wg" --query-port=5000/tcp || firewall-cmd --quiet --permanent --zone="$wg" --remove-port=5000/tcp
-    firewall-cmd --quiet --reload || echo "!! firewalld did not reload"
+    firewall-cmd --quiet --reload || warn "firewalld did not reload" 2>&1
   fi
 
   lab_registry_gone
@@ -288,9 +288,9 @@ lab_tunnel() {
       [ -f "$site" ] && cp "$site" "$site.before"
       mv "$site.new" "$site"
       if nginx -t 2>/dev/null; then
-        systemctl reload nginx 9>&- || echo "!! nginx did not reload"
+        systemctl reload nginx 9>&- || warn "nginx did not reload" 2>&1
       else
-        echo "!! nginx refused the lab tunnel's site; it is taken back"
+        warn "nginx refused the lab tunnel's site; it is taken back" 2>&1
         if [ -f "$site.before" ]; then mv "$site.before" "$site"; else rm -f "$site"; fi
         return 0
       fi
@@ -313,9 +313,9 @@ lab_tunnel() {
   if [ "$before" != "$(grep -E "$lines" "$env_file")" ]; then
     log "Restarting $services (lab tunnel on)"
     # shellcheck disable=SC2086
-    systemctl restart $services 9>&- && healthy "$api_url" "$web_url" || echo "!! the apps didn't come back after switching the lab tunnel on"
+    systemctl restart $services 9>&- && healthy "$api_url" "$web_url" || warn "the apps didn't come back after switching the lab tunnel on" 2>&1
   fi
-  systemctl start academy-lab-tunnel-sync.service 9>&- || echo "!! the tunnel's peers could not be synced (journalctl -u academy-lab-tunnel-sync)"
+  systemctl start academy-lab-tunnel-sync.service 9>&- || warn "the tunnel's peers could not be synced (journalctl -u academy-lab-tunnel-sync)" 2>&1
   echo "lab tunnel: $LAB_TUNNEL_HOST:$port (UDP), hub $hub; nodes join under Admin console → Lab nodes"
 }
 
@@ -333,7 +333,7 @@ lab_ca() {
   if [ ! -s "$key" ] || [ ! -s "$LAB_CA_FILE" ]; then
     (umask 077 && openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 3650 -subj "/CN=Academy lab CA ($(hostname))" \
       -addext "basicConstraints=critical,CA:TRUE,pathlen:0" -addext "keyUsage=critical,keyCertSign,cRLSign" \
-      -keyout "$key" -out "$LAB_CA_FILE" 2>/dev/null) || { echo "!! the lab CA could not be made (openssl)"; return 1; }
+      -keyout "$key" -out "$LAB_CA_FILE" 2>/dev/null) || { err "the lab CA could not be made (openssl)" 2>&1; return 1; }
     chmod 600 "$key"
     chmod 644 "$LAB_CA_FILE"
     rm -f "$crt"
@@ -349,7 +349,7 @@ lab_ca() {
     -keyout "$LAB_CA_DIR/door.key.new" -out "$LAB_CA_DIR/door.csr" 2>/dev/null &&
     openssl x509 -req -in "$LAB_CA_DIR/door.csr" -CA "$LAB_CA_FILE" -CAkey "$key" -set_serial "0x$(openssl rand -hex 16)" -days 825 \
       -extfile "$LAB_CA_DIR/door.ext" -out "$crt.new" 2>/dev/null) ||
-    { rm -f "$LAB_CA_DIR/door.csr" "$LAB_CA_DIR/door.ext" "$LAB_CA_DIR/door.key.new" "$crt.new"; echo "!! the lab door's certificate could not be made (openssl)"; return 1; }
+    { rm -f "$LAB_CA_DIR/door.csr" "$LAB_CA_DIR/door.ext" "$LAB_CA_DIR/door.key.new" "$crt.new"; err "the lab door's certificate could not be made (openssl)" 2>&1; return 1; }
   rm -f "$LAB_CA_DIR/door.csr" "$LAB_CA_DIR/door.ext"
   chmod 600 "$LAB_CA_DIR/door.key.new"
   mv -f "$LAB_CA_DIR/door.key.new" "$LAB_CA_DIR/door.key"
@@ -371,15 +371,15 @@ lab_registry_gone() {
     if docker rm -f academy-registry >/dev/null 2>&1; then
       echo "lab registry: removed (nodes build their images themselves)"
     else
-      echo "!! lab registry: the container academy-registry could not be removed (docker rm -f academy-registry)"
+      warn "lab registry: the container academy-registry could not be removed (docker rm -f academy-registry)" 2>&1
     fi
   fi
   if [ -d "$images" ]; then
     if mountpoint -q "$images" 2>/dev/null; then
-      find "$images" -mindepth 1 -delete 2>/dev/null || echo "!! lab registry: $images could not be emptied"
+      find "$images" -mindepth 1 -delete 2>/dev/null || warn "lab registry: $images could not be emptied" 2>&1
       echo "lab registry: $images is empty; it is still a mount of the data folder: umount $images and remove its line in /etc/fstab when you like"
     else
-      rm -rf "$images" 2>/dev/null || echo "!! lab registry: $images could not be removed (sudo rm -rf $images)"
+      rm -rf "$images" 2>/dev/null || warn "lab registry: $images could not be removed (sudo rm -rf $images)" 2>&1
     fi
   fi
   rm -f /etc/academy/lab-registry-write.key /etc/academy/release/registry-token /etc/academy/lab-join.env 2>/dev/null || true
@@ -396,9 +396,9 @@ lab_door() {
   [ -n "$env_file" ] && [ -f "$env_file" ] || return 0
   log "Lab door (nodes in the private network)"
   addr=${ACADEMY_LAB_DOOR_ADDR:-} port=${ACADEMY_LAB_DOOR_PORT:-4443}
-  [[ $addr =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]] || { echo "!! ACADEMY_LAB_DOOR_ADDR (this server's private address) is missing or no IPv4 address: no door for lab nodes"; return 0; }
-  [[ $port =~ ^[0-9]{1,5}$ ]] || { echo "!! ACADEMY_LAB_DOOR_PORT isn't a port"; return 0; }
-  command -v nginx >/dev/null || { echo "!! no nginx: no door for lab nodes"; return 0; }
+  [[ $addr =~ ^[0-9]{1,3}(\.[0-9]{1,3}){3}$ ]] || { warn "ACADEMY_LAB_DOOR_ADDR (this server's private address) is missing or no IPv4 address: no door for lab nodes" 2>&1; return 0; }
+  [[ $port =~ ^[0-9]{1,5}$ ]] || { warn "ACADEMY_LAB_DOOR_PORT isn't a port" 2>&1; return 0; }
+  command -v nginx >/dev/null || { warn "no nginx: no door for lab nodes" 2>&1; return 0; }
   api_port=$(sed -n 's/^PORT=//p' "$env_file" | head -1)
   lab_ca "$addr" || return 0
   lab_registry_gone
@@ -408,9 +408,9 @@ lab_door() {
     [ -f "$site" ] && cp "$site" "$site.before"
     mv "$site.new" "$site"
     if nginx -t 2>/dev/null; then
-      systemctl reload nginx 9>&- || echo "!! nginx did not reload"
+      systemctl reload nginx 9>&- || warn "nginx did not reload" 2>&1
     else
-      echo "!! nginx refused the lab door's site; it is taken back"
+      warn "nginx refused the lab door's site; it is taken back" 2>&1
       if [ -f "$site.before" ]; then mv "$site.before" "$site"; else rm -f "$site"; fi
       return 0
     fi
@@ -428,7 +428,7 @@ lab_door() {
   if [ "$before" != "$(grep -E "$lines" "$env_file")" ] && [ -n "${services:-}" ]; then
     log "Restarting $services (lab door on)"
     # shellcheck disable=SC2086
-    systemctl restart $services 9>&- && healthy "$api_url" "$web_url" || echo "!! the apps didn't come back after opening the lab door"
+    systemctl restart $services 9>&- && healthy "$api_url" "$web_url" || warn "the apps didn't come back after opening the lab door" 2>&1
   fi
   echo "lab door: https://$addr:$port (the nodes' API paths), CA $LAB_CA_FILE; a new lab node pairs under Admin console → Lab nodes"
 }

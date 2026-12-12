@@ -10,6 +10,11 @@
 # is switched off and left alone.
 set -euo pipefail
 
+# Status lines and the run's verdict (log, say, ok, warn, err, fail): deploy/ui.sh, ADR 0626.
+# shellcheck source=deploy/ui.sh
+declare -F ui_end >/dev/null || . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/ui.sh"
+
+
 VERSION=1.38.2
 env_file=${1:-/etc/Academy-api.env}
 dir=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
@@ -74,12 +79,12 @@ if [ "$(readlink -f "$venv" 2>/dev/null)" != "$target" ] || ! new_enough "$targe
   if ! "$target/bin/pip" install --quiet --disable-pip-version-check --require-hashes --no-deps --only-binary :all: \
     --index-url https://pypi.org/simple --extra-index-url https://download.pytorch.org/whl/cpu -r "$lock"; then
     rm -rf "$target"
-    echo "!! Docling $VERSION could not be installed from $lock: ${installed:+$installed stays}" >&2
+    warn "Docling $VERSION could not be installed from $lock: ${installed:+$installed stays}"
     [ -n "$installed" ] || exit 1
   elif ! models "$target/bin/python"; then
     # The new environment's models aren't the pinned ones: it never goes into use.
     rm -rf "$target"
-    echo "!! Docling $VERSION: its models don't match $models_lock: ${installed:+$installed stays}" >&2
+    warn "Docling $VERSION: its models don't match $models_lock: ${installed:+$installed stays}"
     [ -n "$installed" ] || exit 1
   else
     old=$(readlink -f "$venv" 2>/dev/null || true)
@@ -96,7 +101,7 @@ fi
 # The models on every run with the environment in use (the new one checked them above already): a file
 # that changed since, or a new models lock, is fetched again from its pinned commit and checked.
 if [ -z "${fresh:-}" ] && [ -x "$venv/bin/python" ] && ! models "$venv/bin/python"; then
-  echo "!! Docling's models don't match $models_lock: the installation stops (journal above)" >&2
+  warn "Docling's models don't match $models_lock: the installation stops (journal above)"
   exit 1
 fi
 
@@ -148,13 +153,13 @@ if [ "$installed" != "$VERSION" ] || [ -n "$changed" ] || ! systemctl is-active 
   if ! why=$(self_test); then
     if [ -f "$dropin" ]; then
       # Reading matters more than the sandbox's extra walls: run as before, and say so where it is seen.
-      echo "!! Docling could not read under its sandbox ($why): it runs WITHOUT the sandbox until this is fixed (journalctl -u docling)"
+      warn "Docling could not read under its sandbox ($why): it runs WITHOUT the sandbox until this is fixed (journalctl -u docling)" 2>&1
       rm -f "$dropin"
       systemctl daemon-reload
       systemctl restart docling
-      why=$(self_test) && echo "Docling reads again without the sandbox" || echo "!! Docling fails its self-test even without the sandbox: $why"
+      why=$(self_test) && echo "Docling reads again without the sandbox" || warn "Docling fails its self-test even without the sandbox: $why" 2>&1
     else
-      echo "!! Docling fails its self-test: $why"
+      warn "Docling fails its self-test: $why" 2>&1
     fi
   else
     [ -f "$dropin" ] && echo "Docling reads its self-test PDF inside its sandbox"

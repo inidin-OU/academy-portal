@@ -12,6 +12,15 @@
 # not reach outside resolvers on port 53. Then dig through the server's own resolver and 1.1.1.1.
 # certbot carries on when this hook fails; so on giving up it leaves "$PREVIEW_CERT_LOG.failed",
 # and preview_certificate stops certbot and fails the workflow.
+
+# Status lines and the run's verdict: deploy/ui.sh (ADR 0626). Installed elsewhere without it, the plain lines.
+# shellcheck source=deploy/ui.sh
+if declare -F ui_end >/dev/null; then :; elif [ -r "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/ui.sh" ]; then . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/ui.sh"; else
+  log() { printf '\n== %s\n' "$*"; }; say() { printf '%s\n' "$*"; }; ok() { printf 'OK  %s\n' "$*"; }
+  warn() { printf '!! %s\n' "$*" >&2; }; err() { warn "$@"; }; fail() { printf '\n!! %s\n' "$*" >&2; exit 1; }; die() { fail "$@"; }
+  ui_on_exit() { trap "$1" EXIT; }; ui_end() { :; }
+fi
+
 set -u
 [ -z "${PREVIEW_CERT_LOG:-}" ] || exec >>"$PREVIEW_CERT_LOG" 2>&1
 name="_acme-challenge.$CERTBOT_DOMAIN"
@@ -47,6 +56,6 @@ for round in $(seq 1 180); do
   fi
   sleep 10
 done
-echo "!! the record did not appear within 30 minutes; run the workflow again once it is there"
+warn "the record did not appear within 30 minutes; run the workflow again once it is there" 2>&1
 [ -z "${PREVIEW_CERT_LOG:-}" ] || : >"$PREVIEW_CERT_LOG.failed"
 exit 1

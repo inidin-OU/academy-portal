@@ -276,7 +276,7 @@ network_tool() {
   [ -x /usr/local/sbin/academy-network ] || { echo "academy-network: not installed here (the admin console puts it there)"; return 0; }
   have=$(/usr/local/sbin/academy-network version 2>/dev/null || echo 0)
   [[ $have =~ ^[0-9]+$ ]] || have=0
-  [ "$have" -ge "$ACADEMY_NETWORK_MIN" ] || echo "!! academy-network is version $have, the portal needs $ACADEMY_NETWORK_MIN: update the admin console first (sudo deploy/update.sh there)"
+  [ "$have" -ge "$ACADEMY_NETWORK_MIN" ] || warn "academy-network is version $have, the portal needs $ACADEMY_NETWORK_MIN: update the admin console first (sudo deploy/update.sh there)" 2>&1
   # Version 6 says whether it is the machine's only firewall, else what to do (a second one stops the Git
   # area's image builds); only shown, never loaded here.
   [ "$have" -lt 6 ] || /usr/local/sbin/academy-network status 2>&1 | sed 's/^/firewall: /' || true
@@ -292,18 +292,18 @@ system_updates() {
   log "System security updates"
   if [ "${ACADEMY_AUTO_UPDATES:-yes}" = no ]; then echo "automatic security updates: left to you (ACADEMY_AUTO_UPDATES=no)"; return 0; fi
   if command -v dnf >/dev/null; then
-    rpm -q dnf-automatic >/dev/null 2>&1 || dnf install -y -q dnf-automatic 9>&- >/dev/null 2>&1 || { echo "!! dnf-automatic could not be installed: apply security updates by hand"; return 0; }
+    rpm -q dnf-automatic >/dev/null 2>&1 || dnf install -y -q dnf-automatic 9>&- >/dev/null 2>&1 || { warn "dnf-automatic could not be installed: apply security updates by hand" 2>&1; return 0; }
     local conf=/etc/dnf/automatic.conf
     if [ -f "$conf" ]; then
       sed -i -E 's/^upgrade_type[[:space:]]*=.*/upgrade_type = security/; s/^apply_updates[[:space:]]*=.*/apply_updates = yes/' "$conf"
     fi
     systemctl is-enabled -q dnf-automatic.timer 2>/dev/null || systemctl enable --now dnf-automatic.timer 9>&- >/dev/null 2>&1 ||
-      { echo "!! dnf-automatic's timer could not be switched on: apply security updates by hand"; return 0; }
+      { warn "dnf-automatic's timer could not be switched on: apply security updates by hand" 2>&1; return 0; }
     echo "dnf-automatic: security updates every day, applied ($(grep -E '^(upgrade_type|apply_updates)' "$conf" 2>/dev/null | tr -d ' ' | paste -sd ' '))"
     echo "next run: $(systemctl show -p NextElapseUSecRealtime --value dnf-automatic.timer 2>/dev/null)"
   elif command -v apt-get >/dev/null; then
     dpkg -s unattended-upgrades >/dev/null 2>&1 || DEBIAN_FRONTEND=noninteractive apt-get install -y -qq unattended-upgrades 9>&- >/dev/null ||
-      { echo "!! unattended-upgrades could not be installed: apply security updates by hand"; return 0; }
+      { warn "unattended-upgrades could not be installed: apply security updates by hand" 2>&1; return 0; }
     [ -f /etc/apt/apt.conf.d/20auto-upgrades ] ||
       printf 'APT::Periodic::Update-Package-Lists "1";\nAPT::Periodic::Unattended-Upgrade "1";\n' > /etc/apt/apt.conf.d/20auto-upgrades
     systemctl enable --now unattended-upgrades 9>&- >/dev/null 2>&1 || true

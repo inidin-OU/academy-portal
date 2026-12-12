@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { shellText } from "./shell-text.js";
+import { shellText, uiSource } from "./shell-text.js";
 
 /**
  * A media server of its own (ADR 0480): the installer's role rtc (deploy/install-rtc-node.sh), LiveKit's
@@ -266,6 +266,7 @@ describe("deploy/update.sh: LiveKit beside the portal", () => {
     );
     return run(
       [
+        uiSource(root),
         `printf '# x\\nACADEMY_ROLES="portal admin web"\\nTHIS_ADDR=10.20.30.10\\n' > '${d}/roles.env'`,
         fn,
         `export ACADEMY_ROLES_FILE='${d}/roles.env' ACADEMY_NETWORK_TOOL='${d}/tool'`,
@@ -289,6 +290,8 @@ describe("deploy/update.sh: LiveKit beside the portal", () => {
   });
 
   it("does so right after LiveKit is installed", () => {
-    expect(update).toMatch(/"\$dir\/deploy\/install-livekit\.sh" 9>&- \|\| echo "[^\n]*"\n {2}rtc_firewall_role\n/);
+    expect(update).toMatch(
+      /"\$dir\/deploy\/install-livekit\.sh" 9>&- \|\| warn "[^\n]*" 2>&1\n {2}rtc_firewall_role\n/,
+    );
   });
 });

@@ -29,7 +29,7 @@ function sizing(args: string[]): { env: Record<string, string>; stderr: string; 
 function installFunctions(script: string) {
   const dir = mkdtempSync(join(tmpdir(), "academy-install-"));
   mkdirSync(join(dir, "deploy"));
-  for (const f of ["answers.sh", "keys.sh"]) copyFileSync(`${root}deploy/${f}`, join(dir, "deploy", f));
+  for (const f of ["answers.sh", "keys.sh", "ui.sh"]) copyFileSync(`${root}deploy/${f}`, join(dir, "deploy", f));
   const file = join(dir, "install-functions.sh");
   writeFileSync(file, script.replace(/^main "\$@"\n?$/m, ""));
   return file;
@@ -212,7 +212,7 @@ describe("install.sh: the CI's test switch, three locks (ADR 0428)", () => {
     expect(writes).toEqual([]);
     // It skips only DNS, Let's Encrypt and the mail server, and the summary says so.
     expect(script).toMatch(/CI TEST: DNS, outgoing and mail server checks skipped/);
-    expect(script).toMatch(/!! CI TEST installation/);
+    expect(script).toMatch(/warn "CI TEST installation/);
   });
 });
 

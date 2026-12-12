@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { shellText } from "./shell-text.js";
+import { shellText, uiSource } from "./shell-text.js";
 
 /**
  * /readyz names the cell, the region and the running release: the operator's business. nginx answers
@@ -73,6 +73,7 @@ server {
     writeFileSync(`${dir}/roles.env`, roles);
     const run = (nginxOk = true) => {
       const script = [
+        uiSource(new URL("../../../", import.meta.url)),
         line("setting"),
         line("host_of"),
         fn("readyz_access"),

@@ -23,8 +23,9 @@ set -euo pipefail
 umask 077
 
 here=$(cd "$(dirname "$(readlink -f "$0")")/../.." && pwd)
-say() { printf '%s\n' "$*"; }
-die() { printf '!! %s\n' "$*" >&2; exit 1; }
+# Status lines and the run's verdict (log, say, ok, warn, err, fail): deploy/ui.sh, ADR 0626.
+# shellcheck source=deploy/ui.sh
+declare -F ui_end >/dev/null || . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../ui.sh"
 
 DB_HOST=${DB_HOST:-}
 DB_PORT=${DB_PORT:-5432}
@@ -82,7 +83,7 @@ say "database $DB_NAME: there, with the admin console's schema platform"
 # It is the provision's setting (it takes a restart of the server); here it is checked.
 locks=$(echo "show max_locks_per_transaction" | admin_psql postgres 2>/dev/null || true)
 if [[ $locks =~ ^[0-9]+$ ]] && [ "$locks" -lt 1024 ]; then
-  say "!! max_locks_per_transaction is $locks on $DB_HOST: a data move (academy-move import-db) needs 1024 (alter system set max_locks_per_transaction = 1024, then restart PostgreSQL there)"
+  warn "max_locks_per_transaction is $locks on $DB_HOST: a data move (academy-move import-db) needs 1024 (alter system set max_locks_per_transaction = 1024, then restart PostgreSQL there)" 2>&1
 fi
 
 # The roles' passwords: made once, kept for the next run (letters and digits, they go into SQL).
@@ -156,11 +157,11 @@ sync_password() { # $1 settings file, $2 key, $3 role, $4 password, $5 its unit
   cat "$1.new" > "$1" && rm -f "$1.new"
   say "$1: $2 has the password the database has now"
   if [ "${ACADEMY_DB_SETUP_NOT_ROOT:-}" != test ] && command -v systemctl >/dev/null; then
-    systemctl try-restart "$5" || say "!! $5 didn't start again: systemctl status $5"
+    systemctl try-restart "$5" || warn "$5 didn't start again: systemctl status $5" 2>&1
   fi
 }
 sync_password "$API_ENV_FILE" DATABASE_URL academy_portal "$p_portal" Academy-api.service
 sync_password "$RELAY_ENV_FILE" RELAY_DATABASE_URL academy_relay "$p_relay" academy-relay.service
 admin_password="" p_portal="" p_relay=""
 say "roles: academy_portal, academy_app, academy_relay; their addresses in $CONFIG_DIR/database.env (root only)"
-[ -z "${DB_ADMIN_PASSWORD_FILE:-}" ] || say "!! delete $DB_ADMIN_PASSWORD_FILE now: the admin password isn't needed any more"
+[ -z "${DB_ADMIN_PASSWORD_FILE:-}" ] || warn "delete $DB_ADMIN_PASSWORD_FILE now: the admin password isn't needed any more" 2>&1

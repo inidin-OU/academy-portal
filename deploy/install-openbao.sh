@@ -19,6 +19,11 @@
 # C2PA_TRANSIT_ADDR then names that machine (ADR 0298).
 set -euo pipefail
 
+# Status lines and the run's verdict (log, say, ok, warn, err, fail): deploy/ui.sh, ADR 0626.
+# shellcheck source=deploy/ui.sh
+declare -F ui_end >/dev/null || . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/ui.sh"
+
+
 user=academy-kms
 etc=/etc/academy/openbao
 data=/var/lib/academy-openbao
@@ -28,8 +33,8 @@ unit=/etc/systemd/system/academy-openbao.service
 image=ghcr.io/openbao/openbao:2.7.3@sha256:ba4b133eb9586630024e71a617e66f37f29cc3534cdd46a6233e098ceded8dc9
 
 [ "$(id -u)" -eq 0 ] || { echo "run as root (sudo)" >&2; exit 1; }
-command -v docker >/dev/null || { echo "!! docker is missing: no KMS" >&2; exit 1; }
-command -v openssl >/dev/null || { echo "!! openssl is missing: no KMS" >&2; exit 1; }
+command -v docker >/dev/null || fail "docker is missing: no KMS"
+command -v openssl >/dev/null || fail "openssl is missing: no KMS"
 
 id -u "$user" >/dev/null 2>&1 || useradd --system --no-create-home --shell /usr/sbin/nologin "$user"
 uid=$(id -u "$user")
@@ -41,7 +46,7 @@ install -d -m 0700 -o "$user" -g "$user" "$data"
 # The unseal key, made once and never again: whoever loses it loses what OpenBao keeps.
 if [ ! -s "$etc/unseal.key" ]; then
   if [ -n "$(ls -A "$data" 2>/dev/null)" ]; then
-    echo "!! $data holds data and $etc/unseal.key is missing: not making a new key, it could not open that data" >&2
+    warn "$data holds data and $etc/unseal.key is missing: not making a new key, it could not open that data"
     exit 1
   fi
   ( umask 077; openssl rand -out "$etc/unseal.key.new" 32 )
@@ -50,7 +55,7 @@ if [ ! -s "$etc/unseal.key" ]; then
   mv "$etc/unseal.key.new" "$etc/unseal.key"
   echo "KMS: made the unseal key $etc/unseal.key (its fingerprint follows; the key itself is never printed)"
 fi
-[ "$(stat -c %s "$etc/unseal.key")" -eq 32 ] || { echo "!! $etc/unseal.key isn't 32 bytes" >&2; exit 1; }
+[ "$(stat -c %s "$etc/unseal.key")" -eq 32 ] || fail "$etc/unseal.key isn't 32 bytes"
 # The key's name in the seal is taken from the key, so the two can't drift apart.
 key_id=$(sha256sum "$etc/unseal.key" | cut -c1-16)
 
@@ -111,7 +116,7 @@ RestartSec=5
 WantedBy=multi-user.target
 EOF
 
-timeout 600 docker pull -q "$image" >/dev/null || { echo "!! the KMS image could not be pulled: no KMS" >&2; rm -f "$etc/config.hcl.new" "$unit.new"; exit 1; }
+timeout 600 docker pull -q "$image" >/dev/null || { err "the KMS image could not be pulled: no KMS"; rm -f "$etc/config.hcl.new" "$unit.new"; exit 1; }
 
 changed=no
 cmp -s "$etc/config.hcl.new" "$etc/config.hcl" 2>/dev/null && rm -f "$etc/config.hcl.new" || { mv "$etc/config.hcl.new" "$etc/config.hcl"; changed=yes; }
@@ -133,7 +138,7 @@ for _ in $(seq 1 30); do
   sleep 1
 done
 if [ -z "$status" ]; then
-  echo "!! the KMS doesn't answer on its socket (journalctl -u academy-openbao):" >&2
+  warn "the KMS doesn't answer on its socket (journalctl -u academy-openbao):"
   journalctl -u academy-openbao --no-pager -n 25 2>/dev/null | sed 's/^/   /' >&2 || true
   exit 1
 fi

@@ -117,7 +117,7 @@ native() {
   redis_url="$scheme://${REDIS_USER:-}:$REDIS_PASSWORD@$REDIS_HOST:$REDIS_PORT"
   [ "$(redis_ping "${tls[@]}" -h "$REDIS_HOST" -p "$REDIS_PORT" ${REDIS_USER:+--user "$REDIS_USER"})" = PONG ] ||
     fail "Redis on $REDIS_HOST:$REDIS_PORT doesn't answer${REDIS_TLS:+ over TLS} (REDIS_PASSWORD, REDIS_CA_FILE?)"
-  echo "Redis: $REDIS_HOST:$REDIS_PORT answers"
+  ok "Redis: $REDIS_HOST:$REDIS_PORT answers"
   install -d -m 755 "$(dirname "$APP_DIR")" "$APP_DIR" "$APP_DIR/releases"
   log "Settings ($ENV_FILE)"
   write_settings "$ENV_FILE" "$db_url" "$redis_url" 127.0.0.1 /var/lib/academy/storage

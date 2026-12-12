@@ -5,6 +5,7 @@
 // root comes from the test (which ci-changes.mjs names, as it reads outside apps/api), never from here.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 /** A part's shellcheck directive and the line after it that sources the part (from the script's own folder). */
 const PART = /^# shellcheck source=(deploy\/(?:install|update)\/[a-z0-9-]+\.sh)\n(\. "[^\n]*")\n/gm;
@@ -27,4 +28,14 @@ export function shellText(root: string | URL, file: string): string {
   const left = /^\. "[^\n]*\/(?:install|update)\/[a-z0-9-]+\.sh"$/m.exec(text);
   if (left) throw new Error(`${file}: "${left[0]}" has no "# shellcheck source=" line right above it`);
   return text;
+}
+
+/**
+ * A line for a bash test script that sources deploy/ui.sh of the repository at `root` (a folder or a file: URL ending
+ * in "/"): the status lines (log, ok, warn, err, fail, ui_on_exit; ADR 0626) the scripts' functions call. Stand-ins the
+ * test defines after it take their place.
+ */
+export function uiSource(root: string | URL): string {
+  const file = typeof root === "string" ? join(root, "deploy/ui.sh") : fileURLToPath(new URL("deploy/ui.sh", root));
+  return `. '${file.replace(/\\/g, "/")}'`;
 }

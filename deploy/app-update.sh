@@ -29,6 +29,10 @@
 # Where a skipped schema's owner has its settings on this server after all (the console installed here later), the
 # schema is backed up like the others, and only a failed dump of it lets the update go on without it.
 
+# Status lines and the run's verdict (log, say, ok, warn, err, fail): deploy/ui.sh, ADR 0626.
+# shellcheck source=deploy/ui.sh
+declare -F ui_end >/dev/null || . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/ui.sh"
+
 app_dir() { printf '%s' "${APP_DIR:-/opt/academy/portal}"; }
 app_backups() { printf '%s' "${BACKUP_DIR:-/var/backups/academy/portal}"; }
 
@@ -46,7 +50,7 @@ app_db() {
   local url ca
   url=$(setting DATABASE_URL)
   ca=$(setting DATABASE_SSL_CA_FILE)
-  [ -n "$url" ] || { echo "!! no DATABASE_URL in $env_file"; return 1; }
+  [ -n "$url" ] || { err "no DATABASE_URL in $env_file" 2>&1; return 1; }
   (
     # shellcheck disable=SC2016
     eval "$(URL="$url" node -e '
@@ -114,18 +118,18 @@ app_dump() {
   install -d -m 700 "$backups" || return 1
   stem=$backups/$(date -u +%Y%m%dT%H%M%SZ)-${commit:0:12}
   out=$stem.dump
-  schemas=$(app_schemas) || { echo "!! the database can't be asked which schemas it has: not migrating" >&2; return 1; }
+  schemas=$(app_schemas) || { err "the database can't be asked which schemas it has: not migrating"; return 1; }
   case "
 $schemas
 " in *"
 public
-"*) ;; *) echo "!! the database has no schema public: not migrating" >&2; return 1 ;; esac
+"*) ;; *) err "the database has no schema public: not migrating"; return 1 ;; esac
   for schema in $schemas; do
     optional=""
     if [ "$schema" != public ]; then
       case $skip in *" $schema "*) optional=1 ;; esac
       if [ -n "$optional" ] && [ -z "$(app_schema_env "$schema")" ]; then
-        echo "!! BACKUP_SKIP_SCHEMAS: the schema $schema is NOT backed up" >&2
+        warn "BACKUP_SKIP_SCHEMAS: the schema $schema is NOT backed up"
         continue
       fi
     fi
@@ -134,14 +138,14 @@ public
     if ! app_dump_schema "$schema" "$file"; then
       if [ -n "$optional" ]; then
         rm -f "$file"
-        echo "!! BACKUP_SKIP_SCHEMAS: the backup of the schema $schema failed: going on without it" >&2
+        warn "BACKUP_SKIP_SCHEMAS: the backup of the schema $schema failed: going on without it"
         continue
       fi
       rm -f "$out" "$stem".platform.dump "$stem".admin.dump "$stem".site.dump
       if [ -z "$(app_schema_env "$schema")" ]; then
-        echo "!! the schema $schema is in the database, but its owner's settings aren't on this server (BACKUP_$([ "$schema" = site ] && echo SITE || echo ADMIN)_ENV names them; BACKUP_SKIP_SCHEMAS=\"$([ "$schema" = site ] && echo site || echo platform admin)\" in /etc/academy-portal-deploy.env goes on without it, where its owner runs on another server and backs it up there): not migrating" >&2
+        warn "the schema $schema is in the database, but its owner's settings aren't on this server (BACKUP_$([ "$schema" = site ] && echo SITE || echo ADMIN)_ENV names them; BACKUP_SKIP_SCHEMAS=\"$([ "$schema" = site ] && echo site || echo platform admin)\" in /etc/academy-portal-deploy.env goes on without it, where its owner runs on another server and backs it up there): not migrating"
       else
-        echo "!! the backup of the schema $schema failed: not migrating" >&2
+        warn "the backup of the schema $schema failed: not migrating"
       fi
       return 1
     fi
@@ -176,7 +180,7 @@ app_seal_dump() {
   (umask 077; cd "$release/apps/api" && api_node dist/storage/dump-seal-cli.js seal "$(dirname "$out")" "$(basename "$out")" "$out.plain" >/dev/null) 9>&- || rc=$?
   if [ "$rc" = 0 ]; then echo "backup sealed (ADR 0448)" >&2; return 0; fi
   mv -f "$out.plain" "$out"
-  [ "$rc" = 3 ] || echo "!! the backup couldn't be sealed: it stays unsealed, root only ($out)" >&2
+  [ "$rc" = 3 ] || warn "the backup couldn't be sealed: it stays unsealed, root only ($out)"
   return 0
 }
 
@@ -234,7 +238,7 @@ app_restore() {
   if app_sealed "$dump"; then
     from=$dump.plain
     (umask 077; cd "$release/apps/api" && api_node dist/storage/dump-seal-cli.js open "$(dirname "$dump")" "$(basename "$dump")" "$from" >/dev/null) 9>&- ||
-      { rm -f "$from"; echo "!! the sealed backup $dump couldn't be opened: by hand, from a release: node --env-file=$env_file --env-file=$(key_file CONSOLE_KMS_KEY) --env-file=$(key_file MAIL_SETTINGS_KEY) apps/api/dist/storage/dump-seal-cli.js open $(dirname "$dump") $(basename "$dump") <file>, then pg_restore"; return 1; }
+      { rm -f "$from"; err "the sealed backup $dump couldn't be opened: by hand, from a release: node --env-file=$env_file --env-file=$(key_file CONSOLE_KMS_KEY) --env-file=$(key_file MAIL_SETTINGS_KEY) apps/api/dist/storage/dump-seal-cli.js open $(dirname "$dump") $(basename "$dump") <file>, then pg_restore" 2>&1; return 1; }
   fi
   log "The database back to its state before this update ($dump)"
   # shellcheck disable=SC2016
@@ -244,7 +248,7 @@ app_restore() {
     # running, and a restore would take back what it wrote since. Their dumps wait beside this one.
     app_other_dumps "$dump"
   else
-    echo "!! the schema public could not be put back (nothing changed): by hand, as the portal's role, the steps of APP_RESTORE_SH in deploy/app-update.sh with $dump (a sealed one opened first with dump-seal-cli.js open)"
+    warn "the schema public could not be put back (nothing changed): by hand, as the portal's role, the steps of APP_RESTORE_SH in deploy/app-update.sh with $dump (a sealed one opened first with dump-seal-cli.js open)" 2>&1
     rc=1
   fi
   [ "$from" = "$dump" ] || rm -f "$from"
@@ -280,7 +284,7 @@ app_install() {
   log "Delivering the runtime to $new"
   install -d -m 755 "$app" "$app/releases"
   node scripts/deliver.mjs --to "$new" 9>&- || return 1
-  pending=$(app_pending "$new") || { echo "!! the database can't be asked which migrations it has"; return 1; }
+  pending=$(app_pending "$new") || { err "the database can't be asked which migrations it has" 2>&1; return 1; }
   if [ "$pending" != 0 ]; then
     dump=$(app_dump "$target") || return 1
   fi
@@ -293,9 +297,9 @@ app_install() {
   # tables, as update.sh's deploy does for a checkout (ADR 0493): the only time they are read. A key
   # never seen gets its first image once. Without it nothing breaks; the console then shows no images.
   (cd "$new/apps/api" && api_node dist/labs/lab-templates-cli.js) ||
-    echo "!! lab templates or catalogue: not written (above); the console shows no lab images until this update runs again after the console's"
+    warn "lab templates or catalogue: not written (above); the console shows no lab images until this update runs again after the console's" 2>&1
   # The relay's and the monitor's rights on what the migrations made, as the portal's own role.
-  app_db psql -X -q -v ON_ERROR_STOP=1 -f "$new/deploy/db/grants.sql" >/dev/null || echo "!! deploy/db/grants.sql didn't apply: the relay and the fleet agent may lack rights"
+  app_db psql -X -q -v ON_ERROR_STOP=1 -f "$new/deploy/db/grants.sql" >/dev/null || warn "deploy/db/grants.sql didn't apply: the relay and the fleet agent may lack rights" 2>&1
   erasure_log_dir
   log "Switching to $target"
   app_switch "$target" || { [ -z "$dump" ] || app_restore "$dump" || true; return 1; }
@@ -311,7 +315,7 @@ app_install() {
     app_switch "$previous"
     # shellcheck disable=SC2086
     systemctl restart $services 9>&- || true
-    healthy "${api_url:-}" "${web_url:-}" || echo "!! $previous doesn't answer either: journalctl -u ${services// / -u }"
+    healthy "${api_url:-}" "${web_url:-}" || warn "$previous doesn't answer either: journalctl -u ${services// / -u }" 2>&1
   else
     # shellcheck disable=SC2086
     systemctl stop $services 9>&- || true
@@ -347,7 +351,7 @@ app_main() {
   log "Target:  $($git log --oneline -1 "$target")"
   # New folders onto the data folder before anything writes into them (ADR 0447); a folder that
   # still holds data on the system disk is named, it moves only with deploy/data-dir.sh move.
-  bash "$dir/deploy/data-dir.sh" apply || echo "!! the data folder couldn't take every folder (above; sudo deploy/data-dir.sh status)"
+  bash "$dir/deploy/data-dir.sh" apply || warn "the data folder couldn't take every folder (above; sudo deploy/data-dir.sh status)" 2>&1
   if [ "$previous" = "$target" ] && [ -z "${ACADEMY_FORCE:-}" ]; then
     echo "already running; checking it is healthy"
     echo "nothing new to build: ${target:0:12} is what this checkout has; a newer version comes with sudo git -C $dir pull --ff-only first"
@@ -367,7 +371,7 @@ app_main() {
   # when the update stops): no detached HEAD is left behind, and the branch never moves.
   if [ "$target" != "$($git rev-parse HEAD)" ]; then
     app_back=$($git symbolic-ref -q --short HEAD || $git rev-parse HEAD) app_back_dir=$dir
-    trap app_checkout_back EXIT
+    ui_on_exit app_checkout_back
     $git checkout --quiet --detach "$target" || fail "checkout of $target failed"
   fi
   $pnpm install --frozen-lockfile 9>&- || fail "pnpm install failed: ${previous:-nothing} keeps running"
@@ -380,7 +384,7 @@ app_main() {
     release_companions "$app/current"
     # What this release and its companions installed here, for the console (its ADR 0012). Only reported.
     (cd "$app/current/apps/api" && api_node dist/inventory-cli.js) ||
-      echo "!! what is installed here could not be recorded (above); the update itself went through"
+      warn "what is installed here could not be recorded (above); the update itself went through" 2>&1
     return 0
   fi
   app_checkout_back
@@ -388,12 +392,12 @@ app_main() {
 }
 
 # The checkout back on the branch (or commit) it was on before a commit other than HEAD was built: once the
-# runtime is delivered, or when the update stops before (the trap on EXIT).
+# runtime is delivered, or when the update stops before (ui_on_exit).
 app_back="" app_back_dir=""
 app_checkout_back() {
   [ -n "$app_back" ] || return 0
   git -c safe.directory="$app_back_dir" -C "$app_back_dir" checkout --quiet "$app_back" 9>&- ||
-    echo "!! the checkout could not go back to $app_back: git -C $app_back_dir checkout $app_back"
+    warn "the checkout could not go back to $app_back: git -C $app_back_dir checkout $app_back" 2>&1
   app_back=""
 }
 

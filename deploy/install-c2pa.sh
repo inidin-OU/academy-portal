@@ -20,6 +20,11 @@
 # document signing); one an older version made has email protection and stays as it is.
 set -euo pipefail
 
+# Status lines and the run's verdict (log, say, ok, warn, err, fail): deploy/ui.sh, ADR 0626.
+# shellcheck source=deploy/ui.sh
+declare -F ui_end >/dev/null || . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/ui.sh"
+
+
 env_file=${1:?api settings file}
 dir=${2:?checkout}
 lib_dir=/var/lib/academy-c2pa
@@ -42,11 +47,11 @@ source=$(setting C2PA_KEY_SOURCE)
 case "$mode" in
   off) echo "Content Credentials switched off (C2PA_MODE=off)"; exit 0 ;;
   test | production) ;;
-  *) echo "!! C2PA_MODE is production, test or off; got \"$mode\": no Content Credentials" >&2; exit 1 ;;
+  *) fail "C2PA_MODE is production, test or off; got \"$mode\": no Content Credentials" ;;
 esac
 
 install -d -m 0755 "$lib_dir"
-library=$(node "$dir/deploy/c2pa-binary.mjs" "$lib_dir") || { echo "!! the C2PA library could not be fetched or was refused: no Content Credentials" >&2; exit 1; }
+library=$(node "$dir/deploy/c2pa-binary.mjs" "$lib_dir") || fail "the C2PA library could not be fetched or was refused: no Content Credentials"
 chmod 0755 "$(dirname "$library")"
 [ "$(setting C2PA_LIBRARY_PATH)" = "$library" ] || set_setting C2PA_LIBRARY_PATH "$library"
 # Older versions' folders go once the new one is in place.
@@ -54,12 +59,12 @@ find "$lib_dir" -mindepth 1 -maxdepth 1 -type d ! -path "$(dirname "$library")" 
 
 # A test certificate of this server's own, while none is set.
 test_certificate() {
-command -v openssl >/dev/null || { echo "!! openssl is missing: no test certificate, no Content Credentials" >&2; exit 1; }
+command -v openssl >/dev/null || fail "openssl is missing: no test certificate, no Content Credentials"
 host=$(setting PUBLIC_WEB_URL | sed -E 's#^https?://##; s#[:/].*$##')
 host=${host:-academy}
 install -d -m 0750 -o root -g "$group" "$cert_dir"
 tmp=$(mktemp -d)
-trap 'rm -rf "$tmp"' EXIT
+ui_on_exit 'rm -rf "$tmp"'
 cat > "$tmp/ca.cnf" <<EOF
 [req]
 distinguished_name = dn
@@ -110,7 +115,7 @@ if [ "$source" = transit ] || [ "$source" = okms ]; then
   if [ "$source" = okms ]; then
     where=$(setting C2PA_OKMS_ENDPOINT)
     chain=$(setting C2PA_SIGNING_CERT)
-    [ -n "$chain" ] && [ -s "$chain" ] || echo "!! C2PA_KEY_SOURCE=okms and no certificate chain at C2PA_SIGNING_CERT (\"$chain\"): nothing can be signed until it is there" >&2
+    [ -n "$chain" ] && [ -s "$chain" ] || warn "C2PA_KEY_SOURCE=okms and no certificate chain at C2PA_SIGNING_CERT (\"$chain\"): nothing can be signed until it is there"
   else
     where=$(setting C2PA_TRANSIT_ADDR)
   fi
@@ -120,7 +125,7 @@ if [ "$source" = transit ] || [ "$source" = okms ]; then
     echo "Content Credentials: signed in the API's process, the key in the KMS at $where ($source, $mode mode)"
     exit 0
   fi
-  echo "!! C2PA_KEY_SOURCE=$source needs the C2PA library on this host; it doesn't load here, and the signer's container can't reach a KMS: no Content Credentials" >&2
+  warn "C2PA_KEY_SOURCE=$source needs the C2PA library on this host; it doesn't load here, and the signer's container can't reach a KMS: no Content Credentials"
   exit 1
 fi
 
@@ -129,7 +134,7 @@ key=$(setting C2PA_SIGNING_KEY)
 if [ -z "$cert" ] || [ -z "$key" ] || [ ! -f "$cert" ] || [ ! -f "$key" ]; then
   # Production never gets a test certificate made for it: a missing one is an error to see, not to paper over.
   if [ "$mode" = production ]; then
-    echo "!! C2PA_MODE=production and no certificate files (C2PA_SIGNING_CERT, C2PA_SIGNING_KEY): no Content Credentials. No test certificate is made in production." >&2
+    warn "C2PA_MODE=production and no certificate files (C2PA_SIGNING_CERT, C2PA_SIGNING_KEY): no Content Credentials. No test certificate is made in production."
     exit 1
   fi
   test_certificate
@@ -137,7 +142,7 @@ if [ -z "$cert" ] || [ -z "$key" ] || [ ! -f "$cert" ] || [ ! -f "$key" ]; then
   key=$(setting C2PA_SIGNING_KEY)
 fi
 if [ "$cert" = "$cert_dir/test-chain.pem" ] && [ "$mode" = production ]; then
-  echo "!! C2PA_MODE=production with this server's TEST certificate: the signer proves itself against the C2PA trust list first and will sign nothing with it (ADR 0299)" >&2
+  warn "C2PA_MODE=production with this server's TEST certificate: the signer proves itself against the C2PA trust list first and will sign nothing with it (ADR 0299)"
 elif [ "$cert" = "$cert_dir/test-chain.pem" ]; then
   echo "Content Credentials: signed with this server's TEST certificate (replace it for trusted credentials, ADR 0290)"
 else
@@ -155,12 +160,12 @@ if node -e 'require(process.argv[1])' "$library" 2>/dev/null; then
 fi
 echo "the C2PA library doesn't load on this host ($(node -e 'try{require(process.argv[1])}catch(e){console.log(String(e.message).split("
 ")[0])}' "$library")): the signer runs in a container"
-command -v docker >/dev/null || { echo "!! docker is missing: no Content Credentials" >&2; exit 1; }
+command -v docker >/dev/null || fail "docker is missing: no Content Credentials"
 # Debian trixie (glibc and C++ runtime new enough), fixed by its digest.
 image=node:26-trixie-slim@sha256:e6bedef217677b276c591795e169840edd9096dbf13f29df8ef8d1856b8820bc
-timeout 600 docker pull -q "$image" >/dev/null || { echo "!! the signer's image could not be pulled: no Content Credentials" >&2; exit 1; }
+timeout 600 docker pull -q "$image" >/dev/null || fail "the signer's image could not be pulled: no Content Credentials"
 gid=$(getent group "$group" | cut -d: -f3)
-[ -n "$gid" ] || { echo "!! no group $group" >&2; exit 1; }
+[ -n "$gid" ] || fail "no group $group"
 version=$(basename "$(dirname "$library")")
 alg=$(setting C2PA_SIGNING_ALG); alg=${alg:-es256}
 sed -e "s#@GID@#$gid#g" -e "s#@VERSION@#$version#g" -e "s#@ALG@#$alg#g" -e "s#@MODE@#$mode#g" -e "s#@CHECKOUT@#$dir#g"   -e "s#@CERT@#$cert#g" -e "s#@KEY@#$key#g" -e "s#@IMAGE@#$image#g" -e "s#/usr/bin/docker#$(command -v docker)#g"   "$dir/deploy/academy-c2pa.service" > "$unit.new"
@@ -175,6 +180,6 @@ else
   systemctl restart academy-c2pa.service
 fi
 for _ in $(seq 1 60); do [ -S "$socket" ] && break; sleep 1; done
-[ -S "$socket" ] || { echo "!! the signer has no socket (journalctl -u academy-c2pa): no Content Credentials" >&2; sed -i '/^C2PA_SIGNER_SOCKET=/d' "$env_file"; exit 1; }
+[ -S "$socket" ] || { err "the signer has no socket (journalctl -u academy-c2pa): no Content Credentials"; sed -i '/^C2PA_SIGNER_SOCKET=/d' "$env_file"; exit 1; }
 [ "$(setting C2PA_SIGNER_SOCKET)" = "$socket" ] || set_setting C2PA_SIGNER_SOCKET "$socket"
 echo "Content Credentials: signed by academy-c2pa at $socket"

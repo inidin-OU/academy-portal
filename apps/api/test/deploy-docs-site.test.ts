@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { shellText } from "./shell-text.js";
+import { shellText, uiSource } from "./shell-text.js";
 
 /**
  * The docs site (ADR 0274): the deploy's own function, run in bash with stand-ins for nginx, DNS,
@@ -39,6 +39,7 @@ function setUp() {
     writeFileSync(`${dir}/api.env`, env);
     rmSync(`${dir}/calls`, { force: true });
     const script = [
+      uiSource(new URL("../../../", import.meta.url)),
       settingLine,
       fn("docs_site"),
       `log() { printf '== %s\\n' "$*"; }`,

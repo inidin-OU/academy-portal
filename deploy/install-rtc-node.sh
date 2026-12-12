@@ -30,10 +30,9 @@ REDIS_CA_DEST=${RTC_REDIS_CA_DEST:-/etc/academy/rtc-redis-ca.crt}
 ROLES_FILE=${ACADEMY_ROLES_FILE:-/etc/academy/roles.env}
 CHANGED=""
 
-say() { printf '%s\n' "$*"; }
-log() { printf '\n== %s\n' "$*"; }
-warn() { printf '!! %s\n' "$*" >&2; }
-fail() { printf '\n!! %s\n' "$*" >&2; exit 1; }
+# Status lines and the run's verdict (log, say, ok, warn, err, fail): deploy/ui.sh, ADR 0626.
+# shellcheck source=deploy/ui.sh
+declare -F ui_end >/dev/null || . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/ui.sh"
 
 host_re='^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$'
 ip_re='^[0-9]{1,3}(\.[0-9]{1,3}){3}$'
@@ -230,7 +229,7 @@ main() {
   fi
   rtc_site
   answers_here || fail "https://$RTC_HOST doesn't answer: journalctl -u livekit, and nginx's error log"
-  say "https://$RTC_HOST answers"
+  ok "https://$RTC_HOST answers"
   curl -fsS -o /dev/null --max-time 10 "https://$API_HOST/healthz" ||
     warn "https://$API_HOST/healthz doesn't answer from here: LiveKit's reports of joins and leaves won't arrive until it does"
 }

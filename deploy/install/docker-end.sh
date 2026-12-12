@@ -179,9 +179,9 @@ lab_network_tool() {
 
 summary() {
   log "Installed (role: $ROLES)"
-  [ -z "$CI_TEST" ] || echo "!! CI TEST installation: DNS, Let's Encrypt and mail server checks were skipped"
+  [ -z "$CI_TEST" ] || warn "CI TEST installation: DNS, Let's Encrypt and mail server checks were skipped" 2>&1
   echo "Limits:      $SIZING_FILE (deploy/sizing.sh, from ${MEM_TOTAL_MB:-?} MB and ${CPUS:-?} CPUs; deploy/provision.sh)"
-  [ -z "${TOO_SMALL:-}" ] || echo "!! The machine is small for its role: $TOO_SMALL"
+  [ -z "${TOO_SMALL:-}" ] || warn "The machine is small for its role: $TOO_SMALL" 2>&1
   if has_role turn; then
     cat <<EOF
 TURN server: turns:$TURN_HOST:5349 and turn:$TURN_HOST:3478 (coturn); logs: journalctl -u coturn

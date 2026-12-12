@@ -50,8 +50,9 @@
 
 set -euo pipefail
 
-log() { printf '\n== %s\n' "$*"; }
-fail() { printf '\n!! %s\n' "$*" >&2; exit 1; }
+# Status lines and the run's verdict (log, say, ok, warn, err, fail): deploy/ui.sh, ADR 0626.
+# shellcheck source=deploy/ui.sh
+declare -F ui_end >/dev/null || . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/ui.sh"
 # The shared keys' files (key_file, keys_take_over, keys_drop_copies …), read before any checkout moves.
 # shellcheck source=deploy/keys.sh
 . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/keys.sh"

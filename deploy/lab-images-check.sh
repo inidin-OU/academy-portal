@@ -15,7 +15,9 @@ set -uo pipefail
 
 import=""
 [ "${1:-}" != --import ] || import=1
-say() { printf '%s\n' "$*"; }
+# Status lines and the run's verdict (log, say, ok, warn, err, fail): deploy/ui.sh, ADR 0626.
+# shellcheck source=deploy/ui.sh
+declare -F ui_end >/dev/null || . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/ui.sh"
 head_() { printf '\n== %s\n' "$*"; }
 [ "$(id -u)" -eq 0 ] || { say "run as root (sudo $0)"; exit 1; }
 
@@ -34,7 +36,7 @@ for c in bcbf02ef4 8ec1840b3; do
 done
 rel=$(readlink -f "$app/current" 2>/dev/null || true)
 if [ -z "$rel" ] || [ ! -d "$rel" ]; then
-  say "!! no release at $app/current: is APP_DIR something else? (APP_DIR=… $0)"
+  warn "no release at $app/current: is APP_DIR something else? (APP_DIR=… $0)" 2>&1
   exit 1
 fi
 say "release:   $rel"
@@ -48,7 +50,7 @@ fi
 
 head_ "Settings"
 mapfile -t envs < <(systemctl show -p EnvironmentFiles --value "$unit" 2>/dev/null | tr ' ' '\n' | grep -E '^-?/' | sed 's/^-//')
-[ "${#envs[@]}" -gt 0 ] || { say "!! $unit names no EnvironmentFile (API_UNIT=… $0)"; exit 1; }
+[ "${#envs[@]}" -gt 0 ] || fail "$unit names no EnvironmentFile (API_UNIT=… $0)" 2>&1
 args=()
 for f in "${envs[@]}"; do
   if [ -r "$f" ]; then args+=(--env-file="$f"); say "reads $f"; else say "(missing: $f)"; fi

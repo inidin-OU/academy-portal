@@ -18,6 +18,10 @@
 #   db_questions     asks, then makes sure psql is here, and exports
 #                    DB_HOST DB_PORT DB_NAME DB_SSLMODE DB_SSL_CA_FILE (also as DB_CA_FILE) DB_ADMIN_USER DB_ADMIN_PASSWORD_FILE
 
+# Status lines and the run's verdict (log, say, ok, warn, err, fail): deploy/ui.sh, ADR 0626.
+# shellcheck source=deploy/ui.sh
+declare -F ui_end >/dev/null || . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../ui.sh"
+
 db_client() {
   command -v psql > /dev/null && return 0
   if command -v apt-get > /dev/null; then
