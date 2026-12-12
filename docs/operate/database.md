@@ -41,6 +41,8 @@ ssl_groups = 'X25519MLKEM768'
 
 `ssl_groups` names the post-quantum key exchange, and nothing else. It needs OpenSSL 3.5 or newer on the server: check `openssl list -kem-algorithms | grep -i ml-kem-768`. Without it, leave this one line out; the Academy then falls back to X25519 and the console's post-quantum overview shows a warning.
 
+`psql` and `pg_dump` on the console's and the portal's server use that system's OpenSSL. If one of them runs AlmaLinux, Rocky or RHEL 9, Debian 12 or Ubuntu 24.04, they don't offer the hybrid, and the server refuses them with `ssl/tls alert handshake failure`. Set `ssl_groups = 'X25519MLKEM768:X25519'` then: the Academy's own connections still use the hybrid, only these tools fall back. On AlmaLinux, Rocky and RHEL 9, `sudo update-crypto-policies --set DEFAULT:PQ` lets them use the hybrid too; it applies to the whole system.
+
 Use a certificate issued by your CA, with the DNS name or IP used as `DB_HOST` in its Subject Alternative Name. The PostgreSQL service must be able to read it; the private key needs mode `0600` when owned by that service. PostgreSQL's [TLS setup and certificate instructions](https://www.postgresql.org/docs/18/ssl-tcp.html) describe the alternatives and permissions.
 
 Add a `hostssl` rule in `pg_hba.conf` for **each actual console/portal client address**, before broader rules that would match first:
