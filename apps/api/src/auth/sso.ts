@@ -1,6 +1,9 @@
+// An organisation's single sign-on with OpenID Connect: the sign-in request, the code exchange, and the ID token
+// checked against the provider's keys with the algorithms named in jwt-algorithms.ts.
 import { createRemoteJWKSet, customFetch, jwtVerify, type JWTPayload } from "jose";
 import type { SsoProvider } from "@academy/contracts";
 import { outboundFetch } from "../integrations/http.js";
+import { OIDC_ID_TOKEN_ALGORITHMS } from "./jwt-algorithms.js";
 
 /** The parts of an OpenID provider's discovery document the code flow needs. */
 export interface OidcProvider {
@@ -107,7 +110,16 @@ export function authorizeUrl(
 /** Redeems the authorization code (with PKCE and the client secret) and verifies the id_token it brings. */
 export async function signedInClaims(
   p: OidcProvider,
-  input: { code: string; verifier: string; redirectUri: string; clientId: string; clientSecret: string; nonce: string },
+  input: {
+    code: string;
+    verifier: string;
+    redirectUri: string;
+    clientId: string;
+    clientSecret: string;
+    nonce: string;
+    /** The allowed id_token algorithms (config.oidcIdTokenAlgorithms); the default list where left out. */
+    algorithms?: string[];
+  },
 ): Promise<JWTPayload> {
   const res = await outboundFetch(p.tokenEndpoint, {
     method: "POST",
@@ -131,7 +143,11 @@ export async function signedInClaims(
       p.jwksUri,
       (keys = createRemoteJWKSet(new URL(p.jwksUri), { cooldownDuration: 30_000, [customFetch]: outboundFetch })),
     );
-  const { payload } = await jwtVerify(body.id_token, keys, { issuer: p.issuer, audience: input.clientId }).catch(() => {
+  const { payload } = await jwtVerify(body.id_token, keys, {
+    issuer: p.issuer,
+    audience: input.clientId,
+    algorithms: input.algorithms ?? OIDC_ID_TOKEN_ALGORITHMS,
+  }).catch(() => {
     throw new SsoError("sso_failed");
   });
   if (payload.nonce !== input.nonce) throw new SsoError("sso_failed");

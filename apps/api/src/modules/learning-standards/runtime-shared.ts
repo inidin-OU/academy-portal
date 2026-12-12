@@ -21,16 +21,22 @@ export const random = () => randomBytes(32).toString("base64url");
 export const VERB = "http://adlnet.gov/expapi/verbs/";
 /** The prefix of the cmi5 context extensions in the launched statement. */
 export const EXT = "https://w3id.org/xapi/cmi5/context/extensions/";
-/** The xAPI actor of a person in one package: a keyed hash, so the package never learns who it is. */
+/** The actor's name under one key: a keyed hash, so the package never learns who it is. */
+const actorName = (key: string, tenantId: string, userId: string, packageId: string) =>
+  createHmac("sha256", key)
+    .update("standard:" + tenantId + ":" + userId + ":" + packageId)
+    .digest("hex");
+/** The xAPI actor of a person in one package, named with the xAPI actor key (ADR 0619). */
 export const actorOf = (config: Config, tenantId: string, userId: string, packageId: string) => ({
   objectType: "Agent",
   account: {
     homePage: config.cell.apiUrl,
-    name: createHmac("sha256", config.jwtSecret)
-      .update("standard:" + tenantId + ":" + userId + ":" + packageId)
-      .digest("hex"),
+    name: actorName(config.keys.xapiActor.key, tenantId, userId, packageId),
   },
 });
+/** The names the person's actor may carry: the current one, and while the switch's overlap lasts the old one (ADR 0619). */
+export const actorNamesOf = (config: Config, tenantId: string, userId: string, packageId: string) =>
+  config.keys.xapiActor.accepted().map((key) => actorName(key, tenantId, userId, packageId));
 /** The object store key of one file of an imported package. */
 export const fileKey = (tenantId: string, packageId: string, path: string) =>
   `learning-packages/${tenantId}/${packageId}/${Buffer.from(path).toString("base64url")}`;

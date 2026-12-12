@@ -28,6 +28,7 @@ import { AiRouter, createLlmProvider, linkProvider } from "../src/ai/resolver.js
 import { Breaker, RoutedProvider, type RoutedLink } from "../src/ai/routed.js";
 import { loadConfig } from "../src/config.js";
 import { Keyring } from "../src/crypto/keyring.js";
+import { tenantWrapping } from "../src/crypto/tenant-wrap.js";
 import { LocalKms } from "../src/crypto/kms.js";
 import { createSql } from "../src/db/client.js";
 import { organisationMascot } from "../src/mascot/mascot.js";
@@ -136,13 +137,13 @@ async function realRoute(tenant: string | undefined) {
   const kms = new LocalKms(config.kmsMasterKey, config.consoleKmsKey);
   const router = new AiRouter({
     sql,
-    keys: new AiKeys({ keyring: new Keyring(kms), kms }),
+    keys: new AiKeys({ keyring: new Keyring(kms, tenantWrapping(kms, config.tenantKeys.okms)), kms }),
     effort: config.ai.effort,
     fallback: null,
   });
   const { record, links } = await readRoute({ sql, router, fetch: outboundFetch as typeof fetch }, scope);
   const routed = links.map((link) => ({ link, provider: linkProvider(link, config.ai.effort) }));
-  const keyring = new Keyring(kms);
+  const keyring = new Keyring(kms, tenantWrapping(kms, config.tenantKeys.okms));
   // Files are read through the intake's own checks and readers (ADR 0543, ingest stage); its warnings stay quiet, they could name a holdout file.
   const quiet = { warn: () => {} };
   const reading = (s: typeof sql, docling: ReturnType<typeof doclingFrom>) =>

@@ -1,3 +1,4 @@
+// The media session's routes: the cookie, the passes for media addresses, and who is looking (ADR 0337).
 import type { FastifyInstance } from "fastify";
 import type { Redis } from "ioredis";
 import { z } from "zod";
@@ -22,7 +23,7 @@ import type { Claims } from "../../auth/plugin.js";
  * `app.signedInMedia`.
  */
 export async function installMediaSessions(app: FastifyInstance, { redis, config }: { redis: Redis; config: Config }) {
-  const viewers = mediaViewers(app, redis, config.jwtSecret);
+  const viewers = mediaViewers(app, redis, config.keys.mediaPass);
   app.decorate("signedInMedia", viewers.signedInMedia);
   const content = config.scorm.contentUrl ? new URL(config.scorm.contentUrl) : null;
   const onContentHost = (host: string | undefined) =>
@@ -63,7 +64,9 @@ export async function installMediaSessions(app: FastifyInstance, { redis, config
       return reply.status(400).send({ error: "validation_failed", message: "media paths of this API only" });
     return reply
       .header("cache-control", "no-store")
-      .send(await openMediaPasses(redis, config.jwtSecret, req.user as Claims & { exp?: number }, body.data.paths));
+      .send(
+        await openMediaPasses(redis, config.keys.mediaPass, req.user as Claims & { exp?: number }, body.data.paths),
+      );
   });
 
   /** Signing out: closes the media session at once and clears the cookie. Needs the cookie (or a session). */

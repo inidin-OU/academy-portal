@@ -11,11 +11,12 @@ import { addUser, bearer, createTestApp, draftCourse, offerAiToLearners, signup,
 import { withTenant } from "../src/db/client.js";
 import type { MemoryMailer } from "../src/mail/mailer.js";
 import { mailNews, remindPaths, runRadar } from "../src/companion/radar.js";
+import { PurposeKeys } from "../src/crypto/purpose-keys.js";
 
 const LINKS = {
   webUrl: "https://academy.test",
   apiUrl: "https://api.academy.test",
-  secret: "test-secret-for-unsubscribe-links-000000",
+  unsubscribe: new PurposeKeys("test-secret-for-unsubscribe-links-000000").unsubscribe,
 };
 
 let ctx: TestContext;

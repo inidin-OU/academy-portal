@@ -24,6 +24,7 @@ apps/web/public/editor/
 deploy/docker/.env
 deploy/docker/api.env
 deploy/docker/.installed
+deploy/docker/pg18-move.log
 deploy/docker/sites/
 # Copied from apps/web/public/help by apps/docs/scripts/copy-images.mjs
 apps/docs/public/help/

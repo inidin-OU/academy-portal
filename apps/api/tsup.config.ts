@@ -1,3 +1,4 @@
+// The API's build: every entry point tsup bundles into dist/ (the server, and the command-line tools the update runs).
 import { defineConfig } from "tsup";
 
 export default defineConfig([
@@ -6,6 +7,8 @@ export default defineConfig([
       "src/main.ts",
       "src/db/migrate-cli.ts",
       "src/crypto/console-keys-cli.ts",
+      // The organisations' data keys wrapped anew (ADR 0618): run by the update's migrations and before a rollback.
+      "src/crypto/tenant-keys-cli.ts",
       "src/compliance/erasure-log-cli.ts",
       "src/modules/organisation/portal-cli.ts",
       "src/labs/tunnel-cli.ts",
@@ -18,6 +21,8 @@ export default defineConfig([
       "src/labs/preview-certs-cli.ts",
       "src/media/c2pa-signer-cli.ts",
       "src/storage/dump-seal-cli.ts",
+      // The update's check of the database and Redis settings against the TLS policy (ADR 0615).
+      "src/db/connection-tls-cli.ts",
     ],
     format: ["esm"],
     target: "node26",

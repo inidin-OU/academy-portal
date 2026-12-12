@@ -100,7 +100,7 @@ describe("images per node", () => {
       const token = `lj_${randomBytes(32).toString("base64url")}`;
       await sql`insert into lab_node_joins (name, class, token_hash, expires_at, assigned)
         values (${name}, 'standard', ${hashNodeToken(token)}, now() + interval '1 day', ${assigned}::text[])`;
-      return (await joinNode(sql, tunnel, token, randomBytes(32).toString("base64"))).node;
+      return (await joinNode(sql, tunnel, token, randomBytes(32).toString("base64"), randomBytes(32))).node;
     };
     expect((await join(["php", "go"])).assigned).toEqual(["php", "go"]);
     await setNodeStatus(sql, name, "removed");

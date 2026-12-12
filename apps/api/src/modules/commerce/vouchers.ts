@@ -229,7 +229,7 @@ function registerVoucherCreate(app: FastifyInstance, { sql, mailer, config, admi
         const link = `${config.webUrl}/o/${encodeURIComponent(learner.slug)}`;
         const unsubscribe = unsubscribeLink(
           config.cell.apiUrl,
-          config.jwtSecret,
+          config.keys.unsubscribe,
           body.userId!,
           "organisation_offers",
           learner.consent,

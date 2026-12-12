@@ -76,7 +76,9 @@ lab_preview() {
   esac
   [ -d "$site" ] || { site=/etc/nginx/conf.d; link=""; }
   local conf="${site:?}/${domain:?}.conf"
-  preview_site "$template" "$domain" > "$conf.new"
+  nginx_tls_file "$template" > "$conf.tmpl"
+  preview_site "$conf.tmpl" "$domain" > "$conf.new"
+  rm -f "$conf.tmpl"
   if ! cmp -s "$conf.new" "$conf"; then
     [ -f "$conf" ] && cp "$conf" "$conf.before"
     mv "$conf.new" "$conf"
@@ -256,7 +258,8 @@ lab_tunnel() {
   command -v wg >/dev/null || dnf install -y -q wireguard-tools 9>&- >/dev/null 2>&1 || apt-get install -y -qq wireguard-tools 9>&- >/dev/null 2>&1 ||
     { warn "wireguard-tools could not be installed: no tunnel" 2>&1; return 0; }
 
-  # The hub's key never leaves this server; nodes get its public half when they join.
+  # The hub's key never leaves this server; nodes get its public half when they join. Each peer's preshared key
+  # (ADR 0609) comes with the sync from the database, sealed there; this file holds the hub's own part only.
   install -d -m 700 /etc/wireguard
   [ -s "/etc/wireguard/$wg.key" ] || (umask 077 && wg genkey > "/etc/wireguard/$wg.key")
   pub=$(wg pubkey < "/etc/wireguard/$wg.key")
@@ -319,42 +322,41 @@ lab_tunnel() {
   echo "lab tunnel: $LAB_TUNNEL_HOST:$port (UDP), hub $hub; nodes join under Admin console → Lab nodes"
 }
 
-# The lab CA (ADR 0213, lab nodes in the private network: TLS, as for the database and Redis, no
-# tunnel): its key in /etc/academy/lab-ca (root only, never on a node), its
-# certificate in /etc/academy/lab-ca.crt for the nodes (they get it when they join). It signs the
-# door's certificate for this server's private address (an IP SAN; nodes check it). Made once; the
-# door's certificate anew when it no longer fits the address or runs out within 30 days.
+# The lab CA and the door's certificate (ADR 0213 addendum; lifetimes and rotation ADR 0617): deploy/lab-ca.sh, here
+# on every deploy and from academy-lab-ca.timer every day (installed here, as /usr/local/sbin/academy-lab-ca), so
+# they rotate without a deploy. The CA's key stays in /etc/academy/lab-ca (root only, never on a node); the CAs the
+# nodes trust are in /etc/academy/lab-ca.crt (they fetch it every hour through the door).
 LAB_CA_FILE=${ACADEMY_LAB_CA_FILE:-/etc/academy/lab-ca.crt}
 LAB_CA_DIR=${ACADEMY_LAB_CA_DIR:-/etc/academy/lab-ca}
 lab_ca() {
-  local addr=$1 key=$LAB_CA_DIR/ca.key crt=$LAB_CA_DIR/door.crt
-  install -d -m 755 "$(dirname "$LAB_CA_FILE")"
-  install -d -m 700 "$LAB_CA_DIR"
-  if [ ! -s "$key" ] || [ ! -s "$LAB_CA_FILE" ]; then
-    (umask 077 && openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 3650 -subj "/CN=Academy lab CA ($(hostname))" \
-      -addext "basicConstraints=critical,CA:TRUE,pathlen:0" -addext "keyUsage=critical,keyCertSign,cRLSign" \
-      -keyout "$key" -out "$LAB_CA_FILE" 2>/dev/null) || { err "the lab CA could not be made (openssl)" 2>&1; return 1; }
-    chmod 600 "$key"
-    chmod 644 "$LAB_CA_FILE"
-    rm -f "$crt"
-    echo "lab CA: made ($LAB_CA_FILE; its key stays in $LAB_CA_DIR)"
-  fi
-  if [ -s "$crt" ] && openssl verify -CAfile "$LAB_CA_FILE" "$crt" >/dev/null 2>&1 &&
-    openssl x509 -noout -checkip "$addr" -in "$crt" 2>/dev/null | grep -q 'does match' &&
-    openssl x509 -noout -checkend $((30 * 86400)) -in "$crt" >/dev/null 2>&1; then
-    return 0
-  fi
-  printf 'subjectAltName=IP:%s\nextendedKeyUsage=serverAuth\nkeyUsage=critical,digitalSignature\nbasicConstraints=critical,CA:FALSE\n' "$addr" > "$LAB_CA_DIR/door.ext"
-  (umask 077 && openssl req -new -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -subj "/CN=$addr" \
-    -keyout "$LAB_CA_DIR/door.key.new" -out "$LAB_CA_DIR/door.csr" 2>/dev/null &&
-    openssl x509 -req -in "$LAB_CA_DIR/door.csr" -CA "$LAB_CA_FILE" -CAkey "$key" -set_serial "0x$(openssl rand -hex 16)" -days 825 \
-      -extfile "$LAB_CA_DIR/door.ext" -out "$crt.new" 2>/dev/null) ||
-    { rm -f "$LAB_CA_DIR/door.csr" "$LAB_CA_DIR/door.ext" "$LAB_CA_DIR/door.key.new" "$crt.new"; err "the lab door's certificate could not be made (openssl)" 2>&1; return 1; }
-  rm -f "$LAB_CA_DIR/door.csr" "$LAB_CA_DIR/door.ext"
-  chmod 600 "$LAB_CA_DIR/door.key.new"
-  mv -f "$LAB_CA_DIR/door.key.new" "$LAB_CA_DIR/door.key"
-  mv -f "$crt.new" "$crt"
-  echo "lab door: certificate for $addr, signed by $LAB_CA_FILE, until $(openssl x509 -noout -enddate -in "$crt" | sed 's/^notAfter=//')"
+  local dir=$1 addr=$2 unit=${SYSTEMD_DIR:-/etc/systemd/system}
+  ACADEMY_LAB_CA_FILE=$LAB_CA_FILE ACADEMY_LAB_CA_DIR=$LAB_CA_DIR bash "$dir/deploy/lab-ca.sh" "$addr" || return 1
+  install -m 755 "$dir/deploy/lab-ca.sh" /usr/local/sbin/academy-lab-ca
+  cat > "$unit/academy-lab-ca.service" <<EOF
+# Written by the portal's deploy (ADR 0617): the lab CA and the door's certificate, renewed when due.
+[Unit]
+Description=Academy lab CA: rotate the CA and the lab door's certificate when due
+
+[Service]
+Type=oneshot
+Environment=ACADEMY_LAB_CA_FILE=$LAB_CA_FILE ACADEMY_LAB_CA_DIR=$LAB_CA_DIR
+ExecStart=/usr/local/sbin/academy-lab-ca --reload $addr
+EOF
+  cat > "$unit/academy-lab-ca.timer" <<EOF
+# Written by the portal's deploy (ADR 0617).
+[Unit]
+Description=Academy lab CA: every day
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+  systemctl daemon-reload && systemctl enable --quiet --now academy-lab-ca.timer ||
+    warn "the lab CA's timer isn't on: its certificates renew only on a deploy (systemctl status academy-lab-ca.timer)" 2>&1
 }
 
 # What the image registry of before left (ADR 0488; nodes build their images themselves since ADR 0493):
@@ -400,10 +402,10 @@ lab_door() {
   [[ $port =~ ^[0-9]{1,5}$ ]] || { warn "ACADEMY_LAB_DOOR_PORT isn't a port" 2>&1; return 0; }
   command -v nginx >/dev/null || { warn "no nginx: no door for lab nodes" 2>&1; return 0; }
   api_port=$(sed -n 's/^PORT=//p' "$env_file" | head -1)
-  lab_ca "$addr" || return 0
+  lab_ca "$dir" "$addr" || return 0
   lab_registry_gone
-  (umask 077 && sed -e "s#192\.0\.2\.10:4443#$addr:$port#" -e "s#127\.0\.0\.1:4000#127.0.0.1:${api_port:-4000}#" \
-    -e "s#/etc/academy/lab-ca/#$LAB_CA_DIR/#g" "$dir/deploy/nginx-lab-door.conf" > "$site.new")
+  (umask 077 && nginx_tls_file "$dir/deploy/nginx-lab-door.conf" | sed -e "s#192\.0\.2\.10:4443#$addr:$port#" -e "s#127\.0\.0\.1:4000#127.0.0.1:${api_port:-4000}#" \
+    -e "s#/etc/academy/lab-ca/#$LAB_CA_DIR/#g" > "$site.new")
   if ! cmp -s "$site.new" "$site"; then
     [ -f "$site" ] && cp "$site" "$site.before"
     mv "$site.new" "$site"

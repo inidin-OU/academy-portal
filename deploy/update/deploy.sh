@@ -122,10 +122,29 @@ shared_keys() {
     fail "no CONSOLE_KMS_KEY and MAIL_SETTINGS_KEY in $KEYS_DIR: update the admin console first (it makes them); on a server without it, copy $KEYS_DIR from the console's server, root only"
   api_unit_keys
   keys_drop_copies "$env_file"
+  identity_pepper_once
   # SMTP_URL and M365_* in the API's settings are no longer read (the console's Mail sends, ADR 0455).
   if grep -qE '^(SMTP_URL|M365_[A-Z_]+)=.' "$env_file"; then
     echo "note: SMTP_URL and M365_* in $env_file are no longer read (the console's Mail sends, ADR 0455): remove those lines"
   fi
+}
+
+# IDENTITY_PEPPER is a key of its own and required in production (ADR 0619). An API from before without one derived
+# it from JWT_SECRET (sha256 of "identity:" and the secret, as hex): that value is written into its settings once, so
+# the email hashes of the sign-in directory still match. Never a new value: every stored hash would stop matching.
+identity_pepper_once() {
+  [ -n "$env_file" ] && [ -f "$env_file" ] || return 0
+  grep -qE '^IDENTITY_PEPPER=.' "$env_file" && return 0
+  local root
+  # As systemd reads it: the last line, without the line end and one pair of quotes around the value.
+  root=$(sed -n 's/^JWT_SECRET=//p' "$env_file" | tail -1 | tr -d '\r' | sed -E 's/^"(.*)"$/\1/; s/^'\''(.*)'\''$/\1/')
+  if [ -z "$root" ]; then
+    warn "$env_file has neither IDENTITY_PEPPER nor JWT_SECRET: the API won't start in production without IDENTITY_PEPPER (ADR 0619)" 2>&1
+    return 0
+  fi
+  [ -z "$(tail -c1 "$env_file")" ] || echo >> "$env_file"
+  printf 'IDENTITY_PEPPER=%s\n' "$(printf 'identity:%s' "$root" | sha256sum | cut -d' ' -f1)" >> "$env_file"
+  echo "IDENTITY_PEPPER written into $env_file once: the value the API derived from JWT_SECRET so far (ADR 0619)"
 }
 
 # The API's unit reads the key files after its settings: one EnvironmentFile= line each, added to a unit from
@@ -193,8 +212,8 @@ platform_waiting() {
 
 # Before migrating: a pending migration whose header says "-- backup before: <table> …" deletes data for
 # good (ADR 0233). Those of its tables that exist are dumped first (pg_dump, custom format) into
-# /var/backups/academy (ACADEMY_BACKUP_DIR), readable by root only; without the dump the deploy stops
-# before the migration.
+# /var/backups/academy (ACADEMY_BACKUP_DIR), readable by root only, sealed on the way (sealed_dump); without
+# the dump the deploy stops before the migration.
 backup_before_migrate() {
   local url db port container file name tables state out backups=${ACADEMY_BACKUP_DIR:-/var/backups/academy}
   url=$(sed -n 's/^DATABASE_URL=//p' "$env_file" | head -1)
@@ -224,7 +243,7 @@ backup_before_migrate() {
     out=$backups/${name%.sql}-$(date -u +%Y%m%dT%H%M%SZ).dump
     log "Backing up $tables before $name"
     # shellcheck disable=SC2086
-    if ! (umask 077; db_dump "$container" "$db" "$url" "$out" $tables) || [ ! -s "$out" ]; then
+    if ! sealed_dump "$container" "$db" "$url" "$out" $tables; then
       rm -f "$out"
       warn "backup before $name failed: not migrating" 2>&1
       return 1
@@ -287,19 +306,45 @@ db_query() {
   fi
 }
 
-# Tables (schema and rows) into a file, by pg_dump as the API's own role (it owns them and bypasses
-# row-level security), in the PostgreSQL container or here with the API's address.
-db_dump() {
-  local container=$1 db=$2 url=$3 out=$4 table
+# The tables' dump sealed on its way to the disk (ADR 0448): pg_dump's output goes through a pipe into the
+# built checkout's dump-seal-cli.js, which seals it under the platform's file key into $4, so nothing unsealed
+# is written. Exit 3 of the CLI (nothing is sealed here: files not encrypted, which production refuses, or the
+# one update that brings the file keys) is the only case that writes the dump as it is, root only, and says so
+# loudly with what to do (unsealed_dump_notice in deploy/dump-notice.sh, ADR 0623).
+# A failed pg_dump or seal leaves no file and returns 1: the deploy stops before the migration.
+sealed_dump() {
+  local container=$1 db=$2 url=$3 out=$4 rc=0
   shift 4
+  (
+    set +e
+    umask 077
+    db_dump "$container" "$db" "$url" "$@" | (cd apps/api && api_node dist/storage/dump-seal-cli.js seal "$(dirname "$out")" "$(basename "$out")" - >/dev/null)
+    s=("${PIPESTATUS[@]}")
+    [ "${s[1]}" != 3 ] || exit 3
+    [ "${s[0]}" = 0 ] && [ "${s[1]}" = 0 ]
+  ) 9>&- || rc=$?
+  if [ "$rc" = 3 ]; then
+    rc=0
+    (umask 077; db_dump "$container" "$db" "$url" "$@" > "$out") 9>&- || rc=1
+    [ "$rc" != 0 ] || unsealed_dump_notice "$out"
+  fi
+  [ "$rc" = 0 ] && [ -s "$out" ] || { rm -f "$out"; return 1; }
+  [ "$(head -c 4 "$out")" != AEF1 ] || echo "sealed (ADR 0448)"
+}
+
+# Tables (schema and rows) to stdout, by pg_dump as the API's own role (it owns them and bypasses
+# row-level security), in the PostgreSQL container or here with the API's address. Only sealed_dump calls it.
+db_dump() {
+  local container=$1 db=$2 url=$3 table
+  shift 3
   local args=()
   for table in "$@"; do args+=(-t "public.$table"); done
   if [ -n "$container" ]; then
-    docker exec -i "$container" sh -c 'r=$1; d=$2; shift 2; pg_dump -Fc --strict-names -U "$r" -d "$d" "$@"' sh "$(url_role "$url")" "$db" "${args[@]}" > "$out" 9>&-
+    docker exec -i "$container" sh -c 'r=$1; d=$2; shift 2; pg_dump -Fc --strict-names -U "$r" -d "$d" "$@"' sh "$(url_role "$url")" "$db" "${args[@]}" 9>&-
   elif command -v pg_dump >/dev/null; then
-    pg_dump -Fc --strict-names "${args[@]}" "$url" > "$out" 9>&-
+    pg_dump -Fc --strict-names "${args[@]}" "$url" 9>&-
   else
-    warn "pg_dump not found and the database isn't in a container here" 2>&1
+    warn "pg_dump not found and the database isn't in a container here"
     return 1
   fi
 }
@@ -318,7 +363,7 @@ vector_store() {
   db=${url##*/}
   db=${db%%\?*}
   port=$(printf '%s' "$url" | sed -n 's|.*@[^/]*:\([0-9][0-9]*\)/.*|\1|p')
-  # PostgreSQL in a Docker container: pgvector comes with the image (e.g. pgvector/pgvector:pg17).
+  # PostgreSQL in a Docker container: pgvector comes with the image (e.g. pgvector/pgvector:pg18).
   container=$(postgres_container "${port:-5432}")
   if [ -n "$container" ]; then
     vector_in_container "$container" "$db"
@@ -370,6 +415,6 @@ vector_in_container() {
   if [ -n "$version" ]; then
     ok "pgvector $version ready in $db (container $container, $image)"
   else
-    warn "the vector extension could not be created in container $container ($image): use an image with pgvector of the volume's major version, e.g. pgvector/pgvector:pg17; search stays full text" 2>&1
+    warn "the vector extension could not be created in container $container ($image): use an image with pgvector of the volume's major version, e.g. pgvector/pgvector:pg18; search stays full text" 2>&1
   fi
 }

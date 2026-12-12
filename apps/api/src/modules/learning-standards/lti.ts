@@ -20,6 +20,7 @@ import { appendEvent } from "../../events/outbox.js";
 import type { ToolKeys } from "../../lti/keys.js";
 import { complete } from "../learning/routes.js";
 import { author, changed, currentUser, externalContext, versionNow, roundStarted } from "./access.js";
+import { LTI_TOKEN_ALGORITHMS } from "../../auth/jwt-algorithms.js";
 
 const LTI = "https://purl.imsglobal.org/spec/lti/claim/";
 const AGS = "https://purl.imsglobal.org/spec/lti-ags/";
@@ -383,7 +384,7 @@ function registerToolToken(app: FastifyInstance, shared: LtiCtx) {
         issuer: client,
         subject: client,
         audience: base + "/token",
-        algorithms: ["RS256"],
+        algorithms: LTI_TOKEN_ALGORITHMS,
         maxTokenAge: "5m",
         requiredClaims: ["jti", "exp", "iat"],
       }));

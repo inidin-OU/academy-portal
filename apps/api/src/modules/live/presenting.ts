@@ -1,3 +1,4 @@
+// The live session's stage: what is presented, checked and turned into what the room shows.
 import type { z } from "zod";
 import {
   ReadingContent,
@@ -175,7 +176,7 @@ export async function presentedMaterial(tx: Tx, config: Config, user: Claims, id
       select id, hls_key, thumbnail_key from video_assets where id = ${current.videoAssetId} and likeness_revoked_at is null
     `;
     if (!v?.hlsKey) throw notFound("video");
-    const token = signMediaToken(config.jwtSecret, v.id, user.tid);
+    const token = signMediaToken(config.keys.media, v.id, user.tid);
     return {
       kind: "video",
       playbackUrl: `/v1/media/${token}/hls/master.m3u8`,

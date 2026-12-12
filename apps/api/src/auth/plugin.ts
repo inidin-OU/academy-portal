@@ -13,6 +13,8 @@ import {
 } from "@academy/contracts";
 import { forbidden, HttpError } from "../errors.js";
 import { tokenBehind } from "./cookie-session.js";
+import { acceptOlderSessionKeys } from "./session-key-overlap.js";
+import type { PurposeKey } from "../crypto/purpose-keys.js";
 import { announceRevoked, concerns, onRevoked } from "./revocation-bus.js";
 
 /** JWT claims. `tid` (tenant) is what scopes every data access. */
@@ -188,9 +190,10 @@ export const twoFactorRequired = () =>
     "set up two-step sign-in (an authenticator app or a passkey) to use your administrator rights again",
   );
 
-/** The sign-in plugin's options: the JWT secret and lifetime, and the server's answers to its questions. */
+/** The sign-in plugin's options: the session key and lifetime, and the server's answers to its questions. */
 interface AuthOptions {
-  secret: string;
+  /** The session key (ADR 0619): signs every token; older keys verify during the switch's overlap. */
+  key: PurposeKey;
   ttl: string;
   /** Epoch seconds before which this membership's or account's tokens are invalid, if any. */
   revokedBefore?: (claims: Claims) => Promise<number | null>;
@@ -332,7 +335,8 @@ async function routeAllowed(opts: AuthOptions, req: FastifyRequest, reply: Fasti
 
 /** Registers JWT sign-in and the authenticate, authenticateAccount and authenticateCompanion decorators. */
 export const authPlugin = fp(async (app: FastifyInstance, opts: AuthOptions) => {
-  await app.register(fastifyJwt, { secret: opts.secret, sign: { expiresIn: opts.ttl } });
+  await app.register(fastifyJwt, { secret: opts.key.key, sign: { expiresIn: opts.ttl } });
+  acceptOlderSessionKeys(app, opts.key);
   const webOrigin = opts.webOrigin ?? (async () => false);
   app.decorate("webOrigin", webOrigin);
   app.decorate("sessionToken", (req: { headers: { cookie?: string; origin?: string } }, sent: string) =>

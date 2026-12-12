@@ -4,10 +4,24 @@ import { readFileSync } from "node:fs";
 import type { Sql, Tx } from "../db/client.js";
 import { hashNodeToken } from "./dispatch-ticket.js";
 import { registerNode, type LabNodeRow } from "./nodes.js";
+import { newTunnelPsk, openTunnelPsk, sealTunnelPsk } from "./tunnel-psk.js";
+
+/**
+ * The lab CAs in a file (LAB_DOOR_CA_FILE): one CA certificate, or while the CA rotates (ADR 0617) a few of them,
+ * never a key. Throws when it holds anything else.
+ */
+export function readLabCa(file: string): string {
+  const text = readFileSync(file, "utf8").replace(/\r\n/g, "\n");
+  const blocks = text.match(/-----BEGIN CERTIFICATE-----[\s\S]+?-----END CERTIFICATE-----/g) ?? [];
+  if (/PRIVATE KEY/.test(text) || !blocks.length || blocks.length > 4 || blocks.some((b) => !new X509Certificate(b).ca))
+    throw new Error("not one to four CA certificates (alone)");
+  return blocks.join("\n") + "\n";
+}
 
 /**
  * The door from the API's settings (LAB_DOOR_URL, LAB_DOOR_CA_FILE): the lab CA's certificate read
- * once at the start. One that can't be read or isn't a CA: no door, said once in the log.
+ * at the start (and again for each node that asks, node-trust.ts). One that can't be read or isn't a CA: no door,
+ * said once in the log.
  */
 export function labDoorOf(
   door: { url: string; caFile: string } | null,
@@ -15,9 +29,7 @@ export function labDoorOf(
 ): LabDoor | null {
   if (!door) return null;
   try {
-    const ca = readFileSync(door.caFile, "utf8");
-    if (/PRIVATE KEY/.test(ca) || !new X509Certificate(ca).ca) throw new Error("not a CA certificate (alone)");
-    return { url: door.url, ca };
+    return { url: door.url, ca: readLabCa(door.caFile), caFile: door.caFile };
   } catch (err) {
     log.error({ err, caFile: door.caFile }, "the lab door's CA can't be read: no lab node joins through the door");
     return null;
@@ -90,8 +102,10 @@ export const hubAddress = (network: string) => `${prefixOf(network)}.1`;
 export interface LabDoor {
   /** https://<private address>:<port>: the nodes' API paths. */
   url: string;
-  /** The lab CA's certificate (PEM): the only one a node trusts for the door. */
+  /** The lab CA's certificate (PEM; a few while it rotates, ADR 0617): the only ones a node trusts for the door. */
   ca: string;
+  /** Where it is read from: read again for each node that asks (node-trust.ts), so a rotation needs no restart. */
+  caFile?: string;
 }
 
 /** A private IPv4 address (RFC 1918): where our nodes sit. */
@@ -127,7 +141,9 @@ export function checkDispatchCert(pem: string, address: string, now = new Date()
     (key.asymmetricKeyType === "ec" &&
       ["prime256v1", "secp384r1", "secp521r1"].includes(String(key.asymmetricKeyDetails?.namedCurve))) ||
     (key.asymmetricKeyType === "rsa" && (key.asymmetricKeyDetails?.modulusLength ?? 0) >= 2048) ||
-    key.asymmetricKeyType === "ed25519";
+    key.asymmetricKeyType === "ed25519" ||
+    // ML-DSA (stage 3 of the post-quantum plan): a key-type change is just another rotation (ADR 0617).
+    ["ml-dsa-65", "ml-dsa-87"].includes(String(key.asymmetricKeyType));
   if (!strong) throw new JoinError("join_bad_request", "the dispatch certificate's key is too weak");
   if (
     new Date(cert.validFrom).getTime() > now.getTime() + 5 * 60_000 ||
@@ -162,14 +178,16 @@ async function lockOpenJoin(tx: Tx, token: string) {
 
 /**
  * A server joins with its token: the node is registered (a node of that name that was removed
- * comes back), it gets the lowest free address of the tunnel, and the token is used up.
+ * comes back), it gets the lowest free address of the tunnel and a new preshared key (ADR 0609, sealed
+ * with `masterKey`), and the token is used up. The key is returned once, for the join's answer.
  */
 export async function joinNode(
   sql: Sql,
   tunnel: LabTunnel,
   token: string,
   wgPublicKey: string,
-): Promise<{ node: LabNodeRow; nodeToken: string; tunnelIp: string }> {
+  masterKey: Buffer,
+): Promise<{ node: LabNodeRow; nodeToken: string; tunnelIp: string; presharedKey: string }> {
   if (!WG_KEY.test(wgPublicKey)) throw new JoinError("join_invalid", "not a WireGuard public key");
   return sql.begin(async (tx) => {
     const join = await lockOpenJoin(tx, token);
@@ -199,11 +217,14 @@ export async function joinNode(
       address: `http://${tunnelIp}:${NODE_DISPATCH_PORT}`,
       assigned: join.assigned,
     });
+    const presharedKey = newTunnelPsk();
+    const sealed = sealTunnelPsk(masterKey, presharedKey, wgPublicKey);
     const [joined] = await tx<LabNodeRow[]>`
-      update lab_nodes set tunnel_ip = ${tunnelIp}, wg_public_key = ${wgPublicKey}, joined_at = now() where id = ${node.id} returning *
+      update lab_nodes set tunnel_ip = ${tunnelIp}, wg_public_key = ${wgPublicKey}, wg_psk_sealed = ${sealed},
+        joined_at = now() where id = ${node.id} returning *
     `;
     await tx`update lab_node_joins set used_at = now(), node_id = ${node.id} where id = ${join.id}`;
-    return { node: joined!, nodeToken, tunnelIp };
+    return { node: joined!, nodeToken, tunnelIp, presharedKey };
   });
 }
 
@@ -211,8 +232,8 @@ export async function joinNode(
  * A server in the private network joins with its token, its private address and its dispatch
  * certificate (checked by checkDispatchCert first): the node is registered at
  * https://<address>:7071 (a node of that name that was removed comes back), the certificate is
- * pinned, and the token is used up. Renewing a node's certificate: a new join after removing it
- * (removing drops the old certificate). No two nodes share an address.
+ * pinned, and the token is used up. The node renews its certificate itself before it runs out
+ * (node-trust.ts, ADR 0617); removing the node drops it. No two nodes share an address.
  */
 export async function joinNodeInternal(
   sql: Sql,
@@ -245,7 +266,7 @@ export async function joinNodeInternal(
     // A removed node of another name may still hold the address in the unique column.
     await tx`update lab_nodes set tunnel_ip = null where tunnel_ip = ${address}::inet and id <> ${node.id}`;
     const [joined] = await tx<LabNodeRow[]>`
-      update lab_nodes set tunnel_ip = ${address}::inet, wg_public_key = null, dispatch_cert = ${cert}, joined_at = now()
+      update lab_nodes set tunnel_ip = ${address}::inet, wg_public_key = null, wg_psk_sealed = null, dispatch_cert = ${cert}, joined_at = now()
       where id = ${node.id} returning *
     `;
     await tx`update lab_node_joins set used_at = now(), node_id = ${node.id} where id = ${join.id}`;
@@ -258,26 +279,59 @@ export function nodeDoorConfig(door: LabDoor, address: string): { apiUrl: string
   return { apiUrl: door.url, ca: door.ca, listen: `${address}:${NODE_DISPATCH_PORT}` };
 }
 
-/** The hub's peers: every joined node that isn't removed. */
-export async function tunnelPeers(sql: Sql): Promise<{ name: string; publicKey: string; ip: string }[]> {
-  return sql<{ name: string; publicKey: string; ip: string }[]>`
-    select name, wg_public_key as public_key, host(tunnel_ip) as ip from lab_nodes
+/** A peer of the hub: its node's name, WireGuard key, tunnel address and preshared key (ADR 0609, a must since ADR 0617). */
+export interface TunnelPeer {
+  name: string;
+  publicKey: string;
+  ip: string;
+  presharedKey: string;
+}
+
+/**
+ * The hub's peers: every joined node that isn't removed, with its preshared key opened with `masterKey`. A node
+ * without a preshared key (it joined before ADR 0609) is no peer any more (ADR 0617): its tunnel would carry no
+ * post-quantum protection. It is named in `left` (the sync logs it, the console shows it) until it joins again. A key
+ * that can't be opened (another master key) leaves the peer out too: no tunnel without its key.
+ */
+export async function tunnelPeers(sql: Sql, masterKey: Buffer): Promise<TunnelPeer[] & { left?: string[] }> {
+  const rows = await sql<{ name: string; publicKey: string; ip: string; wgPskSealed: Buffer | null }[]>`
+    select name, wg_public_key as public_key, host(tunnel_ip) as ip, wg_psk_sealed from lab_nodes
     where wg_public_key is not null and tunnel_ip is not null and status <> 'removed' order by tunnel_ip
   `;
+  const left: string[] = [];
+  const peers = rows.flatMap(({ wgPskSealed, ...peer }): TunnelPeer[] => {
+    if (!wgPskSealed) {
+      left.push(peer.name);
+      return [];
+    }
+    try {
+      return [{ ...peer, presharedKey: openTunnelPsk(masterKey, wgPskSealed, peer.publicKey) }];
+    } catch {
+      return [];
+    }
+  });
+  return Object.assign(peers, { left });
 }
 
-/** The peers as WireGuard configuration, for `wg syncconf` on the hub. */
-export function peersConfig(peers: { name: string; publicKey: string; ip: string }[]): string {
-  return peers.map((p) => `# ${p.name}\n[Peer]\nPublicKey = ${p.publicKey}\nAllowedIPs = ${p.ip}/32\n`).join("\n");
+/** The peers as WireGuard configuration, for `wg syncconf` on the hub: each with its preshared key. */
+export function peersConfig(peers: TunnelPeer[]): string {
+  return peers
+    .map(
+      (p) =>
+        `# ${p.name}\n[Peer]\nPublicKey = ${p.publicKey}\nPresharedKey = ${p.presharedKey}\nAllowedIPs = ${p.ip}/32\n`,
+    )
+    .join("\n");
 }
 
-/** What a node's installer writes from the join's answer: its tunnel and its agent's settings. */
+/** What a node's installer writes from the join's answer: its tunnel (with its preshared key) and its agent's settings. */
 export function nodeTunnelConfig(
   tunnel: LabTunnel,
   tunnelIp: string,
+  presharedKey: string,
 ): {
   address: string;
   hubKey: string;
+  presharedKey: string;
   endpoint: string;
   hubAddress: string;
   apiUrl: string;
@@ -287,6 +341,7 @@ export function nodeTunnelConfig(
   return {
     address: `${tunnelIp}/32`,
     hubKey: tunnel.hubKey,
+    presharedKey,
     endpoint: tunnel.endpoint,
     hubAddress: hub,
     apiUrl: `http://${hub}:${tunnel.apiPort}`,

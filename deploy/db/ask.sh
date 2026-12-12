@@ -35,8 +35,15 @@ db_questions() {
   answer DB_HOST "The database server's address" "${DB_DEFAULT_HOST:-}"
   answer DB_PORT "Its port" "${DB_DEFAULT_PORT:-5432}"
   answer DB_NAME "The database's name" "${DB_DEFAULT_NAME:-academy}"
-  answer DB_SSLMODE "TLS to it (require, verify-full or disable)" "${DB_DEFAULT_SSLMODE:-require}"
-  case $DB_SSLMODE in require | verify-full | disable) ;; *) fail "DB_SSLMODE is require, verify-full or disable" ;; esac
+  # Past this machine only verify-full (ADR 0615): the API refuses any other sslmode there.
+  local mode=${DB_DEFAULT_SSLMODE:-verify-full}
+  case $DB_HOST in localhost | 127.* | ::1) ;; *) mode=verify-full ;; esac
+  answer DB_SSLMODE "TLS to it (verify-full; require or disable only for a database on this machine)" "$mode"
+  case $DB_SSLMODE in require | verify-full | disable) ;; *) fail "DB_SSLMODE is verify-full, require or disable" ;; esac
+  case $DB_HOST in
+    localhost | 127.* | ::1) ;;
+    *) [ "$DB_SSLMODE" = verify-full ] || fail "DB_SSLMODE=$DB_SSLMODE: the database server $DB_HOST is another machine, so only verify-full (TLS with its certificate checked against its CA)" ;;
+  esac
   DB_SSL_CA_FILE=${DB_SSL_CA_FILE:-${DB_CA_FILE:-}}
   if [ "$DB_SSLMODE" = verify-full ]; then
     answer DB_SSL_CA_FILE "The database server's CA certificate (a file on this machine)" "${DB_DEFAULT_CA_FILE:-}"

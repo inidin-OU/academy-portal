@@ -25,7 +25,7 @@ const bash =
 const posix = (p: string) => p.replace(/\\/g, "/");
 const unix = (p: string) => posix(p).replace(/^([A-Za-z]):/, (_, d: string) => `/${d.toLowerCase()}`);
 
-function setUp(databaseUrl: string, relayEnv?: string) {
+function setUp(databaseUrl: string, relayEnv?: string, keygen = "k") {
   const dir = posix(mkdtempSync(join(tmpdir(), "relay-node-")));
   mkdirSync(`${dir}/release/apps/relay/dist`, { recursive: true });
   mkdirSync(`${dir}/release/deploy`, { recursive: true });
@@ -48,7 +48,7 @@ function setUp(databaseUrl: string, relayEnv?: string) {
     `psql() { :; }`,
     // relay_node sends its output to /dev/null: the call is told on stderr.
     `superuser_psql() { cat >/dev/null; echo "superuser_psql $*" >&2; }`,
-    `node() { echo "RELAY_NODE_KEY=k"; }`,
+    `node() { echo "RELAY_NODE_KEY=${keygen}"; }`,
     `systemctl() { echo "systemctl $*"; }`,
     `nginx() { :; }`,
     `nginx_site() { echo "nginx_site $2"; }`,
@@ -61,6 +61,7 @@ function setUp(databaseUrl: string, relayEnv?: string) {
   ].join("\n");
   const r = spawnSync(bash, ["-c", script], { encoding: "utf8" });
   return {
+    relayEnv: existsSync(`${dir}/relay.env`) ? readFileSync(`${dir}/relay.env`, "utf8") : "",
     out: `${r.stdout}${r.stderr}`,
     unit: existsSync(`${dir}/academy-relay.service`) ? readFileSync(`${dir}/academy-relay.service`, "utf8") : "",
   };
@@ -90,6 +91,21 @@ describe("the relay node with the database elsewhere (relay_node)", { timeout: 6
     expect(r.out).toContain("nginx_site relay.academy.example.test");
     expect(r.out).toContain("relay_status 4180 relay.academy.example.test");
     expect(r.unit).toMatch(/ExecStart=\S*node \S*\/release\/apps\/relay\/dist\/main\.js/);
+  });
+
+  it("replaces a node key from before the post-quantum keys once, and keeps a hybrid one (ADR 0610)", () => {
+    const r = setUp(remoteDb, relayEnv, "v2.newx.newk");
+    expect(r.out).toContain("its key is now the post-quantum hybrid");
+    expect(r.relayEnv).toContain("RELAY_NODE_KEY=v2.newx.newk\n");
+    expect(r.relayEnv).not.toContain("RELAY_NODE_KEY=k\n");
+    expect(r.relayEnv.replace("RELAY_NODE_KEY=v2.newx.newk", "RELAY_NODE_KEY=k")).toBe(relayEnv);
+    const kept = setUp(remoteDb, relayEnv.replace("RELAY_NODE_KEY=k", "RELAY_NODE_KEY=v2.own.key"), "v2.newx.newk");
+    expect(kept.out).not.toContain("post-quantum");
+    expect(kept.relayEnv).toContain("RELAY_NODE_KEY=v2.own.key\n");
+    // keygen without a hybrid key: the old line stays and the deploy says why the node gets no sessions.
+    const failed = setUp(remoteDb, relayEnv, "k2");
+    expect(failed.out).toContain("!! relay node: no post-quantum key could be made");
+    expect(failed.relayEnv).toBe(relayEnv);
   });
 
   it("waits for relay.env, and takes none whose database is on this machine", () => {

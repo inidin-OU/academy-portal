@@ -105,7 +105,7 @@ flowchart LR
     D[Docs site<br/>Starlight]
   end
   subgraph data[Data]
-    PG[(PostgreSQL 17<br/>row-level security)]
+    PG[(PostgreSQL 18<br/>row-level security)]
     R[(Redis Streams)]
   end
   C[admin<br/>admin console]
@@ -124,7 +124,7 @@ process with a module per area and zod contracts shared with the web app. Events
 transactional outbox. Read more in [Architecture](docs/architecture.md) and in more than 400
 architecture decision records.
 
-**Built with** TypeScript, Fastify 5, Next.js 16 and React 19, Tailwind, PostgreSQL 17 with
+**Built with** TypeScript, Fastify 5, Next.js 16 and React 19, Tailwind, PostgreSQL 18 with
 pgvector, Redis, LiveKit, Starlight and pnpm workspaces.
 
 ## Documentation

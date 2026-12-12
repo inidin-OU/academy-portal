@@ -1,4 +1,6 @@
+// The portal's connector host: runs the cloud connectors organisations chose (ADR 0016, ADR 0610).
 import { connectorPaths } from "@academy/connector-protocol";
+import { applyPqTlsDefaults, flushHandshakesEvery, type HandshakeRecord } from "@academy/pq-tls";
 import { ConnectorRuntime, type Connector, type Log } from "@academy/connector-sdk";
 import { createConfluence } from "@academy/connector-confluence";
 import { createDrive } from "@academy/connector-gdrive";
@@ -9,14 +11,32 @@ import { createSharePoint } from "@academy/connector-sharepoint";
  * The portal's connector host (ADR 0016): runs the connectors organisations chose to have the
  * portal run (cloud sources), each as its own runtime with its own channel, signed in with the
  * host's secret and the connector's id. Their settings, credentials included, come from the portal.
- * Connectors run here reach only public https addresses.
+ * Connectors run here reach only public https addresses, over TLS 1.3 with the post-quantum
+ * hybrid first (the portal's ADR 0610).
  */
+applyPqTlsDefaults();
 const portalUrl = (process.env.PORTAL_URL ?? "http://127.0.0.1:4000").replace(/\/$/, "");
 const secret = process.env.CONNECTOR_HOST_SECRET;
 if (!secret) {
   console.error("CONNECTOR_HOST_SECRET is not set (the same value as in the API's settings)");
   process.exit(2);
 }
+
+/** Sends the host's outgoing handshakes to the portal, which writes them for the post-quantum overview (ADR 0628). */
+async function reportHandshakes(records: HandshakeRecord[]) {
+  if (!records.length) return;
+  const res = await fetch(`${portalUrl}${connectorPaths.tlsHandshakes}`, {
+    method: "POST",
+    headers: { authorization: `Bearer ${secret}`, "content-type": "application/json" },
+    body: JSON.stringify(records),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!res.ok) throw new Error(`the portal answered ${res.status}`);
+}
+flushHandshakesEvery(reportHandshakes, (err) =>
+  console.warn(`connector host: TLS handshakes not reported: ${String(err)}`),
+);
+
 // Development only: a local S3 (MinIO) or Graph stand-in.
 const reach = { publicOnly: process.env.CONNECTOR_HOST_REACH_PRIVATE !== "true" };
 

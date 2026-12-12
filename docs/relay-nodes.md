@@ -8,7 +8,7 @@ A node is its own process (`apps/relay`), stateless per session. The main server
 
 1. The browser asks the API for a live session. The API checks the person's rules (minors, restriction of AI processing), the operator's approval of the provider (ADR 0311), minutes and limits.
 2. The API mints the provider's short-lived session secret (minutes; never the account's key) and picks a node: enabled, beat in the last 45 seconds, with room, the API's region first, then the least loaded.
-3. The API writes a `relay_sessions` row: the node, who (ids only), provider, mode, the provider's host, the SHA-256 of a one-time ticket, and the secret **sealed to that node's key** (X25519, AES-256-GCM, bound to the row). The browser gets only the node's address and the ticket, valid for 60 seconds.
+3. The API writes a `relay_sessions` row: the node, who (ids only), provider, mode, the provider's host, the SHA-256 of a one-time ticket, and the secret **sealed to that node's key** (X25519 with ML-KEM-768, post-quantum since ADR 0610; AES-256-GCM, bound to the row). The browser gets only the node's address and the ticket, valid for 60 seconds.
 4. The browser opens `wss://<node>/v1/session` and sends the ticket as its first message (never in the address, so no log holds it). The node takes the row once: the ticket and the sealed secret are cleared in the same statement. Another node, a changed or used ticket, or a late one: closed (4401).
 5. The node opens the secret with its private key and connects to the provider's endpoint named there, **only if its host is the provider's own** (`api.openai.com`, `api.mistral.ai`, or one the operator added for that provider). Never a URL from the browser: the node is no open proxy.
 6. Audio goes as binary PCM16 frames, a short list of events as JSON, both ways. The browser can't change the session the API set up (instructions, model, voice); the provider's session details don't come back.
@@ -42,6 +42,12 @@ LiveKit must be set up (`LIVEKIT_URL`, `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`),
 
 DNS: an A/AAAA record `relay.<base host>` pointing at the server, before the deploy.
 
+**The node key** is post-quantum since ADR 0610: `RELAY_NODE_KEY=v2.<X25519>.<ML-KEM-768>`.
+- The first deploy after it replaces an older key in `/etc/academy/relay.env` once and restarts the node.
+- A node on another server needs a new key from its operator, made with `node dist/main.js keygen` and put into its `relay.env` in place of the old line. Then restart `academy-relay`.
+- Until then the node logs that it gets no new sessions, and the API sends them to the other nodes.
+- On its first beat the node writes its ML-KEM key into `relay_node_kem_keys`; its role needs `select, insert` there (`deploy/db/grants.sql` and the deploy give it).
+
 **With the database on a server of its own** (a provision, ADR 0444) the portal server is never the database's superuser:
 - The role `academy_relay` comes from `deploy/db/setup.sh` (`deploy/db/relay-role.sql`), made over the network with the admin access; its rights on the relay's tables from `deploy/db/grants.sql`, which every update applies as the portal's own role after the migrations.
 - Its address lands in `CONFIG_DIR/database.env` (`/etc/academy/portal/database.env`) as `RELAY_DATABASE_URL`. `install.sh` writes `/etc/academy/relay.env` from it, with `RELAY_DATABASE_SSL_CA_FILE` set to the database server's CA (`DB_CA_FILE`).
@@ -65,7 +71,7 @@ The console's (`platform.relay_nodes`, its migration 0024; on an installation ma
 | `region` | The API prefers nodes of its own `REGION` |
 | `public_url` | Where browsers connect (`wss://…`, no path) |
 | `capacity` | Sessions at once (a live avatar counts twice) |
-| `public_key` | The node's X25519 public key (base64 SPKI): what the API seals to |
+| `public_key` | The node's key in compact form: `v2.<X25519 SPKI>.<SHA-256 of its ML-KEM-768 key>` (base64url). The ML-KEM key itself is in the portal's `relay_node_kem_keys` under that hash; the API seals to both together. A key without `v2.` (X25519 alone, from before ADR 0610) gets no new sessions |
 | `enabled` | Set by the operator in the console; a node never changes it itself |
 | `version` | What the node reported (`RELAY_VERSION`) |
 | `active_sessions` | Open connections at the last beat (a live avatar counts twice) |

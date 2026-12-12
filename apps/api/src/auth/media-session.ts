@@ -1,7 +1,9 @@
+// The media session: a cookie or a signed pass in the address that opens media files for a signed-in viewer (ADR 0337).
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Redis } from "ioredis";
 import type { Claims } from "./plugin.js";
+import type { PurposeKey } from "../crypto/purpose-keys.js";
 
 /**
  * The media cookie (ADR 0337): pictures, films, downloads and learning content need a session, also
@@ -90,18 +92,22 @@ const passSignature = (secret: string, payload: string) =>
   createHmac("sha256", secret).update(`media_pass:${payload}`).digest();
 
 /** A pass for `path` (or, ending in "/", every path under it) of this media session, until `end` (epoch seconds). */
-export function signMediaPass(secret: string, sessionId: string, path: string, end: number): string {
+export function signMediaPass(secret: PurposeKey, sessionId: string, path: string, end: number): string {
   const payload = b64(JSON.stringify({ h: sha(sessionId), p: path, e: end } satisfies PassClaims));
-  return `${payload}.${passSignature(secret, payload).toString("base64url")}`;
+  return `${payload}.${passSignature(secret.key, payload).toString("base64url")}`;
 }
 
 /** The pass's claims when it is signed, not expired and names `path`; else null. */
-export function verifyMediaPass(secret: string, pass: string, path: string): PassClaims | null {
+export function verifyMediaPass(secret: PurposeKey, pass: string, path: string): PassClaims | null {
   const [payload, sig] = pass.split(".");
   if (!payload || !sig) return null;
   const given = Buffer.from(sig, "base64url");
-  const expected = passSignature(secret, payload);
-  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
+  // The pass key, and the old one while the switch's overlap lasts (ADR 0619).
+  const signed = secret.accepted().some((key) => {
+    const expected = passSignature(key, payload);
+    return given.length === expected.length && timingSafeEqual(given, expected);
+  });
+  if (!signed) return null;
   try {
     const c = JSON.parse(Buffer.from(payload, "base64url").toString()) as PassClaims;
     if (typeof c.h !== "string" || typeof c.p !== "string" || typeof c.e !== "number" || c.e * 1000 <= Date.now())
@@ -137,7 +143,7 @@ const playsAWhile = (path: string) => path.startsWith("/v1/course-audio/") || pa
  */
 export async function openMediaPasses(
   redis: Redis,
-  secret: string,
+  secret: PurposeKey,
   claims: SessionClaims,
   paths: string[],
 ): Promise<{ prefixes: string[] }> {
@@ -241,7 +247,7 @@ export const clearedApiMediaCookies = (): string[] =>
  * Who is looking: the session of the bearer token, or the media session of the cookie, checked
  * again (not expired, of this cell, not revoked). Null without either.
  */
-export function mediaViewers(app: FastifyInstance, redis: Redis, secret: string) {
+export function mediaViewers(app: FastifyInstance, redis: Redis, secret: PurposeKey) {
   // Checked at every use, like a bearer token: signing out everywhere ends the cookie at once.
   async function fromSession(key: string): Promise<Claims | null> {
     const raw = await redis.get(key);

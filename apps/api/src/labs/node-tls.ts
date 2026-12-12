@@ -1,39 +1,57 @@
+// The API's TLS to a lab node's dispatch server: the pinned certificate, TLS 1.3 and the hybrid key exchange only.
 import { X509Certificate } from "node:crypto";
 import { request as httpsRequest } from "node:https";
 import { checkServerIdentity, type PeerCertificate } from "node:tls";
 import type { ClientOptions } from "ws";
+import { ownPeerTls, type PqTls } from "@academy/pq-tls";
 
 /**
  * The API's connections to a lab node's dispatch server (ADR 0213, private-network addendum). Over
  * the loopback or the tunnel they stay plain HTTP. In the private network the address is https and
  * the node's certificate is pinned (lab_nodes.dispatch_cert, from its join): the connection counts
  * only when the node shows exactly that certificate, for its address. An https node without a
- * pinned certificate is never connected to.
+ * pinned certificate is never connected to. The certificate rotates (ADR 0617): for a day after the node
+ * handed in its next one, the one before counts too, while the node switches over.
  */
 
 interface PinnedNode {
   name: string;
   address: string | null;
   dispatchCert: string | null;
+  dispatchCertPrevious?: string | null;
+  dispatchCertPreviousUntil?: Date | null;
 }
 
-/** TLS options for a node: trust only its pinned certificate, and check that it is exactly that one. */
+/** The certificates a node may show now: the pinned one, and the one before while its day lasts. */
+export function pinnedCerts(node: PinnedNode, now = new Date()): string[] {
+  const before =
+    node.dispatchCertPrevious && node.dispatchCertPreviousUntil && node.dispatchCertPreviousUntil > now
+      ? [node.dispatchCertPrevious]
+      : [];
+  return node.dispatchCert ? [node.dispatchCert, ...before] : [];
+}
+
+/**
+ * TLS options for a node: trust only its pinned certificate, and check that it is exactly that one;
+ * TLS 1.3 with the post-quantum hybrid only (ADR 0610).
+ */
 export function nodeTls(
   node: PinnedNode,
-): { ca: string; checkServerIdentity: (host: string, cert: PeerCertificate) => Error | undefined } | null {
+): ({ ca: string; checkServerIdentity: (host: string, cert: PeerCertificate) => Error | undefined } & PqTls) | null {
   if (!node.address?.startsWith("https://")) return null;
-  if (!node.dispatchCert) throw new Error(`the lab node ${node.name} has no pinned certificate: not connected`);
-  const pinned = new X509Certificate(node.dispatchCert).fingerprint256;
-  return {
-    ca: node.dispatchCert,
-    checkServerIdentity: (host, cert) => {
+  const certs = pinnedCerts(node);
+  if (!certs.length) throw new Error(`the lab node ${node.name} has no pinned certificate: not connected`);
+  const pinned = new Set(certs.map((c) => new X509Certificate(c).fingerprint256));
+  return ownPeerTls({
+    ca: certs.join("\n"),
+    checkServerIdentity: (host: string, cert: PeerCertificate) => {
       const wrong = checkServerIdentity(host, cert);
       if (wrong) return wrong;
-      return cert.fingerprint256 === pinned
+      return pinned.has(cert.fingerprint256)
         ? undefined
         : new Error(`the lab node ${node.name} showed another certificate than the one pinned`);
     },
-  };
+  });
 }
 
 /** What the API reads of a node's answer. */
@@ -73,10 +91,8 @@ export async function nodeFetch(node: PinnedNode, path: string, init: NodeReques
         path: `${target.pathname}${target.search}`,
         method: init.method,
         headers: { ...init.headers, ...(body ? { "content-length": String(body.length) } : {}) },
-        ca: tls.ca,
-        checkServerIdentity: tls.checkServerIdentity,
-        // TLS 1.3 only, as the door.
-        minVersion: "TLSv1.3",
+        // The pinned certificate, TLS 1.3 and the hybrid only (nodeTls).
+        ...tls,
         signal: init.signal,
       },
       (res) => {

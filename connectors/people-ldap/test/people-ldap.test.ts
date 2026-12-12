@@ -82,4 +82,9 @@ describe("Active Directory / LDAP people", () => {
     const [p] = toPeople([{ dn: "uid=dee,ou=people,dc=ex", entryUUID: "5f0c-uuid", mail: "dee@ex.org" }], "entryUUID");
     expect(p).toMatchObject({ externalId: "5f0c-uuid", active: true });
   });
+
+  it("refuses plain ldap:// before connecting (ADR 0610)", async () => {
+    const settings = { url: "ldap://dc01.example.local", baseDn: "DC=ex,DC=local", bindDn: "x", bindPassword: "y" };
+    await expect(peopleLdap.test(settings as never)).rejects.toThrow(/starts with ldaps:/);
+  });
 });

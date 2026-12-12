@@ -9,6 +9,7 @@ import { registerConfig } from "./connector-api/config.js";
 import { connectorApiContext, type ConnectorApiDeps as Deps } from "./connector-api/context.js";
 import { registerDocumentDeletes, registerDocumentUpserts } from "./connector-api/documents.js";
 import { registerFileRoutes } from "./connector-api/files.js";
+import { registerHostHandshakes } from "./connector-api/host.js";
 import { registerRunReports, registerSourceState } from "./connector-api/sources.js";
 
 export { MAX_FETCH_BYTES, fetchKeys, peopleKeys, statusKey } from "./connector-api/context.js";
@@ -21,6 +22,7 @@ export async function connectorApiRoutes(app: FastifyInstance, { sql, redis, key
   const ctx = connectorApiContext({ sql, redis, keyring, config, relay, intake });
 
   registerConfig(app, ctx);
+  registerHostHandshakes(app, ctx);
   registerSourceState(app, ctx);
   registerDocumentUpserts(app, ctx);
   registerDocumentDeletes(app, ctx);

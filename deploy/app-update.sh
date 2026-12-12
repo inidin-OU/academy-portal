@@ -33,6 +33,10 @@
 # shellcheck source=deploy/ui.sh
 declare -F ui_end >/dev/null || . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/ui.sh"
 
+# The loud notice for a dump kept unsealed (ADR 0623), shared with deploy/update/deploy.sh.
+# shellcheck source=deploy/dump-notice.sh
+command -v unsealed_dump_notice >/dev/null 2>&1 || . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/dump-notice.sh"
+
 app_dir() { printf '%s' "${APP_DIR:-/opt/academy/portal}"; }
 app_backups() { printf '%s' "${BACKUP_DIR:-/var/backups/academy/portal}"; }
 
@@ -63,6 +67,16 @@ app_db() {
     export PGAPPNAME=academy-portal-update PGCONNECT_TIMEOUT=10
     "$@"
   )
+}
+
+# PostgreSQL and Redis past this machine only with a checked certificate (ADR 0615): the new API refuses to
+# start otherwise. The build's own check (src/db/connection-tls-cli.ts) sets a database URL beside the server's
+# CA to sslmode=verify-full and names any other, before anything changes. The relay node's settings the same
+# way: the relay checks its database URL at its start too.
+app_connection_tls() {
+  local relay=${ACADEMY_RELAY_CONF:-/etc/academy/relay.env}
+  api_node "$dir/apps/api/dist/db/connection-tls-cli.js" "$env_file" || return 1
+  [ ! -f "$relay" ] || api_node "$dir/apps/api/dist/db/connection-tls-cli.js" "$relay"
 }
 
 # How many of a release's migrations the database hasn't applied yet. Asked in two steps: PostgreSQL
@@ -150,7 +164,11 @@ public
       return 1
     fi
     echo "backup: $(du -h "$file" | cut -f1)" >&2
-    app_seal_dump "$file" "$(app_dir)/releases/$commit"
+    if ! app_seal_dump "$file" "$(app_dir)/releases/$commit"; then
+      rm -f "$out" "$stem".platform.dump "$stem".admin.dump "$stem".site.dump
+      warn "not migrating: no backup is kept unsealed (ADR 0623). Fix the seal (the line above says why), then run the update again"
+      return 1
+    fi
   done
   app_prune_dumps
   printf '%s' "$out"
@@ -171,17 +189,28 @@ app_prune_dumps() {
 }
 
 # The dump sealed like the stored files (ADR 0448): the platform's file key, which the KMS opens,
-# through the release's CLI. Where nothing is sealed (encryption off, or the update that brings the
-# file keys) it stays as it is, root only.
+# through the release's CLI. Only where no seal key is set up yet (exit 3: encryption off, or the update
+# that brings the file keys) does it stay as it is, root only, and the update says so loudly: the way back
+# must not be lost. Any other failure (the CLI missing, the KMS, the disk) removes the dump and every
+# partial file and returns 1, so the update stops before the migration (owner's decision of 11.12., ADR 0623).
 app_seal_dump() {
   local out=$1 release=$2 rc=0
-  [ -f "$release/apps/api/dist/storage/dump-seal-cli.js" ] || return 0
-  mv -f "$out" "$out.plain" || return 0
+  if [ ! -f "$release/apps/api/dist/storage/dump-seal-cli.js" ]; then
+    rm -f "$out"
+    warn "the backup can't be sealed: $release has no dump-seal-cli.js"
+    return 1
+  fi
+  mv -f "$out" "$out.plain" || { rm -f "$out"; err "the backup can't be sealed: $out can't be moved aside"; return 1; }
   (umask 077; cd "$release/apps/api" && api_node dist/storage/dump-seal-cli.js seal "$(dirname "$out")" "$(basename "$out")" "$out.plain" >/dev/null) 9>&- || rc=$?
-  if [ "$rc" = 0 ]; then echo "backup sealed (ADR 0448)" >&2; return 0; fi
-  mv -f "$out.plain" "$out"
-  [ "$rc" = 3 ] || warn "the backup couldn't be sealed: it stays unsealed, root only ($out)"
-  return 0
+  if [ "$rc" = 0 ] && [ -s "$out" ] && [ ! -e "$out.plain" ]; then echo "backup sealed (ADR 0448)" >&2; return 0; fi
+  if [ "$rc" = 3 ]; then
+    mv -f "$out.plain" "$out"
+    unsealed_dump_notice "$out" >&2
+    return 0
+  fi
+  rm -f "$out" "$out.plain"
+  warn "the backup couldn't be sealed (dump-seal-cli.js exit $rc): it is removed, nothing unsealed is kept"
+  return 1
 }
 
 # Whether a file is sealed (ADR 0448: it starts with AEF1).
@@ -201,12 +230,15 @@ app_other_dumps() {
 # does), so `pg_restore --clean` stopped at DROP SCHEMA public ("must be owner of schema public").
 # Instead, in one transaction: everything in public the role owns is dropped (also what a migration of the failed update made,
 # so the next update can make it again), then the dump's objects are made again, without the entries of the schema itself.
+# Nor other roles' default privileges in public (the console's academy_admin has some there): the role may not change them
+# ("permission denied to change default privileges"), and as nothing here drops them they stay as they are.
 # $1 the dump, $2 the drop statement below.
 # shellcheck disable=SC2016
 APP_RESTORE_SH='set -o pipefail
 l=$(mktemp) s=$(mktemp)
 trap '"'"'rm -f "$l" "$s"'"'"' EXIT
-pg_restore -l "$1" | grep -v -E "^[0-9]+; [0-9]+ [0-9]+ (SCHEMA|COMMENT|ACL) - (SCHEMA )?public " > "$l" || exit 1
+pg_restore -l "$1" | grep -v -E "^[0-9]+; [0-9]+ [0-9]+ (SCHEMA|COMMENT|ACL) - (SCHEMA )?public " |
+  awk -v u="$PGUSER" '"'"'!($4 == "DEFAULT" && $5 == "ACL" && $NF != u)'"'"' > "$l" || exit 1
 pg_restore -L "$l" -f "$s" "$1" || exit 1
 psql -X -q -o /dev/null -v ON_ERROR_STOP=1 --single-transaction -d "$PGDATABASE" -c "$2" -f "$s"'
 APP_DROP_OWN_SQL="do \$\$ declare r record; begin
@@ -378,6 +410,7 @@ app_main() {
   local docs_url
   docs_url=$(setting DOCS_SITE_URL)
   DOCS_SITE_URL=$docs_url DOCS_API_URL=${api_url:-} $pnpm build 9>&- || fail "the build failed: ${previous:-nothing} keeps running"
+  app_connection_tls || fail "the database or Redis settings (above) would stop the new API: ${previous:-nothing} keeps running"
   if app_install "$target" "$previous"; then
     app_checkout_back
     log "Running $($git log --oneline -1 "$target") from $app/current"
@@ -422,6 +455,14 @@ app_rollback() {
     env_file=${ACADEMY_ENV_FILE:-$(api_env_file "$services")}
     (cd "$app/releases/$current" && api_node "$cli" back) ||
       fail "the console's secrets could not be moved back to the master key: not going back (node --env-file=$env_file --env-file=$(key_file CONSOLE_KMS_KEY) $app/releases/$current/$cli back)"
+  fi
+  # The organisations' data keys (ADR 0618): a release from then on may have wrapped them by OVHcloud's KMS
+  # (TENANT_KEY_SOURCE=okms); an older one opens only the master key's, so they go back first.
+  local tk=apps/api/dist/crypto/tenant-keys-cli.js
+  if [ -f "$app/releases/$current/$tk" ] && [ ! -f "$app/releases/$previous/$tk" ]; then
+    env_file=${ACADEMY_ENV_FILE:-$(api_env_file "$services")}
+    (cd "$app/releases/$current" && api_node "$tk" back) ||
+      fail "the organisations' data keys could not be wrapped back by the master key: not going back (node --env-file=$env_file $app/releases/$current/$tk back)"
   fi
   app_switch "$previous" || fail "current could not be switched"
   printf '%s\n' "$previous" >> "$app/history"

@@ -3,13 +3,14 @@
 import Fastify, { type FastifyInstance } from "fastify";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { authPlugin, type Claims } from "../src/auth/plugin.js";
+import { fixedPurposeKey } from "../src/crypto/purpose-keys.js";
 
 const member: Claims = { sub: "u1", tid: "T1", roles: ["student"], name: "n", email: "e@x", cid: "here" };
 const appClaims = (c: Partial<Claims>): Claims => ({ ...member, app: true, scp: ["learn:read"], ...c });
 
 /** Stub options: each answer depends on a marker in the claims, the token or the address. */
 const options = (lms: boolean) => ({
-  secret: "x".repeat(40),
+  key: fixedPurposeKey("session", "x".repeat(40)),
   ttl: "1h",
   revokedBefore: async (c: Claims) => (c.sub === "revoked" ? 9_999_999_999 : c.sub === "old" ? 1 : null),
   wrongCell: (cid: string | undefined) => (cid === "other" ? { error: "misdirected", cell: "other" } : null),

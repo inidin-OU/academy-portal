@@ -1,5 +1,7 @@
+// The relay node's side of the database: its beat (key included), taking a session once, and its end.
 import type { Sql } from "postgres";
 import type { RelayMode, RelayProvider } from "./providers.js";
+import { registeredKey } from "./crypto.js";
 
 /** A session a node took: who, what for, the sealed credential, and how long it may run. */
 export interface RelayClaim {
@@ -34,7 +36,7 @@ export interface RelayNodeBeat {
 
 /** Where a node keeps its sessions: the database (pgRelayStore), or memory in tests. */
 export interface RelayStore {
-  /** Registers the node or beats; returns its id. */
+  /** Registers the node or beats (publicKey: the full key, publicKeyOf); returns its id. */
   beat(node: RelayNodeBeat): Promise<string>;
   /**
    * Takes a session once: only on this node, only before `connect_by`, only with the ticket's hash,
@@ -52,13 +54,22 @@ export interface RelayStore {
 
 const REASON = /^[a-z_]{1,40}$/;
 
-/** The node's side of `relay_nodes` and `relay_sessions` (ADR 0334), with the node's own database role. */
+/**
+ * The node's side of `relay_nodes` and `relay_sessions` (ADR 0334), with the node's own database role.
+ * A beat registers the compact key; the ML-KEM key goes once into `relay_node_kem_keys` (ADR 0610).
+ */
 export function pgRelayStore(sql: Sql): RelayStore {
+  const kemStored = new Set<string>();
   return {
     async beat(n) {
+      const { compact, kem } = registeredKey(n.publicKey);
+      if (kem && !kemStored.has(kem.hash)) {
+        await sql`insert into relay_node_kem_keys (hash, public_key) values (${kem.hash}, ${kem.key}) on conflict (hash) do nothing`;
+        kemStored.add(kem.hash);
+      }
       const [row] = await sql<{ id: string }[]>`
         insert into relay_nodes (name, region, public_url, capacity, public_key, version, active_sessions, last_seen_at)
-        values (${n.name}, ${n.region}, ${n.publicUrl}, ${n.capacity}, ${n.publicKey}, ${n.version}, ${n.active}, now())
+        values (${n.name}, ${n.region}, ${n.publicUrl}, ${n.capacity}, ${compact}, ${n.version}, ${n.active}, now())
         on conflict (name) do update set region = excluded.region, public_url = excluded.public_url, capacity = excluded.capacity,
           public_key = excluded.public_key, version = excluded.version, active_sessions = excluded.active_sessions, last_seen_at = now()
         returning id

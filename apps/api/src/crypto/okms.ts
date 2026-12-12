@@ -1,6 +1,8 @@
+// OVHcloud's KMS: wraps and unwraps file keys with a service key, over TLS 1.3 with the hybrid key exchange first.
 import { readFileSync } from "node:fs";
 import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
+import { thirdPartyTls } from "@academy/pq-tls";
 
 /**
  * A symmetric service key in OVHcloud's Key Management Service (OKMS), for keys that wrap other keys
@@ -29,6 +31,7 @@ export class OkmsError extends Error {
   }
 }
 
+/** Seals and opens small secrets (file keys) with a service key in OVHcloud's KMS, over its REST API. */
 export class OkmsCipher {
   constructor(private readonly settings: OkmsConnection) {}
 
@@ -75,8 +78,8 @@ export class OkmsCipher {
       timeout: 10_000,
       path: `/api/${encodeURIComponent(okmsId)}/v1/servicekey/${encodeURIComponent(keyId)}${path}`,
       ...(clientCert && clientKey ? { cert: readFileSync(clientCert), key: readFileSync(clientKey) } : {}),
-      // OVHcloud's KMS speaks TLS 1.3 (ADR 0303).
-      minVersion: "TLSv1.3" as const,
+      // OVHcloud's KMS speaks TLS 1.3 (ADR 0303); the post-quantum hybrid first, a fallback logged (ADR 0610).
+      ...thirdPartyTls(),
     };
     return new Promise<T>((resolve, reject) => {
       const req = send(options, (res) => {

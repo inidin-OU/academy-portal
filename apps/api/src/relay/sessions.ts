@@ -8,6 +8,7 @@ import {
   RELAY_PATH,
   seal,
   sealedLength,
+  fullKey,
   type RelayCredential,
   type RelayProvider,
 } from "@academy/relay-protocol";
@@ -92,15 +93,21 @@ interface NodeRow {
   publicKey: string;
 }
 
-/** A healthy node with room: the cell's region first, then the least loaded (ties at random). */
+/**
+ * A healthy node with room: the cell's region first, then the least loaded (ties at random). Only a node
+ * with the post-quantum key (v2, ADR 0610) whose ML-KEM key is in relay_node_kem_keys: its full public key.
+ */
 export async function pickNode(sql: Sql | Tx, region: string | null): Promise<NodeRow | null> {
-  const [node] = await sql<NodeRow[]>`
-    select id, public_url, public_key from relay_nodes
-    where enabled and last_seen_at > statement_timestamp() - make_interval(secs => ${NODE_FRESH_SECONDS}) and active_sessions < capacity
-    order by (region = ${region ?? ""}) desc, active_sessions::float / capacity, random()
+  const [node] = await sql<(NodeRow & { kemKey: string | null })[]>`
+    select n.id, n.public_url, n.public_key, k.public_key as kem_key from relay_nodes n
+    join relay_node_kem_keys k on k.hash = split_part(n.public_key, '.', 3)
+    where n.enabled and n.public_key like 'v2.%'
+      and n.last_seen_at > statement_timestamp() - make_interval(secs => ${NODE_FRESH_SECONDS}) and n.active_sessions < n.capacity
+    order by (n.region = ${region ?? ""}) desc, n.active_sessions::float / n.capacity, random()
     limit 1
   `;
-  return node ?? null;
+  if (!node) return null;
+  return { id: node.id, publicUrl: node.publicUrl, publicKey: fullKey(node.publicKey, node.kemKey) };
 }
 
 /** Whether the platform has a relay node at all (in the console), busy or not: none means it isn't set up. */

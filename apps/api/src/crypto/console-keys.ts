@@ -1,6 +1,9 @@
+// The admin console's own key: moving the secrets it manages between the master key and its key, both ways.
 import type { Sql } from "../db/client.js";
 import { Keyring } from "./keyring.js";
 import { LocalKms, isConsoleSealed, open, openConsole, seal, sealConsole } from "./kms.js";
+import type { OkmsConnection } from "./okms.js";
+import { tenantWrapping } from "./tenant-wrap.js";
 
 /*
  * The admin console's own key (ADR 0442): what it manages is sealed with CONSOLE_KMS_KEY, not with the
@@ -119,7 +122,8 @@ function moveSealed(
  */
 export async function rekeyConsoleSecrets(
   sql: Sql,
-  keys: { masterKey: Buffer; consoleKey: Buffer },
+  /** `tenantOkms`: the KMS that wraps the organisations' data keys (TENANT_KEY_SOURCE=okms, ADR 0618), for the sellers' copy. */
+  keys: { masterKey: Buffer; consoleKey: Buffer; tenantOkms?: OkmsConnection | null },
   direction: "rekey" | "back",
   /** The columns to look at: all of the console's, unless a test names its own. */
   columns: ConsoleColumn[] = CONSOLE_COLUMNS,
@@ -161,11 +165,15 @@ export async function rekeyConsoleSecrets(
 }
 
 /** The sellers' copy for the console (migration 0484), where it is missing and the data key is the platform's. */
-async function fillSellerCopies(sql: Sql, keys: { masterKey: Buffer; consoleKey: Buffer }): Promise<number> {
+async function fillSellerCopies(
+  sql: Sql,
+  keys: { masterKey: Buffer; consoleKey: Buffer; tenantOkms?: OkmsConnection | null },
+): Promise<number> {
   const [has] = await sql<{ ok: boolean }[]>`
     select exists (select from information_schema.columns where table_schema = current_schema() and table_name = 'marketplace_sellers' and column_name = 'iban_platform') as ok`;
   if (!has!.ok) return 0;
-  const keyring = new Keyring(new LocalKms(keys.masterKey, keys.consoleKey));
+  const kms = new LocalKms(keys.masterKey, keys.consoleKey);
+  const keyring = new Keyring(kms, tenantWrapping(kms, keys.tenantOkms ?? null));
   const sellers = await sql<{ tenantId: string; taxNumber: string | null; iban: string | null }[]>`
     select s.tenant_id, s.tax_number, s.iban from marketplace_sellers s
     where ((s.tax_number is not null and s.tax_number_platform is null) or (s.iban is not null and s.iban_platform is null))

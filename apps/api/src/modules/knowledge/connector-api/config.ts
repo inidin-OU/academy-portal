@@ -6,10 +6,10 @@ import { randomBytes } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { MAX_BATCH, PROTOCOL_VERSION, connectorPaths, type ConnectorConfig } from "@academy/contracts";
 import { withTenant } from "../../../db/client.js";
-import { HttpError } from "../../../errors.js";
-import { manifestOf, openSecrets, sameSecret } from "../../../knowledge/connectors.js";
+import { manifestOf, openSecrets } from "../../../knowledge/connectors.js";
 import { fileTypes } from "../../../knowledge/receive.js";
 import { F_NOTIFY, MAX_MARKDOWN_BYTES, type ConnectorApiContext } from "./context.js";
+import { requireHostSecret } from "./host.js";
 
 /** Registers the host's connector list (its secret alone) and the configuration a signed-in connector reads. */
 export function registerConfig(app: FastifyInstance, ctx: ConnectorApiContext) {
@@ -17,10 +17,7 @@ export function registerConfig(app: FastifyInstance, ctx: ConnectorApiContext) {
 
   /** The portal's connector host asks which connectors to run (its secret alone; owner connection). */
   app.get(connectorPaths.hosted, async (req): Promise<{ connectors: { id: string; type: string }[] }> => {
-    const secret = config.knowledge.hostSecret;
-    const given = (req.headers.authorization ?? "").replace(/^Bearer /, "");
-    if (!secret || !sameSecret(given, secret))
-      throw new HttpError(401, "unauthorized", "the connector host's secret is required");
+    requireHostSecret(req, config.knowledge.hostSecret);
     const connectors = await sql<{ id: string; type: string }[]>`
       select c.id, c.connector_type as type from knowledge_connectors c join tenants t on t.id = c.tenant_id
       where c.mode = 'hosted' and c.revoked_at is null and t.knowledge_sources order by c.created_at

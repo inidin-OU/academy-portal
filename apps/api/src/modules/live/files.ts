@@ -1,3 +1,4 @@
+// The files shared in a live session, each with a download link signed with the media key.
 import type { LiveFile } from "@academy/contracts";
 import type { Tx } from "../../db/client.js";
 import type { Config } from "../../config.js";
@@ -30,7 +31,7 @@ export async function sessionFiles(tx: Tx, config: Config, sessionId: string, te
     sizeBytes: Number(r.sizeBytes),
     uploadedBy: r.userId ? { userId: r.userId, name: r.userName! } : null,
     createdAt: r.createdAt.toISOString(),
-    url: `/v1/live-files/${signMediaToken(config.jwtSecret, r.id, tenantId, FILE_LINK_SECONDS, "live_file")}`,
+    url: `/v1/live-files/${signMediaToken(config.keys.media, r.id, tenantId, FILE_LINK_SECONDS, "live_file")}`,
     ...(r.aiGenerated ? { aiGenerated: true } : {}),
   }));
 }

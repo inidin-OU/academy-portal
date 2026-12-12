@@ -180,6 +180,7 @@ Every relay node (ADR 0334, [relay-nodes.md](relay-nodes.md)) connects as `acade
 |---|---|
 | `relay_nodes` | select, insert; update of `region`, `public_url`, `capacity`, `public_key`, `version`, `active_sessions`, `last_seen_at` (never `enabled`) |
 | `relay_sessions` | select; update of `ticket_hash`, `credential`, `connected_at`, `ended_at`, `seconds`, `frames_in`, `frames_out`, `end_reason` |
+| `relay_node_kem_keys` | select, insert (a node writes its ML-KEM key once, ADR 0610) |
 
 A node registers itself by `name` (upsert), beats every 15 seconds, takes a session once (`ticket_hash` and `credential` cleared in the same statement) and records its end. Keep these columns and their meaning. The admin console may list the nodes and switch `enabled` (a follow-up).
 

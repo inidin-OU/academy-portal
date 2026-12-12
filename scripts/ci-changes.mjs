@@ -53,6 +53,7 @@ export const REPO_FILE_TESTS = [
   "test/course-path-check.test.ts", // scripts/course-path-check.mjs
   "test/cycle-check.test.ts", // scripts/cycle-check.mjs, scripts/quality/ratchet.mjs, .oxlintrc.cycle.json
   "test/deploy-docs-site.test.ts", // deploy/update.sh
+  "test/deploy-edge-tls.test.ts", // deploy/edge-tls.sh, deploy/nginx-tls.conf
   "test/deploy-host-probe.test.ts", // deploy/update.sh
   "test/deploy-installer-roles.test.ts", // install.sh, deploy/ (sizing, answers, keys, update, app-update, provision, install-clamav/-gvisor, epel)
   "test/deploy-installer-roles-checkout.test.ts", // install.sh, deploy/answers.sh, deploy/keys.sh, deploy/db/ask.sh
@@ -63,6 +64,9 @@ export const REPO_FILE_TESTS = [
   "test/deploy-site-templates.test.ts", // the site templates in deploy/, update.sh, install-rtc-node.sh
   "test/deploy-shared-keys.test.ts", // deploy/keys.sh, deploy/answers.sh, deploy/update.sh, deploy/app-update.sh, install.sh
   "test/deploy-lab-door.test.ts", // deploy/update.sh, nginx-lab-door.conf, nginx-lab-tunnel.conf, install.sh
+  "test/deploy-docker-pg18.test.ts", // deploy/docker/compose.yml, deploy/install/docker-pg18.sh, versions.json (ADR 0622)
+  "test/lab-ca-rotation.test.ts", // deploy/lab-ca.sh, deploy/update/preview-lab.sh (ADR 0617)
+  "test/deploy-dumps-sealed.test.ts", // every pg_dump in deploy/, deploy/update/deploy.sh (ADR 0617)
   "test/deploy-maintenance-page.test.ts", // deploy/update.sh, deploy/maintenance, tsup.config.ts
   "test/deploy-readyz.test.ts", // deploy/update.sh, deploy/nginx-api.conf, deploy/Caddyfile, install.sh
   "test/deploy-pins.test.ts", // deploy/node-release.env, versions.json, install.sh, update.sh, app-update.sh, deploy/install-gvisor.sh, scripts/pin-node.sh

@@ -27,6 +27,16 @@ v6=""
   [ -z "$v6" ] || echo "  listen [::]:443 ssl default_server;"
   echo "  server_name _;"
   echo "  ssl_reject_handshake on;"
+  # The default server's TLS settings are the ones the handshake starts with, before the name picks a
+  # site: TLS 1.3 and the post-quantum hybrid (portal ADR 0610). The http context's academy-pq-tls.conf
+  # says the same for a catch-all written before.
+  echo "  ssl_protocols TLSv1.3;"
+  # An OpenSSL older than 3.5 doesn't know the hybrid, and nginx refuses a group it doesn't know.
+  if [[ $(openssl version 2>/dev/null) =~ ^OpenSSL\ (3\.([5-9]|[1-9][0-9])|[4-9]) ]]; then
+    echo "  ssl_ecdh_curve X25519MLKEM768:X25519:secp256r1:secp384r1;"
+  else
+    echo "  ssl_ecdh_curve X25519:secp256r1:secp384r1;"
+  fi
   echo "  return 444;"
   echo "}"
 } > "$f"

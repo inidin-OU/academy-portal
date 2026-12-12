@@ -5,12 +5,16 @@ name: academy-portal
 
 services:
   postgres:
-    image: pgvector/pgvector:0.8.7-pg17-trixie@sha256:89947206f52eac3a9df9b663df7e76987cbdc623be6576b3a524953d568700d7
+    # PostgreSQL 18 (ADR 0622): its post-quantum TLS groups; the same image as versions.json pins.
+    image: pgvector/pgvector:0.8.7-pg18-trixie@sha256:ab49524d18df7200b74ac9a475e1db6297fc1eb57da4c214c63d10ecc4b754fa
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run install.sh}
       POSTGRES_DB: academy
-    volumes: [pgdata:/var/lib/postgresql/data]
+    # PostgreSQL 18 images keep the data under /var/lib/postgresql/18/docker: the volume is the folder above. A volume
+    # of its own: an installation from before has PostgreSQL 17's data in pgdata, which install.sh --update copies
+    # over once (deploy/install/docker-pg18.sh) and leaves as it was.
+    volumes: [pgdata18:/var/lib/postgresql]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d academy"]
       interval: 5s
@@ -86,7 +90,9 @@ services:
     restart: unless-stopped
 
 volumes:
-  pgdata:
+  # PostgreSQL 18's data (ADR 0622). PostgreSQL 17's volume pgdata is no longer named here, so compose never removes
+  # it: the way back after the move, until the owner removes it by hand.
+  pgdata18:
   redis:
   storage:
   erasure-log:

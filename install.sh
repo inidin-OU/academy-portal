@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs the Academy portal from this checkout (ADR 0444; read docs/install.md first). The
-# database server is a provision (PostgreSQL 17 with pgvector, Redis, an admin user): no file of this
+# database server is a provision (PostgreSQL 18 with pgvector, Redis, an admin user): no file of this
 # repository lies there. Each repository installs itself from its own checkout: the
 # admin console and the website have installers of their own. The admin console comes first (ADR
 # 0449): it makes the database, its schema `platform` with the operator's tables and the keys the
@@ -189,6 +189,8 @@ main() {
 # main runs):
 # shellcheck source=deploy/install/questions.sh
 . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/deploy/install/questions.sh"
+# shellcheck source=deploy/edge-tls.sh
+. "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/deploy/edge-tls.sh"
 # shellcheck source=deploy/install/checks.sh
 . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/deploy/install/checks.sh"
 # shellcheck source=deploy/install/native.sh
@@ -197,5 +199,7 @@ main() {
 . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/deploy/install/roles.sh"
 # shellcheck source=deploy/install/docker-end.sh
 . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/deploy/install/docker-end.sh"
+# shellcheck source=deploy/install/docker-pg18.sh
+. "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/deploy/install/docker-pg18.sh"
 
 main "$@"

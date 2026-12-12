@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@academy/pq-tls": "workspace:*",
     "@academy/relay-protocol": "workspace:*",
     "postgres": "^3.4.9",
     "ws": "^8.23.0"

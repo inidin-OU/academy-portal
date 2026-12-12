@@ -20,7 +20,7 @@ type StateQuery = { activityId: string; agent: string; registration: string; sta
 type StateRow = { body: Buffer; contentType: string; etag: string; updatedAt: Date };
 
 /** Refuses a request whose agent cannot be read, or whose activity, registration or agent is not the session's. */
-function guardAgent({ r, p, u, actor }: StateScope, q: StateQuery) {
+function guardAgent({ r, p, u, actor, actorNames }: StateScope, q: StateQuery) {
   let agent;
   try {
     agent = JSON.parse(q.agent);
@@ -33,7 +33,7 @@ function guardAgent({ r, p, u, actor }: StateScope, q: StateQuery) {
     q.activityId !== activity(p, u) ||
     q.registration !== r.id ||
     agent?.account?.homePage !== actor.account.homePage ||
-    agent?.account?.name !== actor.account.name
+    !actorNames.includes(agent?.account?.name)
   )
     throw forbidden();
 }

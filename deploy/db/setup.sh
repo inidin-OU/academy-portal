@@ -17,7 +17,7 @@
 # reaches psql in the environment only (PGPASSWORD), never on a command line.
 #
 #   sudo DB_HOST=192.0.2.20 deploy/db/setup.sh        (install.sh --db-setup runs it with the answers)
-#   DB_PORT (5432) DB_NAME (academy) DB_SSLMODE (require; verify-full with DB_CA_FILE)
+#   DB_PORT (5432) DB_NAME (academy) DB_SSLMODE (verify-full, with DB_CA_FILE; on this machine also require or disable)
 #   DB_ADMIN_USER (postgres) DB_ADMIN_PASSWORD_FILE  CONFIG_DIR (/etc/academy/portal)
 set -euo pipefail
 umask 077
@@ -30,7 +30,7 @@ declare -F ui_end >/dev/null || . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")
 DB_HOST=${DB_HOST:-}
 DB_PORT=${DB_PORT:-5432}
 DB_NAME=${DB_NAME:-academy}
-DB_SSLMODE=${DB_SSLMODE:-require}
+DB_SSLMODE=${DB_SSLMODE:-verify-full}
 # DB_SSL_CA_FILE is the console's and the website's name for it: one answers file serves all three.
 DB_CA_FILE=${DB_CA_FILE:-${DB_SSL_CA_FILE:-}}
 DB_ADMIN_USER=${DB_ADMIN_USER:-postgres}
@@ -45,6 +45,11 @@ command -v psql >/dev/null || die "psql is needed here (apt-get install postgres
 [[ $DB_ADMIN_USER =~ ^[A-Za-z_][A-Za-z0-9_]{0,62}$ ]] || die "DB_ADMIN_USER isn't a role name"
 case $DB_SSLMODE in disable | allow | prefer | require | verify-ca | verify-full) ;; *) die "DB_SSLMODE \"$DB_SSLMODE\" isn't one of libpq's" ;; esac
 [ -z "$DB_CA_FILE" ] || [ -f "$DB_CA_FILE" ] || die "DB_CA_FILE: no file $DB_CA_FILE"
+# Past this machine only with the certificate checked (ADR 0615): the API refuses any other sslmode there.
+case $DB_HOST in
+  localhost | 127.* | ::1) ;;
+  *) [ "$DB_SSLMODE" = verify-full ] || die "DB_SSLMODE=$DB_SSLMODE: the database server $DB_HOST is another machine, so only verify-full (TLS with its certificate checked; DB_CA_FILE, its CA)" ;;
+esac
 # An admin password in the answers or the environment would sit in a file or a process listing.
 [ -z "${DB_ADMIN_PASSWORD:-}" ] || die "DB_ADMIN_PASSWORD isn't taken: it is asked for hidden, or read from DB_ADMIN_PASSWORD_FILE (a root file, delete it afterwards)"
 

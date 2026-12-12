@@ -3,11 +3,22 @@
 	email {$CERT_EMAIL}
 }
 
+# TLS 1.3 with the post-quantum hybrid X25519MLKEM768, plain X25519 for clients without it (ADR 0610).
+# Every site imports it, the sites of programs beside the portal (sites/*.caddy) too.
+(pq_tls) {
+	tls {
+		protocols tls1.3
+		curves x25519mlkem768 x25519 secp256r1 secp384r1
+	}
+}
+
 {$PORTAL_HOST} {
+	import pq_tls
 	reverse_proxy web:3000
 }
 
 {$API_HOST} {
+	import pq_tls
 	# Studio recordings and creative canvases are large.
 	request_body {
 		max_size 2GB

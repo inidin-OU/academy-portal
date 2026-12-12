@@ -30,7 +30,7 @@ export function registerPlayback(app: FastifyInstance, ctx: MediaContext): void 
    */
   app.get("/v1/media/:token/*", { preHandler: [app.signedInMedia] }, async (req, reply) => {
     const { token, "*": path } = req.params as { token: string; "*": string };
-    const claims = verifyMediaToken(config.jwtSecret, token);
+    const claims = verifyMediaToken(config.keys.media, token);
     if (!claims) return reply.status(403).send({ error: "forbidden", message: "invalid or expired media token" });
     if (!(await mayViewMedia(sql, req.mediaViewer, claims, "media")))
       return reply.code(403).send({ error: "forbidden", message: "this link is for people of its organisation" });

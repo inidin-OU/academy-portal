@@ -1,7 +1,9 @@
+// Where the Content Credentials signing key comes from: a file, or OVHcloud's KMS over TLS 1.3 (ADR 0303, ADR 0610).
 import { createHash, createPublicKey, X509Certificate } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { request as httpRequest } from "node:http";
 import { request as httpsRequest } from "node:https";
+import { thirdPartyTls } from "@academy/pq-tls";
 
 /**
  * Where the key for Content Credentials is (ADR 0298). The signer knows a key only through this:
@@ -415,7 +417,8 @@ export class OkmsKeySource implements KeySource {
           : { cert: readFileSync(clientCert), key: readFileSync(clientKey) }
         : {}),
       // The conformance programme asks for TLS 1.3 between the generator's parts; OVHcloud's KMS speaks it.
-      minVersion: "TLSv1.3" as const,
+      // The post-quantum hybrid first, a fallback logged (ADR 0610).
+      ...thirdPartyTls(),
     };
     return new Promise<T>((resolve, reject) => {
       const req = send(options, (res) => {

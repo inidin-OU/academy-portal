@@ -6,7 +6,7 @@ For a real installation, replace `http://localhost:4000` with your API's address
 
 ## 1. Run Academy locally
 
-You need Node.js 26 (it ships no corepack: `npm install -g corepack@0.36.0 && corepack enable`), pnpm 10, ffmpeg, and Docker (or a local PostgreSQL 17 with pgvector and Redis 7).
+You need Node.js 26 (it ships no corepack: `npm install -g corepack@0.36.0 && corepack enable`), pnpm 10, ffmpeg, and Docker (or a local PostgreSQL 18 with pgvector and Redis 7).
 
 ```bash
 git clone https://github.com/inidin-OU/academy-portal.git

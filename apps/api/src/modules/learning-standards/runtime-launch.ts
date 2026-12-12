@@ -84,7 +84,7 @@ export function registerLaunch(app: FastifyInstance, deps: RuntimeDeps) {
     await redis.set("standards:lrs:" + token, JSON.stringify(credential), "EX", 4 * 3600);
     const ticket = random();
     await redis.set("standards:fetch:" + ticket, token, "EX", 300);
-    const contentToken = signMediaToken(config.jwtSecret, p.id, user.tid, 4 * 3600, "learning_package");
+    const contentToken = signMediaToken(config.keys.media, p.id, user.tid, 4 * 3600, "learning_package");
     // A key of this launch in the path (ADR 0337): the package's own fetch() from its opaque-origin frame
     // carries no cookie. It holds the person's sign-in and is checked against it at every request.
     const launchKey = random(),

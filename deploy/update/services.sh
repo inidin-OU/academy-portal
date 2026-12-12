@@ -79,6 +79,16 @@ relay_node() {
       "$(printf '%s' "${region:-eu}" | tr 'A-Z_' 'a-z-')" "$host" "$key" "$password" "${port:-5432}" "$db" > "$conf")
     echo "relay node: settings in $conf (wss://$host)"
   fi
+  # A key from before the post-quantum keys (ADR 0610) gets no new sessions: a hybrid one replaces it, once. Only
+  # sessions sealed to the old key in the last minutes are lost; the restart below ends the running ones anyway.
+  if grep -q '^RELAY_NODE_KEY=' "$conf" && ! grep -q '^RELAY_NODE_KEY=v2.' "$conf"; then
+    if key=$(node "$dir/apps/relay/dist/main.js" keygen 9>&-) && [[ $key == RELAY_NODE_KEY=v2.* ]]; then
+      (umask 077; awk -v key="$key" '/^RELAY_NODE_KEY=/ { print key; next } { print }' "$conf" > "$conf.new") && mv "$conf.new" "$conf"
+      echo "relay node: its key is now the post-quantum hybrid (X25519 + ML-KEM-768, $conf)"
+    else
+      warn "relay node: no post-quantum key could be made; it gets no new sessions until RELAY_NODE_KEY is one (node dist/main.js keygen)" 2>&1
+    fi
+  fi
   # Its rights, on every deploy (tables made by later migrations included): its two tables only. With
   # the database elsewhere they come from deploy/db/grants.sql after the migrations, as the portal's role.
   if [ -n "$remote" ]; then
@@ -100,6 +110,10 @@ do \$\$ begin
 end \$\$;
 grant select on public.relay_sessions to academy_relay;
 grant update (ticket_hash, credential, connected_at, ended_at, seconds, frames_in, frames_out, end_reason) on public.relay_sessions to academy_relay;
+-- Its post-quantum key, written once (ADR 0610).
+grant select, insert on public.relay_node_kem_keys to academy_relay;
+-- Its handshakes' key exchange, for the console's post-quantum overview (ADR 0628).
+grant select, insert, update, delete on public.tls_handshakes to academy_relay;
 SQL
   fi
   # The unit runs from this checkout, with the node this deploy uses.

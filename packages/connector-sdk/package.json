@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@academy/connector-protocol": "workspace:*",
+    "@academy/pq-tls": "workspace:*",
     "ws": "^8.23.0",
     "zod": "^4.6.6"
   },

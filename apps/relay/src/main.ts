@@ -2,8 +2,16 @@
 import { checkClock, platformTimeZone } from "./zone.js";
 import { readFileSync } from "node:fs";
 import { checkServerIdentity } from "node:tls";
+import {
+  applyPqTlsDefaults,
+  databaseTlsProblem,
+  flushHandshakesEvery,
+  postgresTls,
+  pruneHandshakes,
+  storeHandshakes,
+} from "@academy/pq-tls";
 import postgres from "postgres";
-import { nodeKeyPair, parseExtraHosts, pgRelayStore, publicKeyOf } from "@academy/relay-protocol";
+import { hybridNodeKey, nodeKeyPair, parseExtraHosts, pgRelayStore, publicKeyOf } from "@academy/relay-protocol";
 import { createRelay, relayServer, type Log } from "./server.js";
 
 /**
@@ -21,6 +29,8 @@ function log(level: "info" | "warn" | "error"): (o: object, msg: string) => void
   };
 }
 const logger: Log = { info: log("info"), warn: log("warn"), error: log("error") };
+// TLS 1.3 and the post-quantum hybrid for every connection (the portal's ADR 0610), its fallbacks logged.
+applyPqTlsDefaults((host, group) => logger.warn({ host, group }, "TLS without the post-quantum hybrid"));
 
 function required(name: string): string {
   const v = env[name]?.trim();
@@ -39,14 +49,22 @@ function connectDatabase() {
   const caFile = env.RELAY_DATABASE_SSL_CA_FILE?.trim();
   // postgres.js passes no host for an IP address (Node would check against "localhost"): the URL's host.
   const dbUrl = required("RELAY_DATABASE_URL");
+  // A database past this machine only with sslmode=verify-full, as the API checks at its start (ADR 0615); the relay
+  // has no Redis.
+  const tlsProblem = databaseTlsProblem("RELAY_DATABASE_URL", dbUrl);
+  if (tlsProblem) {
+    console.error(`${tlsProblem} (RELAY_DATABASE_SSL_CA_FILE for its CA; docs/relay-nodes.md)`);
+    process.exit(1);
+  }
   const dbHost = new URL(dbUrl).hostname.replace(/^\[(.*)\]$/, "$1");
+  // TLS 1.3 with the post-quantum hybrid (ADR 0610); PostgreSQL 18 speaks only it on our server (ADR 0615).
   const ssl = caFile
-    ? {
+    ? postgresTls({
         ca: readFileSync(caFile, "utf8"),
         rejectUnauthorized: true,
         checkServerIdentity: (_name: string, cert: Parameters<typeof checkServerIdentity>[1]) =>
           checkServerIdentity(dbHost, cert),
-      }
+      })
     : undefined;
   return postgres(dbUrl, {
     max: 4,
@@ -57,6 +75,19 @@ function connectDatabase() {
     transform: { column: { from: postgres.toCamel, to: postgres.fromCamel } },
     ...(ssl ? { ssl } : {}),
   });
+}
+
+/** Writes the node's outgoing handshakes every five minutes for the console's post-quantum overview (ADR 0628). */
+function flushHandshakes(sql: ReturnType<typeof connectDatabase>) {
+  const run = (text: string, params: unknown[]) => sql.unsafe(text, params as never[]);
+  return flushHandshakesEvery(
+    async (records) => {
+      await storeHandshakes(run, "relay", records);
+      await pruneHandshakes(run);
+    },
+    (err) =>
+      logger.warn({ err: err instanceof Error ? err.message : String(err) }, "relay: TLS handshakes not written"),
+  );
 }
 
 async function main() {
@@ -79,6 +110,12 @@ async function main() {
     console.error("RELAY_NODE_KEY is not a node key: make one with `node dist/main.js keygen`");
     process.exit(1);
   }
+  // A key from before ADR 0610 still opens what was sealed to it, but the API seals new sessions only to a hybrid key.
+  if (!hybridNodeKey(privateKey))
+    logger.warn(
+      {},
+      "RELAY_NODE_KEY is X25519 alone: no new sessions come here until it is the post-quantum one (node dist/main.js keygen; deploy/update.sh replaces it)",
+    );
   const capacity = Math.max(1, Number(env.RELAY_CAPACITY ?? 50) || 50);
   const port = Number(env.RELAY_PORT ?? 4180) || 4180;
   const host = env.RELAY_HOST?.trim() || "127.0.0.1";
@@ -117,11 +154,13 @@ async function main() {
       ),
     BEAT_MS,
   );
+  const handshakes = flushHandshakes(sql);
   const server = relayServer(relay);
   server.listen(port, host, () => logger.info({ node: name, region, port, capacity }, "relay node listening"));
 
   const stop = async () => {
     clearInterval(timer);
+    clearInterval(handshakes);
     await relay.close();
     server.close();
     await sql.end({ timeout: 5 });

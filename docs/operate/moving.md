@@ -9,9 +9,10 @@ Four kinds of move: the data of an old installation onto new servers, the instal
 In short:
 
 1. Install the new servers empty and completely: the database server, the console, the portal and the website, each from its checkout. The database server needs `max_locks_per_transaction = 1024`.
-2. On the old server, lock a maintenance window in the console. Copy `academy-move` there and run `sudo academy-move export --out /var/backups/academy/move-export`. It stops the apps and writes the schemas with their row counts, the files with their checksums, and the keys, encrypted with a key file `move-export.key` beside the folder.
+2. On the old server, lock a maintenance window in the console. Copy `academy-move` there and run `sudo academy-move export --out /var/backups/academy/move-export`. It stops the apps and writes the schemas with their row counts (each sealed with age for a post-quantum key of this export: no plain dump), the files with their checksums, and the keys, encrypted with a key file `move-export.key` beside the folder, which also holds the dumps' age key. Both servers need age 1.3 or newer.
 3. Copy the folder to the new portal server; carry the `.key` file there by another way.
-4. On the new portal server: `sudo academy-move import-db <folder>` (the database server's admin password is asked for hidden), then `sudo academy-move import-web <folder> --key <file>`.
+   With the data keys or the file key in OVHcloud's KMS (`TENANT_KEY_SOURCE` / `FILES_KEY_SOURCE` = `okms`), the export carries those settings and the access certificate's files too; the new server must reach the KMS with that access (ADR 0618).
+4. On the new portal server: `sudo academy-move import-db <folder> --key <file>` (the database server's admin password is asked for hidden), then `sudo academy-move import-web <folder> --key <file>`.
 5. Update in the order `import-web` names: the portal, the console's `--db-setup`, the console, the website's `--db-setup`, the website.
 6. Check everything, end the window, and delete the `.key` file everywhere.
 

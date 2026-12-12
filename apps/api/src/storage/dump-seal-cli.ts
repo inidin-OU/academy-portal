@@ -1,3 +1,5 @@
+// First: TLS 1.3 and the post-quantum hybrid for every outgoing connection (ADR 0610).
+import "../commons/pq-tls-boot.js";
 import { createReadStream, createWriteStream } from "node:fs";
 import { rm } from "node:fs/promises";
 import { pipeline } from "node:stream/promises";
@@ -14,6 +16,9 @@ import { LocalDiskStore } from "./store.js";
  *
  *   node --env-file=/etc/Academy-api.env apps/api/dist/storage/dump-seal-cli.js seal <folder> <name> <plain file>
  *       the plain dump sealed into <folder>/<name>; the plain file is deleted
+ *   … seal <folder> <name> -
+ *       what comes on stdin sealed into <folder>/<name>: deploy/update/deploy.sh pipes pg_dump straight in, so
+ *       nothing unsealed reaches the disk (the caller removes the file when pg_dump itself failed)
  *   … open <folder> <name> <out file>
  *       a sealed dump opened into <out file> (root only), for pg_restore
  *
@@ -45,8 +50,8 @@ try {
     const keys = new FileKeys({ sql, preferred: okms ?? platform, wrappers: okms ? [okms, platform] : [platform] });
     const store = new SealedStore(new LocalDiskStore(folder), keys);
     if (command === "seal") {
-      await store.put(name, createReadStream(file));
-      await rm(file, { force: true });
+      await store.put(name, file === "-" ? process.stdin : createReadStream(file));
+      if (file !== "-") await rm(file, { force: true });
       console.log(`sealed: ${folder}/${name}`);
     } else {
       const body = await store.get(name);

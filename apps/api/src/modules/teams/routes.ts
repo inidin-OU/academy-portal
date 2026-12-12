@@ -20,6 +20,7 @@ import { detail, IdParams, type PermissionGuard, type SignedInGuard, type TeamCo
 import { registerTeamChanges, registerTeamListCreateRead } from "./routes/teams.js";
 import { registerDirectoryGroups } from "./routes/directory-groups.js";
 import { registerMembers } from "./routes/members.js";
+import { isForeignKeyViolation } from "../../db/pg-errors.js";
 
 const RequirementParams = z.object({ id: z.uuid(), requirementId: z.uuid() });
 
@@ -56,7 +57,7 @@ export async function addRequirement(
     await reconcile(tx, by.tenantId, { requirementId: q!.id });
     return q!.id;
   } catch (err) {
-    if ((err as { code?: string }).code === "23503") throw notFound("team");
+    if (isForeignKeyViolation(err)) throw notFound("team");
     if (isUniqueViolation(err)) throw new HttpError(409, "requirement_exists", "this team already has this course");
     throw err;
   }

@@ -155,7 +155,7 @@ export async function packageContentRoutes(
   app.get("/scorm/standards/:token/*", { preHandler: [signedInPackage] }, async (req, reply) => {
     if (!onHost(req)) return reply.code(404).send();
     const { token, "*": raw } = req.params as { token: string; "*": string };
-    const c = verifyMediaToken(config.jwtSecret, token.split("~")[0]!, "learning_package");
+    const c = verifyMediaToken(config.keys.media, token.split("~")[0]!, "learning_package");
     if (!c) return reply.code(403).send();
     // Only people of the package's organisation (ADR 0337), whether by the launch's key or the cookie.
     if (!(await mayViewMedia(sql, req.mediaViewer, c, "learning_package"))) return reply.code(403).send();

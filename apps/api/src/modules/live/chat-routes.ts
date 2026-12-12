@@ -1,3 +1,4 @@
+// The live room's chat and shared files: posting, sharing, downloading and taking files away.
 import { randomUUID } from "node:crypto";
 import { Readable } from "node:stream";
 import type { FastifyInstance } from "fastify";
@@ -141,7 +142,7 @@ export function fileRoutes(app: FastifyInstance, c: LiveContext) {
   /** Downloads a file through its link, signed in (ADR 0337: the link and the session; it expires). */
   app.get("/v1/live-files/:token", { preHandler: [app.signedInMedia] }, async (req, reply) => {
     const { token } = req.params as { token: string };
-    const claims = verifyMediaToken(config.jwtSecret, token, "live_file");
+    const claims = verifyMediaToken(config.keys.media, token, "live_file");
     if (!claims) return reply.status(403).send({ error: "forbidden", message: "invalid or expired link" });
     if (!(await mayViewMedia(sql, req.mediaViewer, claims, "live_file")))
       return reply.code(403).send({ error: "forbidden", message: "this link is for people of its organisation" });

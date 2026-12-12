@@ -1,13 +1,15 @@
 services:
   postgres:
-    image: pgvector/pgvector:0.8.7-pg17-trixie@sha256:89947206f52eac3a9df9b663df7e76987cbdc623be6576b3a524953d568700d7
+    image: pgvector/pgvector:0.8.7-pg18-trixie@sha256:ab49524d18df7200b74ac9a475e1db6297fc1eb57da4c214c63d10ecc4b754fa
     environment:
       POSTGRES_USER: academy
       POSTGRES_PASSWORD: academy
       POSTGRES_DB: academy
     ports: ["127.0.0.1:5432:5432"]
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      # PostgreSQL 18 images keep the data under /var/lib/postgresql/18/docker: the volume is the folder above.
+      # A volume of its own (pgdata18): the PostgreSQL 17 volume pgdata stays as it was.
+      - pgdata18:/var/lib/postgresql
       - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U academy"]
@@ -21,4 +23,4 @@ services:
       interval: 5s
       retries: 10
 volumes:
-  pgdata:
+  pgdata18:

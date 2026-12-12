@@ -224,7 +224,7 @@ ask_network() {
 
 
 
-# The database server, a provision (PostgreSQL 17 with pgvector, Redis): where it is, how TLS is checked,
+# The database server, a provision (PostgreSQL 18 with pgvector, Redis): where it is, how TLS is checked,
 # and its admin user for the setup (deploy/db/setup.sh asks its password hidden and keeps it nowhere).
 ask_db() {
   # The same questions as --db-setup and the console's installer (deploy/db/ask.sh); DB_SSL_CA_FILE and DB_CA_FILE count alike.

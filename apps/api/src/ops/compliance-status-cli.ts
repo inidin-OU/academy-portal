@@ -1,3 +1,5 @@
+// First: TLS 1.3 and the post-quantum hybrid for every outgoing connection (ADR 0610).
+import "../commons/pq-tls-boot.js";
 import { readFile } from "node:fs/promises";
 import { complianceStatus } from "./compliance-status.js";
 

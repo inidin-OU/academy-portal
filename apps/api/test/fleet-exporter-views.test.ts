@@ -20,6 +20,7 @@ const VIEWS = [
   "ops_restore_checks",
   "ops_maintenance",
   "ops_migrations",
+  "ops_tls_handshakes",
 ];
 
 beforeAll(async () => {

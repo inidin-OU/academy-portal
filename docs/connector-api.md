@@ -71,6 +71,7 @@ All payloads carry `"type"` and `"version": 1`.
 | `PUT /v1/connector/fetch/:requestId` | the original asked for over the channel (`fetch`), at most 25 MB |
 | `PUT /v1/connector/people/:requestId` | the people asked for over the channel (`people`), at most 20 MB, while the HR run waits |
 | `GET /v1/connector/hosted` | only for the portal's own connector host, with its secret: which connectors it runs |
+| `POST /v1/connector/tls-handshakes` | only for the portal's own connector host, with its secret: its outgoing handshakes per host and key-exchange group, at most 500 (`[{ host, group, count, firstSeen, lastSeen }]`, ADR 0628) |
 
 `DocumentMeta`: `{ externalId, contentType (default document), path, title, link, mime, size, modifiedAt, etag, restricted, access }`. `etag` changes whenever the content does; `restricted` says the item has permissions of its own in the source (null: unknown). External ids in URLs are URL-encoded.
 

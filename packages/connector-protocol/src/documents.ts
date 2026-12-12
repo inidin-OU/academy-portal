@@ -1,3 +1,4 @@
+// The connector protocol's documents, sources, configuration and the data API's HTTP paths (ADR 0016).
 import { z } from "zod";
 import { ContentType } from "./manifest";
 
@@ -159,6 +160,8 @@ export const connectorPaths = {
   config: "/v1/connector/config",
   /** The portal's connector host: which hosted connectors to run. */
   hosted: "/v1/connector/hosted",
+  /** The portal's connector host: its outgoing handshakes' key exchange (the portal's ADR 0628). */
+  tlsHandshakes: "/v1/connector/tls-handshakes",
   channel: "/v1/connector/channel",
   state: (sourceId: string) => `/v1/connector/sources/${sourceId}/state`,
   documents: (sourceId: string) => `/v1/connector/sources/${sourceId}/documents`,

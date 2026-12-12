@@ -1,7 +1,9 @@
+// Open Badges 3.0: issuing an organisation's signed credentials and verifying them by their recorded cryptosuite.
 import { createHash, randomBytes, randomUUID } from "node:crypto";
-import { SignJWT, decodeProtectedHeader, exportJWK, generateKeyPair, importJWK, jwtVerify, type JWK } from "jose";
+import { SignJWT, decodeProtectedHeader, jwtVerify, type JWK } from "jose";
 import type { Sql, Tx } from "../db/client.js";
 import type { PlatformKms } from "../crypto/kms.js";
+import { badgeSuite, CURRENT_BADGE_SUITE, type BadgeSuite } from "./badge-suites.js";
 
 export const OB_CONTEXT = [
   "https://www.w3.org/ns/credentials/v2",
@@ -13,9 +15,11 @@ export const credentialUrl = (apiUrl: string, id: string) => `${apiUrl}/v1/badge
 
 /**
  * Open Badges 3.0 issuing (HLD §16): OpenBadgeCredentials (W3C Verifiable
- * Credentials Data Model 2.0) secured as JWTs (VC-JOSE, EdDSA) with the
- * organisation's own Ed25519 key. The recipient is identified by a salted
- * hash of their email, so the public credential does not reveal it.
+ * Credentials Data Model 2.0) secured as JWTs (VC-JOSE) with the
+ * organisation's own key of the current cryptosuite (badge-suites.ts; Ed25519
+ * so far). Key and credential record their suite and key id (ADR 0623). The
+ * recipient is identified by a salted hash of their email, so the public
+ * credential does not reveal it.
  */
 export class BadgeIssuer {
   constructor(
@@ -23,26 +27,32 @@ export class BadgeIssuer {
     private readonly apiUrl: string,
   ) {}
 
-  private async key(tx: Tx, tenantId: string): Promise<{ kid: string; privateKey: CryptoKey }> {
-    let [row] = await tx<
-      { kid: string; privateKey: Buffer }[]
-    >`select kid, private_key from badge_issuer_keys where tenant_id = ${tenantId}`;
+  /** The organisation's key of one suite, made on first use; its id names the suite where it isn't the first. */
+  private async key(
+    tx: Tx,
+    tenantId: string,
+    suite: BadgeSuite,
+  ): Promise<{ kid: string; suite: BadgeSuite; privateKey: CryptoKey }> {
+    const find = () =>
+      tx<{ kid: string; privateKey: Buffer }[]>`
+        select kid, private_key from badge_issuer_keys where tenant_id = ${tenantId} and suite = ${suite.id}`;
+    let [row] = await find();
     if (!row) {
       await tx`select pg_advisory_xact_lock(hashtext('badge-key:' || ${tenantId}))`;
-      [row] = await tx<
-        { kid: string; privateKey: Buffer }[]
-      >`select kid, private_key from badge_issuer_keys where tenant_id = ${tenantId}`;
+      [row] = await find();
       if (!row) {
-        const { publicKey, privateKey } = await generateKeyPair("EdDSA", { crv: "Ed25519", extractable: true });
-        const kid = `${issuerId(this.apiUrl, tenantId)}#key-1`;
-        const pub = { ...(await exportJWK(publicKey)), kid, alg: "EdDSA", use: "sig" };
-        const sealed = this.kms.sealSecret(JSON.stringify({ ...(await exportJWK(privateKey)), kid, alg: "EdDSA" }));
-        await tx`insert into badge_issuer_keys (tenant_id, kid, private_key, public_jwk) values (${tenantId}, ${kid}, ${sealed}, ${tx.json(pub)})`;
-        return { kid, privateKey: privateKey as CryptoKey };
+        const { publicJwk, privateJwk } = await suite.generate();
+        // The Ed25519 key keeps its first name (key-1); a later suite's key is named after the suite.
+        const kid = `${issuerId(this.apiUrl, tenantId)}#${suite.id === "jose-eddsa-ed25519" ? "key-1" : suite.id}`;
+        const pub = { ...publicJwk, kid, alg: suite.alg, use: "sig" };
+        const sealed = this.kms.sealSecret(JSON.stringify({ ...privateJwk, kid, alg: suite.alg }));
+        await tx`insert into badge_issuer_keys (tenant_id, suite, kid, private_key, public_jwk)
+          values (${tenantId}, ${suite.id}, ${kid}, ${sealed}, ${tx.json(pub)})`;
+        return { kid, suite, privateKey: await suite.importKey(privateJwk) };
       }
     }
     const jwk = JSON.parse(this.kms.openSecret(row.privateKey)) as JWK;
-    return { kid: row.kid, privateKey: (await importJWK(jwk, "EdDSA")) as CryptoKey };
+    return { kid: row.kid, suite, privateKey: await suite.importKey(jwk) };
   }
 
   /** Issues (once) the credential for completing a course. */
@@ -151,17 +161,17 @@ export class BadgeIssuer {
         },
       },
     };
-    const { kid, privateKey } = await this.key(tx, input.tenantId);
+    const { kid, suite, privateKey } = await this.key(tx, input.tenantId, badgeSuite(CURRENT_BADGE_SUITE)!);
     let signer = new SignJWT(credential)
-      .setProtectedHeader({ alg: "EdDSA", kid, typ: "vc+jwt", cty: "vc" })
+      .setProtectedHeader({ alg: suite.alg, kid, typ: "vc+jwt", cty: "vc" })
       .setIssuer(issuer)
       .setJti(credential.id)
       .setNotBefore(Math.floor(Date.parse(validFrom) / 1000));
     if (input.validUntil) signer = signer.setExpirationTime(Math.floor(input.validUntil.getTime() / 1000));
     const jwt = await signer.sign(privateKey);
     await tx`
-      insert into badges (id, tenant_id, user_id, course_id, credential, jwt, training_record_id)
-      values (${id}, ${input.tenantId}, ${input.userId}, ${input.course.id}, ${tx.json(credential)}, ${jwt}, ${input.recordId})
+      insert into badges (id, tenant_id, user_id, course_id, credential, jwt, training_record_id, suite, kid)
+      values (${id}, ${input.tenantId}, ${input.userId}, ${input.course.id}, ${tx.json(credential)}, ${jwt}, ${input.recordId}, ${suite.id}, ${kid})
     `;
     if (input.recordId) {
       await tx`insert into badge_attendance_evidence(tenant_id,badge_id,booking_id)
@@ -181,7 +191,9 @@ export class BadgeIssuer {
 
 /**
  * Verifies a badge JWT as any relying party would: the signature against the
- * issuer's published key, then whether the issuer has since revoked it.
+ * issuer's published key, by the cryptosuite stored with that key (never the
+ * algorithm the token names; an unknown suite is refused), then whether the
+ * issuer has since revoked it.
  */
 export async function verifyBadge(
   sql: Sql,
@@ -194,13 +206,15 @@ export async function verifyBadge(
     return { valid: false, reason: "not a JWT" };
   }
   const [issuer] = kid
-    ? await sql<{ publicJwk: JWK }[]>`select public_jwk from badge_issuer_keys where kid = ${kid}`
+    ? await sql<{ publicJwk: JWK; suite: string }[]>`select public_jwk, suite from badge_issuer_keys where kid = ${kid}`
     : [];
   if (!issuer) return { valid: false, reason: "unknown issuer key" };
+  const suite = badgeSuite(issuer.suite);
+  if (!suite) return { valid: false, reason: `unknown cryptosuite ${issuer.suite}` };
   let payload: Record<string, unknown>;
   try {
-    ({ payload } = await jwtVerify(jwt, await importJWK(issuer.publicJwk, "EdDSA"), {
-      algorithms: ["EdDSA"],
+    ({ payload } = await jwtVerify(jwt, await suite.importKey(issuer.publicJwk), {
+      algorithms: [suite.alg],
       typ: "vc+jwt",
     }));
   } catch (err) {

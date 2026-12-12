@@ -16,7 +16,7 @@ This handbook is for whoever installs and runs Academy on their own servers. It 
 | **Services beside the portal** | Set up by the portal's update on the portal's server: nginx and certificates, the docs site (`docs.`), the content host for SCORM and similar packages (`content.`), the document reader, the malware scanner, the Content Credentials signer, the connector host, the Git area (`git.`), lab previews (`*.preview.`) and the lab door. | The portal's repository |
 | **Website** (optional) | The marketing site. It is private: it isn't published with the other repositories. An installation runs without it. | Its own repository and `install.sh`. Service `Academy` |
 | **Docs site** | These handbooks, as static pages. | Built by the portal's update, served at `docs.` |
-| **Database server** | PostgreSQL 17 with pgvector, and Redis (or Valkey) over TLS. You provide it: nothing of Academy is installed there. Each installer sets up its own roles and schema over the network. | Yours |
+| **Database server** | PostgreSQL 18 with pgvector, and Redis (or Valkey) over TLS. You provide it: nothing of Academy is installed there. Each installer sets up its own roles and schema over the network. | Yours |
 | **Lab nodes** | Run learners' code, each run in a container under gVisor without network. They build their own lab images. | Their own repository (`Academy-lab-node`) and `install.sh`. Service `academy-lab-agent` |
 | **Relay node** | Carries live conversations and real-time recognition, so browsers talk only to your servers. One runs beside the portal. | The portal's update (`academy-relay`, host `relay.`) |
 | **LiveKit media server** | Audio, video and screens of live sessions. Beside the portal, or on servers of its own. A TURN server of its own is optional. | The portal's update, or the portal's `install.sh --roles rtc` / `--roles turn` on another server. Host `rtc.` |
@@ -29,16 +29,16 @@ The smallest native installation has two machines: one for the console, the port
 The layout we run, on Debian 13:
 
 - **web**: the console, the portal with its services, the website, LiveKit and the relay node;
-- **db**: PostgreSQL 17 with pgvector, and Redis with TLS;
+- **db**: PostgreSQL 18 with pgvector, and Redis with TLS;
 - **lab**: one or more lab nodes, in the same private network.
 
 Media servers and a TURN server can go on machines of their own later.
 
-The installers of the console, the portal and the lab node accept AlmaLinux, Rocky or RHEL 9 or 10, Debian 12 or 13, and Ubuntu 24.04. Lab nodes need x86_64 or aarch64. The host probe's script sets itself up only on Debian and Ubuntu, and media and TURN servers run on Debian 13 only: the portal's installer stops on any other system for them.
+The installers of the console, the portal and the lab node accept AlmaLinux, Rocky or RHEL 9 or 10, Debian 12 or 13, and Ubuntu 24.04. The post-quantum key exchange needs OpenSSL 3.5 or newer on the server (Debian 13 has it); an older system works without it, and the installer and every update say so. Lab nodes need x86_64 or aarch64. The host probe's script sets itself up only on Debian and Ubuntu, and media and TURN servers run on Debian 13 only: the portal's installer stops on any other system for them.
 
 ## The order of installation
 
-1. **The database server**, as a provision: PostgreSQL 17 with pgvector, Redis with TLS, an admin user.
+1. **The database server**, as a provision: PostgreSQL 18 with pgvector, Redis with TLS, an admin user.
 2. **The admin console**: [its install guide](/en/operate/console-install/). It makes the database, its schemas, the shared keys in `/etc/academy/keys/`, `/etc/academy/roles.env` and the firewall tool `academy-network`.
 3. **The portal**: [Install the portal](/en/operate/install/). It stops when the console's keys and schema are missing.
 4. **The console again**, in its checkout: `sudo ./install.sh --db-setup` (its rights on the portal's tables, which exist now), then `sudo ./install.sh --portal-settings` (the portal's addresses and the lab door).

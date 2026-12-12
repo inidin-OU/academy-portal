@@ -120,7 +120,7 @@ describe("the media cookie (ADR 0337)", () => {
   async function film(tenantId: string) {
     const asset = randomUUID();
     await ctx.services.store.put(`${assetPrefix(tenantId, asset)}/hls/master.m3u8`, Buffer.from("#EXTM3U\n"));
-    return `/v1/media/${signMediaToken(ctx.config.jwtSecret, asset, tenantId)}/hls/master.m3u8`;
+    return `/v1/media/${signMediaToken(ctx.config.keys.media, asset, tenantId)}/hls/master.m3u8`;
   }
 
   it("plays a film with the token and the session (bearer or cookie), never with the token alone", async () => {

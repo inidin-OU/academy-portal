@@ -1,11 +1,13 @@
+// The unsubscribe link of promotional emails: its token, its keys and whether it still ends a consent.
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { PROMOTIONAL_CONSENTS, type PromotionalConsent } from "@academy/contracts";
 import type { Sql, Tx } from "../db/client.js";
+import type { UnsubscribeKeys } from "../crypto/purpose-keys.js";
 
 /**
  * The unsubscribe link of a promotional email (ADR 0297), the one way into the portal's API without
  * signing in. Its token names one membership, one kind of email and the consent record the email
- * was sent under, with an HMAC over all three and a key derived from the server's secret: it can
+ * was sent under, with an HMAC over all three and the unsubscribe key (ADR 0619, `UnsubscribeKeys`): it can
  * end that consent (or the newer wording the person agreed to in its place), nothing else, and it
  * shows no data. A consent the person gives again after ending one is a new one: an old email's
  * link doesn't end it (ADR 0354).
@@ -13,7 +15,8 @@ import type { Sql, Tx } from "../db/client.js";
  * Token: `v2.<kind>.<membership id>.<consent id>.<24 characters of base64url HMAC-SHA256>`.
  * Emails sent before carry `v1.<kind>.<membership id>.<mac>`: such a link still ends a consent that
  * was in force when the v2 links began (`unsubscribeLinksPerConsentSince`, migration 0401), never
- * one given afterwards.
+ * one given afterwards. Links of either format signed before ADR 0619 keep working for good: their keys
+ * (made from the root with the old labels) stay among the accepted ones.
  */
 
 const UUID = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}";
@@ -21,20 +24,24 @@ const KINDS = PROMOTIONAL_CONSENTS.join("|");
 const TOKEN_V2 = new RegExp(`^v2\\.(${KINDS})\\.(${UUID})\\.(${UUID})\\.([A-Za-z0-9_-]{24})$`);
 const TOKEN_V1 = new RegExp(`^v1\\.(${KINDS})\\.(${UUID})\\.([A-Za-z0-9_-]{24})$`);
 
-const keyOf = (secret: string, version: "v1" | "v2") =>
-  createHmac("sha256", secret).update(`academy unsubscribe key ${version}`).digest();
-const macV1 = (secret: string, kind: PromotionalConsent, userId: string) =>
-  createHmac("sha256", keyOf(secret, "v1")).update(`v1\n${kind}\n${userId}`).digest().subarray(0, 18);
-const macV2 = (secret: string, kind: PromotionalConsent, userId: string, consentId: string) =>
-  createHmac("sha256", keyOf(secret, "v2")).update(`v2\n${kind}\n${userId}\n${consentId}`).digest().subarray(0, 18);
+const macV1 = (key: Buffer, kind: PromotionalConsent, userId: string) =>
+  createHmac("sha256", key).update(`v1\n${kind}\n${userId}`).digest().subarray(0, 18);
+const macV2 = (key: Buffer, kind: PromotionalConsent, userId: string, consentId: string) =>
+  createHmac("sha256", key).update(`v2\n${kind}\n${userId}\n${consentId}`).digest().subarray(0, 18);
 
-export function unsubscribeToken(secret: string, userId: string, kind: PromotionalConsent, consentId: string): string {
-  return `v2.${kind}.${userId}.${consentId}.${macV2(secret, kind, userId, consentId).toString("base64url")}`;
+/** A link's token, signed with the current unsubscribe key. */
+export function unsubscribeToken(
+  keys: UnsubscribeKeys,
+  userId: string,
+  kind: PromotionalConsent,
+  consentId: string,
+): string {
+  return `v2.${kind}.${userId}.${consentId}.${macV2(keys.v2, kind, userId, consentId).toString("base64url")}`;
 }
 
-/** The old format, without the consent (emails sent before migration 0401). */
-export function unsubscribeTokenV1(secret: string, userId: string, kind: PromotionalConsent): string {
-  return `v1.${kind}.${userId}.${macV1(secret, kind, userId).toString("base64url")}`;
+/** The old format, without the consent (emails sent before migration 0401); only tests still make one. */
+export function unsubscribeTokenV1(keys: UnsubscribeKeys, userId: string, kind: PromotionalConsent): string {
+  return `v1.${kind}.${userId}.${macV1(keys.v1Accepted[0]!, kind, userId).toString("base64url")}`;
 }
 
 export interface NamedConsent {
@@ -47,18 +54,20 @@ export interface NamedConsent {
 const same = (given: Buffer, expected: Buffer) => given.length === expected.length && timingSafeEqual(given, expected);
 
 /** The membership, kind and consent a token names, or null when it isn't one of ours (compared in constant time). */
-export function verifyUnsubscribeToken(secret: string, token: string): NamedConsent | null {
+export function verifyUnsubscribeToken(keys: UnsubscribeKeys, token: string): NamedConsent | null {
   const v2 = TOKEN_V2.exec(token);
   if (v2) {
     const kind = v2[1] as PromotionalConsent;
-    return same(Buffer.from(v2[4]!, "base64url"), macV2(secret, kind, v2[2]!, v2[3]!))
+    const given = Buffer.from(v2[4]!, "base64url");
+    return keys.v2Accepted.some((key) => same(given, macV2(key, kind, v2[2]!, v2[3]!)))
       ? { userId: v2[2]!, kind, consentId: v2[3]! }
       : null;
   }
   const v1 = TOKEN_V1.exec(token);
   if (v1) {
     const kind = v1[1] as PromotionalConsent;
-    return same(Buffer.from(v1[3]!, "base64url"), macV1(secret, kind, v1[2]!))
+    const given = Buffer.from(v1[3]!, "base64url");
+    return keys.v1Accepted.some((key) => same(given, macV1(key, kind, v1[2]!)))
       ? { userId: v1[2]!, kind, consentId: null }
       : null;
   }
@@ -101,11 +110,11 @@ export async function unsubscribeLinkHolds(sql: Sql, tx: Tx, named: NamedConsent
 /** The link in the email: on the API's own address, which needs no session for this one route. */
 export const unsubscribeLink = (
   apiUrl: string,
-  secret: string,
+  keys: UnsubscribeKeys,
   userId: string,
   kind: PromotionalConsent,
   consentId: string,
-) => `${apiUrl.replace(/\/$/, "")}/v1/unsubscribe/${unsubscribeToken(secret, userId, kind, consentId)}`;
+) => `${apiUrl.replace(/\/$/, "")}/v1/unsubscribe/${unsubscribeToken(keys, userId, kind, consentId)}`;
 
 /** The consent in force an email goes out under, for its link; null when there is none (then no such email goes). */
 export async function consentInForce(tx: Sql | Tx, userId: string, kind: PromotionalConsent): Promise<string | null> {

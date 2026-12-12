@@ -1,3 +1,4 @@
+// The console's mail settings as the API reads them: sealed secrets, readiness, where TLS may be left out.
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import { isIP } from "node:net";
 import type { Sql } from "../db/client.js";
@@ -96,20 +97,14 @@ export function sealMailSecret(key: Buffer, secret: string): Buffer {
 }
 
 /**
- * A loopback or private address, the only place an SMTP server may be reached without TLS:
- * localhost, 127/8, 10/8, 172.16/12, 192.168/16, ::1, fc00::/7. A
- * host name never counts. The same rule as the console's.
+ * The loopback, the only place an SMTP server may be reached without TLS (the local Postfix relay):
+ * localhost, 127/8, ::1. A private network is no longer enough (ADR 0610): traffic there can be
+ * recorded too, so it gets TLS 1.3 with the post-quantum hybrid like any other.
  */
-export function privateHost(host: string): boolean {
+export function loopbackHost(host: string): boolean {
   const h = host.replace(/^\[|\]$/g, "").toLowerCase();
-  if (h === "localhost") return true;
-  const v = isIP(h);
-  if (v === 4) {
-    const [a, b] = h.split(".").map(Number) as [number, number];
-    return a === 10 || a === 127 || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168);
-  }
-  if (v === 6) return h === "::1" || /^f[cd][0-9a-f]{0,2}:/.test(h);
-  return false;
+  if (h === "localhost" || h === "::1") return true;
+  return isIP(h) === 4 && h.startsWith("127.");
 }
 
 /** Why the saved settings can't send now, or null: the console's notReady, the same rule. */
@@ -122,8 +117,8 @@ export function notReady(m: MailSnapshot, key: Buffer | null): string | null {
   if (s.route === "smtp") {
     if (!s.smtpHost || !s.smtpPort || !s.smtpTls)
       return "the SMTP server isn't complete under Mail (or the console hasn't re-sealed it yet)";
-    if (s.smtpTls === "none" && !privateHost(s.smtpHost))
-      return "TLS is required for an SMTP server outside the private network";
+    if (s.smtpTls === "none" && !loopbackHost(s.smtpHost))
+      return "TLS is required for an SMTP server other than this machine's own (127.0.0.1)";
     if (s.smtpPassword && !isMailSealed(s.smtpPassword))
       return "the console hasn't re-sealed the SMTP password yet (its start does)";
     return null;

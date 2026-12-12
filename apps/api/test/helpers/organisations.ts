@@ -130,9 +130,11 @@ export async function approveLive(app: FastifyInstance, owner: AuthResponse, pro
 
 /**
  * The test relay node (ADR 0334): one node for every test file, with a fixed key, beating now. Live
- * sessions are offered only while a healthy node is there; tests open what the API sealed with its key.
+ * sessions are offered only while a healthy node is there; tests open what the API sealed with its key
+ * (the post-quantum hybrid, ADR 0610).
  */
-export const TEST_RELAY_KEY = "MC4CAQAwBQYDK2VuBCIEIMCD0mkjUe5OMKqGNvjDPWdK8kxOo9jl4Iy2QngCZD10";
+export const TEST_RELAY_KEY =
+  "v2.MC4CAQAwBQYDK2VuBCIEIDAuRc_pDqwtUIblddWIp2JosiqohBnoRm8MkvFAaddj.MFQCAQAwCwYJYIZIAWUDBAQCBEKAQKFQG7XMxtAtZDF2kdXv7YAfOmTHIDjXppVWbFGJHIpmg9Gjb7jY9Myzs3hnJoqWEQF-rdChMIHi3toGwF5RBhs";
 /** Puts the test relay node (TEST_RELAY_KEY) into the relay store as beating now; returns its id. */
 export async function relayNode(sql: Sql): Promise<string> {
   return pgRelayStore(sql).beat({

@@ -38,13 +38,13 @@ deploy/              install.sh's and update.sh's parts: systemd units, nginx si
 
 ## On the server
 
-The portal, its database server (a provision: PostgreSQL 17 with pgvector, and Redis) and the lab nodes are machines of their own. `install.sh` sets the portal and the lab nodes up from the checkout, builds there and delivers only the runtime (ADR 0444); `deploy/update.sh` updates them the same way ([install](install.md), [deploy](deploy.md), [self-hosting](developers/self-hosting.md)):
+The portal, its database server (a provision: PostgreSQL 18 with pgvector, and Redis) and the lab nodes are machines of their own. `install.sh` sets the portal and the lab nodes up from the checkout, builds there and delivers only the runtime (ADR 0444); `deploy/update.sh` updates them the same way ([install](install.md), [deploy](deploy.md), [self-hosting](developers/self-hosting.md)):
 
 | Part | What it does |
 |---|---|
 | nginx with certbot | HTTPS for the portal, the API and the module hosts (`content.`, `docs.`, `git.`, `rtc.`, `*.preview.`) |
 | `Academy-api` / `academy-portal` | the API and the web app (Node 26, systemd) |
-| PostgreSQL 17 with pgvector | the data, and the vectors for searching knowledge sources |
+| PostgreSQL 18 with pgvector | the data, and the vectors for searching knowledge sources |
 | Redis 7 | event streams, queues, rate limits, live presence |
 | `academy-connectors` | the connector host |
 | LiveKit | the media server for live sessions |

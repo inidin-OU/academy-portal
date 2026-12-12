@@ -34,6 +34,7 @@ import { saveErasureLog, type ErasureEntry } from "../../compliance/erasure-log.
 import { eraseRows } from "./erasure-rows.js";
 import { forgetDecorations } from "../../knowledge/picture-memory.js";
 import { dayInZone } from "./switch-dates.js";
+import { isForeignKeyViolation } from "../../db/pg-errors.js";
 
 const DAY = 86_400_000;
 /** After a termination the organisation has at least 30 days to export (Terms § 16(3) with § 11(3)). */
@@ -450,7 +451,7 @@ export async function eraseOrganisation(
     () => sql.begin((tx) => eraseRows(tx, tenantId, replay)),
     { onRetry: (err) => deps.log.warn({ err, tenant: tenantId }, "organisation erasure's transaction tried again") },
   ).catch((err: unknown) => {
-    if ((err as { code?: string }).code === "23503")
+    if (isForeignKeyViolation(err))
       throw new HttpError(
         409,
         "still_referenced",

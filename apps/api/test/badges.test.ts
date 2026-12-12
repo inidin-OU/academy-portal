@@ -122,6 +122,30 @@ describe("Open Badges 3.0", () => {
     expect((await call(learner, "GET", "/v1/me/badges")).json().badges[0].revoked).toBe(true);
   });
 
+  it("records its cryptosuite and key, and refuses a suite this release doesn't know (ADR 0623)", async () => {
+    const { owner, learner, items, completed } = await completeCourse();
+    for (const lo of items) {
+      await call(learner, "PUT", `/v1/learning-objects/${lo.id}/progress`, { completed: true });
+      await completed(lo.id);
+    }
+    const [badge] = (await call(learner, "GET", "/v1/me/badges")).json().badges;
+    const sql = ctx.services.sql;
+    const [row] = await sql<{ suite: string; kid: string }[]>`select suite, kid from badges where id = ${badge.id}`;
+    const [key] = await sql<{ suite: string; kid: string }[]>`
+      select suite, kid from badge_issuer_keys where tenant_id = ${owner.user.tenantId}`;
+    expect(row).toEqual({ suite: "jose-eddsa-ed25519", kid: key!.kid });
+    expect(key!.suite).toBe("jose-eddsa-ed25519");
+
+    // A key whose recorded suite is unknown: the credential is refused, whatever its header says.
+    await sql`update badge_issuer_keys set suite = 'future-suite' where tenant_id = ${owner.user.tenantId}`;
+    expect((await call(owner, "POST", "/v1/badges/verify", { jwt: badge.jwt })).json().verification).toMatchObject({
+      valid: false,
+      reason: "unknown cryptosuite future-suite",
+    });
+    await sql`update badge_issuer_keys set suite = 'jose-eddsa-ed25519' where tenant_id = ${owner.user.tenantId}`;
+    expect((await call(owner, "POST", "/v1/badges/verify", { jwt: badge.jwt })).json().verification.valid).toBe(true);
+  });
+
   it("is erased with the person", async () => {
     const { owner, learner, items, completed } = await completeCourse();
     for (const lo of items) {

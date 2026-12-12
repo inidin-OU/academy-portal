@@ -176,7 +176,7 @@ async function previewOf(tx: Tx, config: Config, tenantId: string, previewVideoI
             select id, hls_key, thumbnail_key, ai_provider from video_assets where id = ${previewVideoId} and status = 'ready' and likeness_revoked_at is null
           `
     : [];
-  const token = video?.hlsKey ? signOpenMediaToken(config.jwtSecret, video.id, tenantId, 4 * 3600) : null;
+  const token = video?.hlsKey ? signOpenMediaToken(config.keys.media, video.id, tenantId, 4 * 3600) : null;
   return token
     ? {
         playbackUrl: `/v1/media/${token}/hls/master.m3u8`,

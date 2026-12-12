@@ -78,10 +78,19 @@ function accountView(app: FastifyInstance, ctx: MollieContext, ownHelpers: OwnMo
 function oauthHelpers(ctx: MollieContext) {
   const { config } = ctx;
   /** The OAuth state: the organisation and the admin, until when, signed. */
-  const stateSig = (payload: string) =>
-    createHmac("sha256", config.jwtSecret).update(`mollie-oauth:${payload}`).digest("base64url");
+  const sigUnder = (key: string, payload: string) =>
+    createHmac("sha256", key).update(`mollie-oauth:${payload}`).digest("base64url");
+  const stateSig = (payload: string) => sigUnder(config.keys.mollieState.key, payload);
+  /** Whether the state is signed: with the state key, or the old one during the switch's overlap (ADR 0619). */
+  const stateSigned = (payload: string, sig: string) => {
+    const given = Buffer.from(sig);
+    return config.keys.mollieState.accepted().some((key) => {
+      const expected = Buffer.from(sigUnder(key, payload));
+      return expected.length === given.length && timingSafeEqual(expected, given);
+    });
+  };
   const doneUrl = (result: string) => `${config.webUrl}/admin/sales?mollie=${result}#payments`;
-  return { stateSig, doneUrl };
+  return { stateSig, stateSigned, doneUrl };
 }
 
 type View = ReturnType<typeof accountView>;
@@ -139,7 +148,7 @@ function registerOwnViewAndConnect(app: FastifyInstance, ctx: MollieContext, v: 
 /** Mollie's redirect after the consent screen: the code becomes the organisation's tokens. */
 function registerOAuthReturn(app: FastifyInstance, ctx: MollieContext, oauth: OAuth) {
   const { deps, sql, config, redirectUri, appReady } = ctx;
-  const { stateSig, doneUrl } = oauth;
+  const { stateSigned, doneUrl } = oauth;
 
   /** Mollie's redirect after the consent screen: the code becomes the organisation's tokens. */
   app.get("/v1/payments/mollie/oauth", async (req, reply) => {
@@ -154,10 +163,7 @@ function registerOAuthReturn(app: FastifyInstance, ctx: MollieContext, oauth: OA
     if (parts.length !== 4) throw notFound("authorisation");
     const [tenantId, userId, exp, sig] = parts as [string, string, string, string];
     const payload = `${tenantId}.${userId}.${exp}`;
-    const expected = Buffer.from(stateSig(payload));
-    const given = Buffer.from(sig);
-    if (Number(exp) < Date.now() / 1000 || expected.length !== given.length || !timingSafeEqual(expected, given))
-      throw notFound("authorisation");
+    if (Number(exp) < Date.now() / 1000 || !stateSigned(payload, sig)) throw notFound("authorisation");
     if (q.error || !q.code) return reply.redirect(doneUrl("cancelled"), 302);
     const mollie = config.mollie;
     if (!mollie || !appReady()) return reply.redirect(doneUrl("error"), 302);

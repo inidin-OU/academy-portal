@@ -340,7 +340,8 @@ export async function invoicePdf(input: {
 
 // ── Who issues, who receives, and the signed address of a buyer's invoice ──
 
-export type Deps = { sql: Sql; config: Pick<Config, "jwtSecret" | "mail" | "cell"> };
+/** What the invoice functions need: the database, and of the config the invoice key, mail and the cell. */
+export type Deps = { sql: Sql; config: Pick<Config, "keys" | "mail" | "cell"> };
 
 /** The platform as issuer, from its payout settings. */
 export async function platformParty(deps: Deps): Promise<InvoiceParty> {
@@ -393,7 +394,7 @@ export async function invoiceUrl(deps: Deps, orderId: string): Promise<string | 
 
 const signedInvoiceUrl = (deps: Deps, id: string) => {
   const exp = Math.floor(Date.now() / 1000) + 86400;
-  return `${deps.config.cell.apiUrl}/v1/marketplace/invoices/${id}?exp=${exp}&sig=${invoiceSig(deps.config.jwtSecret, id, exp)}`;
+  return `${deps.config.cell.apiUrl}/v1/marketplace/invoices/${id}?exp=${exp}&sig=${invoiceSig(deps.config.keys.invoice.key, id, exp)}`;
 };
 
 /** The signed addresses of the invoices for course purchase payments (ADR 0270), by payment; none once the buyer is erased. */
@@ -408,10 +409,15 @@ export async function offerInvoiceUrls(deps: Deps, paymentIds: string[]): Promis
   return new Map(rows.map((r) => [r.paymentId, signedInvoiceUrl(deps, r.id)]));
 }
 
+/** Whether an invoice link is signed and not expired: with the invoice key, or the old one during the overlap (ADR 0619). */
 export function invoiceSigned(deps: Deps, id: string, exp: number, sig: string): boolean {
-  const expected = Buffer.from(invoiceSig(deps.config.jwtSecret, id, exp)),
-    given = Buffer.from(sig);
-  return exp >= Date.now() / 1000 && expected.length === given.length && timingSafeEqual(expected, given);
+  const given = Buffer.from(sig);
+  // The invoice key, and the old one while the switch's overlap lasts (ADR 0619).
+  const signed = deps.config.keys.invoice.accepted().some((key) => {
+    const expected = Buffer.from(invoiceSig(key, id, exp));
+    return expected.length === given.length && timingSafeEqual(expected, given);
+  });
+  return exp >= Date.now() / 1000 && signed;
 }
 
 /** A buyer's invoice as PDF: from the seller (the organisation as agency, the platform as reseller) to the buyer. */

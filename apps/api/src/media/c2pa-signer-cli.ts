@@ -1,3 +1,5 @@
+// First: TLS 1.3 and the post-quantum hybrid for every outgoing connection (ADR 0610).
+import "../commons/pq-tls-boot.js";
 import { startSigner } from "./c2pa-signer.js";
 import { contentCredentialsError, contentCredentialsKeySource, contentCredentialsOn } from "./provenance.js";
 

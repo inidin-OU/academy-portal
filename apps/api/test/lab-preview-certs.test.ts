@@ -236,7 +236,7 @@ describe("the preview link with single certificates", () => {
     ).json().project;
 
     // A running session on the project's host, as the session start makes it in this mode.
-    const secret = previewConfigOf({ ...loadConfig(), labs: { ...loadConfig().labs, preview } })!.secret;
+    const secret = previewConfigOf({ ...loadConfig(), labs: { ...loadConfig().labs, preview } })!.hostSecret;
     const host = projectPreviewLabel(secret, project.id);
     const spec = { preview: { port: 8080 } };
     await ctx.services.sql`
