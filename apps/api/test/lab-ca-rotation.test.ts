@@ -26,10 +26,16 @@ const openssl = sh("openssl version").status === 0;
 const mlDsa = openssl && sh("openssl list -signature-algorithms | grep -qi ml-dsa-65").status === 0;
 const script = posix(join(root, "deploy/lab-ca.sh"));
 
+// Git Bash splits PATH at the drive's colon: /c/… there.
+const inPath = (dir: string) => `PATH="${dir.replace(/^([A-Za-z]):/, (_, d: string) => `/${d.toLowerCase()}`)}:$PATH"`;
+
 /** A fresh folder and a run of lab-ca.sh in it, with settings in front. */
 function place() {
   const dir = posix(mkdtempSync(join(tmpdir(), "lab-ca-")));
   mkdirSync(`${dir}/etc`, { recursive: true });
+  // A machine's own nginx refuses every nginx -t without root: one that takes any key, unless a test brings another.
+  mkdirSync(`${dir}/any`);
+  writeFileSync(`${dir}/any/nginx`, "#!/bin/sh\n", { mode: 0o755 });
   const run = (addr: string, vars = "") =>
     sh(
       [
@@ -39,7 +45,7 @@ function place() {
           ? `install() { local a=() d=""; while [ $# -gt 0 ]; do case $1 in -d) d=1 ;; -m) shift ;; *) a+=("$1") ;; esac; shift; done; if [ -n "$d" ]; then mkdir -p "\${a[@]}"; else cp "\${a[@]}"; fi; }; export -f install`
           : "",
         // Without ML-DSA in this openssl, the P-256 way of before.
-        `${mlDsa ? "" : "LAB_CA_KEY_ALG=ec-p256"} ${vars} bash "${script}" ${addr}; echo "rc $?"`,
+        `${mlDsa ? "" : "LAB_CA_KEY_ALG=ec-p256"} ${inPath(`${dir}/any`)} ${vars} bash "${script}" ${addr}; echo "rc $?"`,
       ].join("\n"),
     );
   const certs = () => (readFileSync(`${dir}/etc/lab-ca.crt`, "utf8").match(/BEGIN CERTIFICATE/g) ?? []).length;
@@ -170,8 +176,7 @@ describe.skipIf(!openssl)("the lab CA's rotation", () => {
       ].join("\n"),
       { mode: 0o755 },
     );
-    // Git Bash splits PATH at the drive's colon: /c/… there.
-    return `PATH="${dir.replace(/^([A-Za-z]):/, (_, d: string) => `/${d.toLowerCase()}`)}/bin:$PATH"`;
+    return inPath(`${dir}/bin`);
   };
 
   it("leaves the door as it was when nginx loads no new certificate (nginx -t)", () => {
@@ -214,10 +219,14 @@ describe.skipIf(!openssl)("the lab CA's rotation", () => {
 });
 
 describe("the post-quantum guards of the lab door (ADR 0624)", () => {
-  // The ML-DSA cases above skip where openssl has no ML-DSA (a workstation); in the CI they must run, never skip.
-  it.skipIf(!process.env.CI)("runs the ML-DSA cases in the CI: its openssl has ML-DSA-65 (3.5 or newer)", () => {
-    expect(openssl && mlDsa, sh("openssl version").stdout).toBe(true);
-  });
+  // The ML-DSA cases above skip where openssl has no ML-DSA (a workstation, GitHub's Ubuntu 24.04). The CI runs this
+  // file once more in a container with OpenSSL 3.5 and TEST_NEEDS_MLDSA: there they must run, never skip.
+  it.skipIf(!process.env.TEST_NEEDS_MLDSA)(
+    "runs the ML-DSA cases in the CI's container: its openssl has ML-DSA-65 (3.5 or newer)",
+    () => {
+      expect(openssl && mlDsa, sh("openssl version").stdout).toBe(true);
+    },
+  );
 
   const ca = readFileSync(join(root, "deploy/lab-ca.sh"), "utf8");
   it("makes the lab CA and the door ML-DSA-65 where openssl can, else P-256, and keys only in new_key_args", () => {

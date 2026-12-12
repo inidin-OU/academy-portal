@@ -173,6 +173,16 @@ jobs:
           API_TEST_WORKERS: "4"
         run: pnpm test
 
+      # The runner's Ubuntu 24.04 has OpenSSL 3.0: the cases with an ML-DSA lab CA skip there. Here they run, with
+      # Debian 13's OpenSSL 3.5 (the image of .nvmrc's Node).
+      - name: Test the lab CA with OpenSSL 3.5
+        timeout-minutes: 10
+        run: |
+          docker run --rm --network host --user "$(id -u):$(id -g)" -e HOME=/tmp -e CI=true -e TEST_NEEDS_MLDSA=1 \
+            -e TEST_DATABASE_URL -e TEST_REDIS_URL -v "$PWD:$PWD" -w "$PWD/apps/api" \
+            node:26.14.0-trixie@sha256:7cac8c49096be811e6fd4b965ace0998580f863837b09ad882cc236c461ac48a \
+            node_modules/.bin/vitest run test/lab-ca-rotation.test.ts
+
       - name: Stop PostgreSQL and Redis
         if: always()
         run: docker rm -f academy-pg academy-redis >/dev/null 2>&1 || true
