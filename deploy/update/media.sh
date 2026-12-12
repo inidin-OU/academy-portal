@@ -23,7 +23,7 @@ media_server() {
       return 0
     fi
     log "Setting up the media server"
-    setup_media_server "$dir" "$conf" "$domain" || { echo "!! the media server could not be set up; nothing was changed"; return 0; }
+    setup_media_server "$dir" "$conf" "$domain" || { warn "the media server could not be set up; nothing was changed" 2>&1; return 0; }
     restart=1
   fi
   log "Media server"
@@ -33,13 +33,13 @@ media_server() {
     if [ "$webhook_status" -eq 10 ]; then
       # On a new installation the unit comes only with install-livekit.sh below, which starts it.
       if systemctl cat livekit >/dev/null 2>&1; then
-        systemctl restart livekit 9>&- || echo "!! LiveKit restart failed after attendance webhook setup"
+        systemctl restart livekit 9>&- || warn "LiveKit restart failed after attendance webhook setup" 2>&1
       fi
     elif [ "$webhook_status" -ne 0 ]; then
-      echo "!! Attendance webhook setup failed; browser observations remain available"
+      warn "Attendance webhook setup failed; browser observations remain available" 2>&1
     fi
   fi
-  "$dir/deploy/install-livekit.sh" 9>&- || echo "!! LiveKit could not be installed or started: live sessions have no audio or video until it runs (journalctl -u livekit)"
+  "$dir/deploy/install-livekit.sh" 9>&- || warn "LiveKit could not be installed or started: live sessions have no audio or video until it runs (journalctl -u livekit)" 2>&1
   rtc_firewall_role
 
   if [ -n "$env_file" ] && grep -q '^#\?LIVEKIT_URL=' "$env_file"; then
@@ -48,24 +48,24 @@ media_server() {
       # Switched off earlier because the site wasn't there: on again.
       if grep -q '^#LIVEKIT_URL=.* # off: ' "$env_file"; then
         sed -i 's/^#\(LIVEKIT_URL=[^ ]*\) # off: .*$/\1/' "$env_file"
-        echo "https://$domain answers: LIVEKIT_URL is on again"
+        ok "https://$domain answers: LIVEKIT_URL is on again"
         restart=1
       else
-        echo "https://$domain answers"
+        ok "https://$domain answers"
       fi
     elif grep -q '^LIVEKIT_URL=' "$env_file"; then
       sed -i "s|^\(LIVEKIT_URL=[^ ]*\)$|#\1 # off: https://$domain doesn't answer yet (deploy/update.sh switches it on once it does)|" "$env_file"
-      echo "!! https://$domain doesn't answer: LIVEKIT_URL is off, live sessions run peer to peer until it does"
+      warn "https://$domain doesn't answer: LIVEKIT_URL is off, live sessions run peer to peer until it does" 2>&1
       restart=1
     else
-      echo "!! https://$domain still doesn't answer: live sessions run peer to peer"
+      warn "https://$domain still doesn't answer: live sessions run peer to peer" 2>&1
     fi
   fi
 
   if [ -n "$restart" ]; then
     log "Restarting $services (for the media server's settings)"
     # shellcheck disable=SC2086
-    systemctl restart $services 9>&- && healthy "$api_url" "$web_url" || echo "!! the apps didn't come back after changing the media server's settings (journalctl -u ${services// / -u })"
+    systemctl restart $services 9>&- && healthy "$api_url" "$web_url" || warn "the apps didn't come back after changing the media server's settings (journalctl -u ${services// / -u })" 2>&1
   fi
 }
 
@@ -84,7 +84,7 @@ rtc_firewall_role() {
   have=$( [ -x "$tool" ] && "$tool" version 2>/dev/null || echo 0)
   [[ $have =~ ^[0-9]+$ ]] || have=0
   if [ "$have" -lt 3 ]; then
-    echo "!! network: LiveKit runs here, but academy-network $have doesn't know its ports yet: update the admin console first (its deploy/update.sh), then this deploy again"
+    warn "network: LiveKit runs here, but academy-network $have doesn't know its ports yet: update the admin console first (its deploy/update.sh), then this deploy again" 2>&1
     return 0
   fi
   sed -i "s/^ACADEMY_ROLES=.*/ACADEMY_ROLES=\"${roles:+$roles }rtc\"/" "$file"
@@ -137,6 +137,6 @@ rtc_site() {
   elif command -v nginx >/dev/null; then
     nginx_site "$dir" "$domain"
   else
-    echo "!! neither Caddy nor nginx found: serve https://$domain (to 127.0.0.1:7880) by hand"
+    warn "neither Caddy nor nginx found: serve https://$domain (to 127.0.0.1:7880) by hand" 2>&1
   fi
 }

@@ -16,6 +16,11 @@
 # values back before it writes it again; the next deploy puts back whatever an upgrade changed.
 set -euo pipefail
 
+# Status lines and the run's verdict (log, say, ok, warn, err, fail): deploy/ui.sh, ADR 0626.
+# shellcheck source=deploy/ui.sh
+declare -F ui_end >/dev/null || . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/ui.sh"
+
+
 env_file=${1:-/etc/Academy-api.env}
 dir=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
 
@@ -56,7 +61,7 @@ if [ "$family" = rhel ]; then
     . "$dir/epel.sh"
     epel
     timeout 900 dnf install -y -q clamav clamd clamav-update >/dev/null
-    echo "ClamAV installed: $(rpm -q --qf '%{VERSION}' clamd)"
+    ok "ClamAV installed: $(rpm -q --qf '%{VERSION}' clamd)"
   fi
 else
   # clamdscan is a package of its own since Debian 13; sigtool comes with clamav.
@@ -73,7 +78,7 @@ EOF
     export DEBIAN_FRONTEND=noninteractive
     timeout 600 apt-get update -qq >/dev/null
     timeout 900 apt-get install -y -qq clamav clamav-daemon clamav-freshclam clamdscan >/dev/null
-    echo "ClamAV installed: $(dpkg-query -W -f '${Version}' clamav-daemon)"
+    ok "ClamAV installed: $(dpkg-query -W -f '${Version}' clamav-daemon)"
   fi
 fi
 # The signatures' folder made before the package, on DATA_DIR (deploy/data-dir.sh, ADR 0447), is
@@ -178,7 +183,7 @@ self_test() {
 }
 if ! why=$(self_test); then
   if [ -f "$dropin_dir/sandbox.conf" ]; then
-    echo "!! ClamAV doesn't scan under its sandbox ($why): it runs WITHOUT the sandbox until this is fixed (journalctl -u $unit)"
+    warn "ClamAV doesn't scan under its sandbox ($why): it runs WITHOUT the sandbox until this is fixed (journalctl -u $unit)" 2>&1
     rm -f "$dropin_dir/sandbox.conf"
     systemctl daemon-reload
     restart_clamd

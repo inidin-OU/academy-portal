@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { shellText } from "./shell-text.js";
+import { shellText, uiSource } from "./shell-text.js";
 
 /**
  * The live relay node with the database on a machine of its own (deploy/update.sh relay_node, ADR 0334,
@@ -38,6 +38,7 @@ function setUp(databaseUrl: string, relayEnv?: string) {
   if (relayEnv !== undefined) writeFileSync(`${dir}/relay.env`, relayEnv);
   const d = unix(dir);
   const script = [
+    uiSource(new URL("../../../", import.meta.url)),
     fn("relay_node"),
     /^setting\(\) \{.*\}$/m.exec(update)![0],
     `log() { echo "== $*"; }`,

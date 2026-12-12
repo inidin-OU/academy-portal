@@ -43,6 +43,15 @@
 #   LAB_AGENT_MEMORY_HIGH LAB_AGENT_MEMORY_MAX LAB_AGENT_NODE_HEAP LAB_RUN_MEMORY LAB_PARALLEL_RUNS
 set -euo pipefail
 
+# Status lines and the run's verdict: deploy/ui.sh (ADR 0626). Installed elsewhere without it, the plain lines.
+# shellcheck source=deploy/ui.sh
+if declare -F ui_end >/dev/null; then :; elif [ -r "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/ui.sh" ]; then . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/ui.sh"; else
+  log() { printf '\n== %s\n' "$*"; }; say() { printf '%s\n' "$*"; }; ok() { printf 'OK  %s\n' "$*"; }
+  warn() { printf '!! %s\n' "$*" >&2; }; err() { warn "$@"; }; fail() { printf '\n!! %s\n' "$*" >&2; exit 1; }; die() { fail "$@"; }
+  ui_on_exit() { trap "$1" EXIT; }; ui_end() { :; }
+fi
+
+
 roles="" modules="" out="" mem_mb="" cpus=""
 while [ $# -gt 0 ]; do
   case $1 in
@@ -282,4 +291,4 @@ if [ -n "$out" ]; then
 else
   printf '%s\n' "$body"
 fi
-[ -z "$too_small" ] || echo "!! sizing: this machine is small for its roles: $too_small; the floors are used" >&2
+[ -z "$too_small" ] || warn "sizing: this machine is small for its roles: $too_small; the floors are used"

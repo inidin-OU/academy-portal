@@ -57,7 +57,7 @@ deploy() {
     (cd apps/api && api_node dist/db/migrate-cli.js) || return 1
     # The lab images' templates from this checkout into the console's tables (ADR 0493); the only time the
     # system reads them from here. Without them nothing breaks: the images there stay as they are.
-    (cd apps/api && api_node dist/labs/lab-templates-cli.js) || echo "!! lab templates or catalogue: not written (above); the console shows no lab images until this update runs again after the console's"
+    (cd apps/api && api_node dist/labs/lab-templates-cli.js) || warn "lab templates or catalogue: not written (above); the console shows no lab images until this update runs again after the console's" 2>&1
     platform_waiting
     erasure_log_dir
   elif [ -n "$web_only" ]; then
@@ -82,7 +82,7 @@ deploy_target() {
   [ -z "$bundle" ] || receive_bundle "$branch"
   if ! $git rev-parse -q --verify "refs/remotes/origin/$branch" > /dev/null; then
     [ -z "$wanted" ] || fail "no origin/$branch in $dir: a commit is deployed only from origin/$branch (git pull first)"
-    echo "!! no origin/$branch in this checkout to compare with: deploying the checkout as it is"
+    warn "no origin/$branch in this checkout to compare with: deploying the checkout as it is" 2>&1
     target=$($git rev-parse HEAD)
   elif [ -n "$wanted" ]; then
     target=$($git rev-parse -q --verify "$wanted^{commit}") || fail "unknown commit: $wanted (git pull first)"
@@ -135,7 +135,7 @@ api_unit_keys() {
   local unit name line at changed=""
   unit=$(systemctl show -p FragmentPath --value "$api_service" 2> /dev/null || true)
   if [ -z "$unit" ] || [ ! -f "$unit" ]; then
-    echo "!! $api_service: no unit file found: give it EnvironmentFile=$(key_file CONSOLE_KMS_KEY) and EnvironmentFile=$(key_file MAIL_SETTINGS_KEY) by hand"
+    warn "$api_service: no unit file found: give it EnvironmentFile=$(key_file CONSOLE_KMS_KEY) and EnvironmentFile=$(key_file MAIL_SETTINGS_KEY) by hand" 2>&1
     return 0
   fi
   for name in $KEYS_SHARED; do
@@ -173,7 +173,7 @@ operator_settings_left() {
   left=$(grep -oE '^(SECURITY_CONTACT|SOURCE_CODE_URL|PUBLIC_CATALOG_ORG|KIT_VERIFY_MONTHLY_EUR|KIT_SCOUT_MONTHLY_EUR|AI_DAILY_TOKEN_BUDGET|AI_USER_RPM|KNOWLEDGE_DEFAULT_MAX_[A-Z_]+|LAB_EXTERNAL_LEARNERS|LAB_DAILY_RUNS_PER_USER|LAB_MAX_ACTIVE_PER_USER|ASR_[A-Z_]+|OAUTH_(GOOGLE|MICROSOFT|GITHUB)_[A-Z_]+|STRIPE_(SECRET_KEY|WEBHOOK_SECRET|AUTOMATIC_TAX|INVOICES))=.' "$env_file" | cut -d= -f1 | sort -u | tr '
 ' ' ')
   [ -n "$left" ] || return 0
-  echo "!! $env_file still sets ${left% }: this version no longer reads them. On the admin console's server run"
+  warn "$env_file still sets ${left% }: this version no longer reads them. On the admin console's server run" 2>&1
   echo "   sudo ./install.sh --portal-settings (it takes them over once and says what), check them in the console, then remove those lines here"
 }
 
@@ -188,7 +188,7 @@ platform_waiting() {
   db=${db%%\?*}
   port=$(printf '%s' "$url" | sed -n 's|.*@[^/]*:\([0-9][0-9]*\)/.*|\1|p')
   left=$(db_query "$(postgres_container "${port:-5432}")" "$db" "$url" "select count(*) from pg_class c join pg_namespace n on n.oid = c.relnamespace where n.nspname = 'public' and c.relkind = 'r' and c.relname in ('platform_settings', 'platform_jobs', 'lab_nodes', 'beta_codes', 'maintenance_windows')" 2>/dev/null) || return 0
-  [ "${left:-0}" = 0 ] || echo "!! the operator's tables are still in the portal's schema: run sudo ./install.sh --db-setup in the admin console's checkout now (it moves them into its schema platform, ADR 0449)"
+  [ "${left:-0}" = 0 ] || warn "the operator's tables are still in the portal's schema: run sudo ./install.sh --db-setup in the admin console's checkout now (it moves them into its schema platform, ADR 0449)" 2>&1
 }
 
 # Before migrating: a pending migration whose header says "-- backup before: <table> …" deletes data for
@@ -211,22 +211,22 @@ backup_before_migrate() {
     # PostgreSQL resolves every table of a query before it runs, so one query naming
     # schema_migrations fails on a new database even where its case would never reach it.
     state=$(db_query "$container" "$db" "$url" "select case when to_regclass('public.schema_migrations') is null then 'new' else 'known' end") ||
-      { echo "!! backup before $name: the database can't be asked whether it is applied"; return 1; }
+      { err "backup before $name: the database can't be asked whether it is applied" 2>&1; return 1; }
     if [ "$state" = known ]; then
       state=$(db_query "$container" "$db" "$url" "select case when exists (select 1 from schema_migrations where name = '$name') then 'applied' else 'pending' end") ||
-        { echo "!! backup before $name: the database can't be asked whether it is applied"; return 1; }
+        { err "backup before $name: the database can't be asked whether it is applied" 2>&1; return 1; }
     fi
     [ "$state" = "pending" ] || continue
     tables=$(db_query "$container" "$db" "$url" "select coalesce(string_agg(t, ' '), '') from unnest(string_to_array('$tables', ' ')) t where to_regclass('public.' || t) is not null") ||
-      { echo "!! backup before $name: the database can't be asked for its tables"; return 1; }
+      { err "backup before $name: the database can't be asked for its tables" 2>&1; return 1; }
     [ -n "$tables" ] || { echo "backup before $name: none of its tables exist, nothing to keep"; continue; }
-    install -d -m 700 "$backups" || { echo "!! backup before $name: $backups can't be made: not migrating"; return 1; }
+    install -d -m 700 "$backups" || { err "backup before $name: $backups can't be made: not migrating" 2>&1; return 1; }
     out=$backups/${name%.sql}-$(date -u +%Y%m%dT%H%M%SZ).dump
     log "Backing up $tables before $name"
     # shellcheck disable=SC2086
     if ! (umask 077; db_dump "$container" "$db" "$url" "$out" $tables) || [ ! -s "$out" ]; then
       rm -f "$out"
-      echo "!! backup before $name failed: not migrating"
+      warn "backup before $name failed: not migrating" 2>&1
       return 1
     fi
     echo "backup: $out ($(du -h "$out" | cut -f1))"
@@ -253,7 +253,7 @@ erasure_log_dir() {
   [ -n "$api_service" ] && file=$(erasure_log_path) || return 0
   user=$(systemctl show -p User --value "$api_service" 2>/dev/null)
   group=$(systemctl show -p Group --value "$api_service" 2>/dev/null)
-  install -d -m 700 ${user:+-o "$user"} ${group:+-g "$group"} "$(dirname "$file")" || echo "!! the erasure log's folder $(dirname "$file") could not be made"
+  install -d -m 700 ${user:+-o "$user"} ${group:+-g "$group"} "$(dirname "$file")" || warn "the erasure log's folder $(dirname "$file") could not be made" 2>&1
   api_work_dir "$user" "$group"
 }
 
@@ -265,7 +265,7 @@ api_work_dir() {
   storage=$(setting STORAGE_DIR)
   [ -n "$storage" ] || return 0
   work=$(dirname "$storage")/tmp
-  install -d -m 700 ${user:+-o "$user"} ${group:+-g "$group"} "$work" || { echo "!! the API's work folder $work could not be made"; return 0; }
+  install -d -m 700 ${user:+-o "$user"} ${group:+-g "$group"} "$work" || { warn "the API's work folder $work could not be made" 2>&1; return 0; }
   [ -n "$(setting TMPDIR)" ] || set_setting TMPDIR "$work"
 }
 
@@ -299,7 +299,7 @@ db_dump() {
   elif command -v pg_dump >/dev/null; then
     pg_dump -Fc --strict-names "${args[@]}" "$url" > "$out" 9>&-
   else
-    echo "!! pg_dump not found and the database isn't in a container here"
+    warn "pg_dump not found and the database isn't in a container here" 2>&1
     return 1
   fi
 }
@@ -329,9 +329,9 @@ vector_store() {
     # (pgvector, pgvector_16); the extension is made as the system user postgres.
     if id postgres >/dev/null 2>&1 && command -v psql >/dev/null; then
       PGOPTIONS="-c search_path=pg_catalog" runuser -u postgres -- psql -q -d "$db" -c 'create extension if not exists vector schema public' >/dev/null 9>&- ||
-        { echo "!! the vector extension could not be created (is pgvector installed?): knowledge search stays full text"; return 0; }
+        { warn "the vector extension could not be created (is pgvector installed?): knowledge search stays full text" 2>&1; return 0; }
       version=$(runuser -u postgres -- psql -tA -d "$db" -c "select extversion from pg_extension where extname = 'vector'" 9>&-)
-      echo "pgvector $version ready in $db"
+      ok "pgvector $version ready in $db"
       return 0
     fi
     echo "pgvector: PostgreSQL is neither a package on this server nor a Docker container; search stays full text"
@@ -343,12 +343,12 @@ vector_store() {
     log "Installing pgvector"
     { DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "postgresql-$major-pgvector" ||
       { apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq "postgresql-$major-pgvector"; }; } >/dev/null 9>&- ||
-      { echo "!! pgvector could not be installed: knowledge search stays full text"; return 0; }
+      { warn "pgvector could not be installed: knowledge search stays full text" 2>&1; return 0; }
   fi
   PGOPTIONS="-c search_path=pg_catalog" runuser -u postgres -- psql -q -d "$db" -c 'create extension if not exists vector schema public' >/dev/null 9>&- ||
-    { echo "!! the vector extension could not be created: knowledge search stays full text"; return 0; }
+    { warn "the vector extension could not be created: knowledge search stays full text" 2>&1; return 0; }
   version=$(runuser -u postgres -- psql -tA -d "$db" -c "select extversion from pg_extension where extname = 'vector'" 9>&-)
-  echo "pgvector $version ready in $db (PostgreSQL $major)"
+  ok "pgvector $version ready in $db (PostgreSQL $major)"
 }
 
 # The running container that serves PostgreSQL on this port (or, when none publishes it, the only
@@ -368,8 +368,8 @@ vector_in_container() {
   version=$(printf '%s\n' "create extension if not exists vector schema public;" "select extversion from pg_extension where extname = 'vector';" |
     docker exec -i -e PGOPTIONS="-c search_path=pg_catalog" "$container" sh -c 'psql -v ON_ERROR_STOP=1 -qtA -U "${POSTGRES_USER:-postgres}" -d "$1"' sh "$db" 9>&- 2>/dev/null | tail -1)
   if [ -n "$version" ]; then
-    echo "pgvector $version ready in $db (container $container, $image)"
+    ok "pgvector $version ready in $db (container $container, $image)"
   else
-    echo "!! the vector extension could not be created in container $container ($image): use an image with pgvector of the volume's major version, e.g. pgvector/pgvector:pg17; search stays full text"
+    warn "the vector extension could not be created in container $container ($image): use an image with pgvector of the volume's major version, e.g. pgvector/pgvector:pg17; search stays full text" 2>&1
   fi
 }

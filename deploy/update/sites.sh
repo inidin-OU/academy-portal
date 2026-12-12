@@ -13,7 +13,7 @@ caddy_site() {
     echo "Caddy serves $domain (before: $file.before-livekit)"
   else
     cp -p "$file.before-livekit" "$file"
-    echo "!! Caddy rejected the $domain site; its file is as before. Add it from deploy/Caddyfile by hand"
+    warn "Caddy rejected the $domain site; its file is as before. Add it from deploy/Caddyfile by hand" 2>&1
   fi
 }
 
@@ -33,7 +33,7 @@ nginx_site() {
       echo "nginx serves $domain over HTTP ($file)"
     else
       rm -f "$file" ${link:+"$link"}
-      echo "!! nginx rejected the $domain site; removed it again. Add $template by hand. nginx -t said:"
+      warn "nginx rejected the $domain site; removed it again. Add $template by hand. nginx -t said:" 2>&1
       printf '%s\n' "$checked" | grep -E 'emerg|error|failed' | sed 's/^/   /' | head -5
       return 0
     fi
@@ -41,13 +41,13 @@ nginx_site() {
   # HTTPS: certbot adds the certificate and the redirect to the site (once; it renews by itself).
   if [ ! -d "/etc/letsencrypt/live/$domain" ]; then
     if ! command -v certbot >/dev/null; then
-      echo "!! certbot not found: add a certificate for $domain by hand"
+      warn "certbot not found: add a certificate for $domain by hand" 2>&1
       return 0
     fi
     # A new server's certbot has no account yet: ACADEMY_CERT_EMAIL (install.sh writes it) registers one.
     certbot --nginx -d "$domain" --non-interactive --redirect --keep-until-expiring ${ACADEMY_CERT_EMAIL:+--agree-tos -m "$ACADEMY_CERT_EMAIL"} 9>&- \
       && echo "certificate for $domain from Let's Encrypt" \
-      || echo "!! certbot could not get a certificate for $domain (DNS, port 80?): see /var/log/letsencrypt"
+      || warn "certbot could not get a certificate for $domain (DNS, port 80?): see /var/log/letsencrypt" 2>&1
   fi
 }
 
@@ -119,7 +119,7 @@ upload_size() {
   else
     for f in $changed; do cat "$keep/$(basename "$f")" > "$f"; done
     nginx -t >/dev/null 2>&1 && systemctl reload nginx
-    echo "!! nginx rejected the larger upload size; the files are as before. Set client_max_body_size 2048m for $host by hand"
+    warn "nginx rejected the larger upload size; the files are as before. Set client_max_body_size 2048m for $host by hand" 2>&1
   fi
 }
 
@@ -167,7 +167,7 @@ frame_options() {
       if [ "$f" = "$map" ]; then rm -f "$map"; else cat "$keep/$(basename "$f")" > "$f"; fi
     done
     nginx -t >/dev/null 2>&1 && systemctl reload nginx
-    echo "!! nginx rejected the change; the files are as before. Leave X-Frame-Options out for /v1/teams/tab by hand"
+    warn "nginx rejected the change; the files are as before. Leave X-Frame-Options out for /v1/teams/tab by hand" 2>&1
   fi
 }
 
@@ -210,7 +210,7 @@ maintenance_pages() {
   else
     for f in $changed; do cat "$keep/$(basename "$f")" > "$f"; done
     nginx -t >/dev/null 2>&1 && systemctl reload nginx
-    echo "!! nginx rejected the maintenance pages; the files are as before. Include $snippets/web.conf by hand"
+    warn "nginx rejected the maintenance pages; the files are as before. Include $snippets/web.conf by hand" 2>&1
   fi
 }
 
@@ -262,7 +262,7 @@ readyz_access() {
   [ -n "$changed" ] || return 0
   log "nginx: /readyz only for this machine and the admin console"
   if nginx -t >/dev/null 2>&1 && systemctl reload nginx; then
-    echo "nginx answers /readyz only to this machine and the admin console (changed:$changed; before: $keep/)"
+    ok "nginx answers /readyz only to this machine and the admin console (changed:$changed; before: $keep/)"
   else
     for f in $changed; do
       if [ "$f" = "$snippets/api.conf" ]; then
@@ -270,7 +270,7 @@ readyz_access() {
       else cat "$keep/$(basename "$f")" > "$f"; fi
     done
     nginx -t >/dev/null 2>&1 && systemctl reload nginx
-    echo "!! nginx rejected the /readyz rule; the files are as before. Restrict /readyz by hand: $snippets/api.conf says how"
+    warn "nginx rejected the /readyz rule; the files are as before. Restrict /readyz by hand: $snippets/api.conf says how" 2>&1
   fi
 }
 
@@ -306,20 +306,20 @@ content_host() {
     printf '\n# Host for SCORM packages (ADR 0041), set up by deploy/update.sh\nSCORM_CONTENT_URL=https://%s\n' "$domain" >> "$env_file"
     log "Restarting $services (SCORM content host)"
     # shellcheck disable=SC2086
-    systemctl restart $services 9>&- || echo "!! restarting $services failed"
+    systemctl restart $services 9>&- || warn "restarting $services failed" 2>&1
     # The API first: with several modules its start takes longer than a minute on some servers.
     healthy "$api_url" "$web_url" >/dev/null 2>&1 || true
     for i in $(seq 1 45); do
       if curl -fsS -o /dev/null --max-time 5 "https://$domain/scorm/healthz" 2>/dev/null; then
-        echo "https://$domain answers: learning packages are on"
+        ok "https://$domain answers: learning packages are on"
         return 0
       fi
       sleep 2
     done
-    echo "!! content host configured but its health check did not become ready"
+    warn "content host configured but its health check did not become ready" 2>&1
     return 1
   else
-    echo "!! https://$domain does not answer yet: SCORM packages stay off"
+    warn "https://$domain does not answer yet: SCORM packages stay off" 2>&1
   fi
 }
 
@@ -337,7 +337,7 @@ docs_site() {
   [ "$domain" != "docs." ] || return 0
   log "Docs site"
   if [ ! -f "$dir/apps/docs/dist/index.html" ]; then
-    echo "!! apps/docs/dist is missing: the docs site keeps what it had"
+    warn "apps/docs/dist is missing: the docs site keeps what it had" 2>&1
     return 0
   fi
   # The new build beside the old one, then swapped: readers never get half a site.
@@ -345,7 +345,7 @@ docs_site() {
   mkdir -p "$(dirname "$out")"
   if ! { cp -r "$dir/apps/docs/dist" "$out.new" && chown -R root:root "$out.new" && chmod -R u=rwX,go=rX "$out.new"; }; then
     rm -rf "$out.new"
-    echo "!! the docs site could not be copied to $out"
+    warn "the docs site could not be copied to $out" 2>&1
     return 0
   fi
   [ ! -d "$out" ] || mv "$out" "$out.old"
@@ -361,14 +361,14 @@ docs_site() {
   grep -q '^DOCS_SITE_URL=' "$env_file" && return 0
   probe=$(curl -sS -o /dev/null -w '%{http_code}' --max-time 10 "https://$domain/en/") || probe=000
   if [ "$probe" != 200 ]; then
-    echo "!! https://$domain/en/ answered $probe: the portal doesn't link the docs site yet"
+    warn "https://$domain/en/ answered $probe: the portal doesn't link the docs site yet" 2>&1
     return 0
   fi
   printf '\n# The docs site (ADR 0274), set up by deploy/update.sh\nDOCS_SITE_URL=https://%s\n' "$domain" >> "$env_file"
   if [ -n "$api_service" ]; then
     log "Restarting $api_service (docs site)"
-    systemctl restart "$api_service" 9>&- || echo "!! restarting $api_service failed"
+    systemctl restart "$api_service" 9>&- || warn "restarting $api_service failed" 2>&1
     healthy "$api_url" "$web_url" >/dev/null 2>&1 || true
   fi
-  echo "https://$domain answers: the portal's help links it"
+  ok "https://$domain answers: the portal's help links it"
 }

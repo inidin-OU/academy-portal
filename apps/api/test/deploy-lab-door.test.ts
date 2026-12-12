@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { shellText } from "./shell-text.js";
+import { shellText, uiSource } from "./shell-text.js";
 
 /**
  * Lab nodes in the private network (ADR 0213, addendum: the nodes, rented ones too, sit in the
@@ -70,6 +70,7 @@ describe("deploy/update.sh: the door, and the registry of before gone", () => {
         "-c",
         [
           "set -euo pipefail",
+          uiSource(new URL("../../../", import.meta.url)),
           fn("lab_registry_gone"),
           `docker() { echo "docker $*" >> "${unix(dir)}/calls"; }`,
           `rm() { echo "rm $*" >> "${unix(dir)}/calls"; }`,
@@ -104,6 +105,7 @@ describe("deploy/update.sh: the door, and the registry of before gone", () => {
           "-c",
           [
             "set -euo pipefail",
+            uiSource(new URL("../../../", import.meta.url)),
             fn("lab_registry_gone"),
             `docker() { [ "$1" != rm ]; }`,
             `mountpoint() { return ${mounted ? 0 : 1}; }`,
@@ -137,6 +139,7 @@ describe("deploy/update.sh: the door, and the registry of before gone", () => {
         [
           "-c",
           [
+            uiSource(new URL("../../../", import.meta.url)),
             fn("lab_door"),
             `log() { echo "== $*"; }`,
             `lab_ca() { echo "lab_ca $*"; }`,

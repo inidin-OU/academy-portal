@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { shellText } from "./shell-text.js";
+import { shellText, uiSource } from "./shell-text.js";
 
 /**
  * The live relay node's port (ADR 0334): the deploy's own functions, run in bash with stand-ins for
@@ -31,6 +31,7 @@ const posix = (p: string) => p.replace(/\\/g, "/");
 function run(body: string, { taken = [] as number[], nginxOk = true, extra = "" } = {}) {
   const dir = posix(mkdtempSync(join(tmpdir(), "relay-port-")));
   const script = [
+    uiSource(new URL("../../../", import.meta.url)),
     fn("relay_port"),
     fn("relay_site_port"),
     fn("relay_status"),

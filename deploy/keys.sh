@@ -23,6 +23,14 @@
 #   keys_take_over FILE NAME... copies the named keys FILE has and KEYS_DIR hasn't; 1 when one in FILE differs
 #   keys_drop_copies FILE      removes from FILE the shared keys KEYS_DIR holds with the same value
 
+# Status lines and the run's verdict: deploy/ui.sh (ADR 0626). Installed elsewhere without it, the plain lines.
+# shellcheck source=deploy/ui.sh
+if declare -F ui_end >/dev/null; then :; elif [ -r "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/ui.sh" ]; then . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/ui.sh"; else
+  log() { printf '\n== %s\n' "$*"; }; say() { printf '%s\n' "$*"; }; ok() { printf 'OK  %s\n' "$*"; }
+  warn() { printf '!! %s\n' "$*" >&2; }; err() { warn "$@"; }; fail() { printf '\n!! %s\n' "$*" >&2; exit 1; }; die() { fail "$@"; }
+  ui_on_exit() { trap "$1" EXIT; }; ui_end() { :; }
+fi
+
 KEYS_DIR=${ACADEMY_KEYS_DIR:-/etc/academy/keys}
 KEYS_SHARED="CONSOLE_KMS_KEY MAIL_SETTINGS_KEY"
 
@@ -30,7 +38,7 @@ key_file() {
   case $1 in
     CONSOLE_KMS_KEY) printf '%s/console-kms-key.env' "$KEYS_DIR" ;;
     MAIL_SETTINGS_KEY) printf '%s/mail-settings-key.env' "$KEYS_DIR" ;;
-    *) echo "!! $1 is no shared key" >&2; return 1 ;;
+    *) err "$1 is no shared key"; return 1 ;;
   esac
 }
 
@@ -51,7 +59,7 @@ keys_ready() {
 key_set() {
   local name=$1 value=$2 file tmp
   file=$(key_file "$name") || return 1
-  key_valid "$value" || { echo "!! $name isn't 32 bytes in base64: not written" >&2; return 1; }
+  key_valid "$value" || { err "$name isn't 32 bytes in base64: not written"; return 1; }
   install -d -m 700 "$KEYS_DIR"
   tmp=$(umask 077 && mktemp "$file.XXXXXX")
   printf '# %s, shared by the applications on this machine (deploy/keys.sh). Root only; keep a copy elsewhere:\n# what it sealed can'"'"'t be opened without it.\n%s=%s\n' "$name" "$name" "$value" > "$tmp"
@@ -69,7 +77,7 @@ keys_take_over() {
     if [ -z "$ours" ]; then
       key_set "$name" "$theirs" && echo "$name: taken over from $file into $(key_file "$name")"
     elif [ "$ours" != "$theirs" ]; then
-      echo "!! $name in $file differs from $(key_file "$name"): one of them opens what was sealed, the other doesn't" >&2
+      warn "$name in $file differs from $(key_file "$name"): one of them opens what was sealed, the other doesn't"
       differ=1
     fi
   done

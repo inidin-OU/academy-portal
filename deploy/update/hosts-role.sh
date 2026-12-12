@@ -46,7 +46,7 @@ legacy_sites() {
   for pair in $ACADEMY_LEGACY_HOSTS; do
     old=${pair%%=*} new=${pair#*=}
     if ! [[ $old =~ $name && $new =~ $name ]] || [ "$old" = "$new" ]; then
-      echo "!! ACADEMY_LEGACY_HOSTS: \"$pair\" is not old=new with two different host names; left out"
+      warn "ACADEMY_LEGACY_HOSTS: \"$pair\" is not old=new with two different host names; left out" 2>&1
       continue
     fi
     # Served already by another file (by hand, or this server's own site for that name): left alone.
@@ -137,16 +137,16 @@ database_role() {
     echo "database role: no superuser access to PostgreSQL here (neither a container nor the postgres user); not checked"
     return 0
   fi
-  super=$(superuser_psql "$container" "$db" -c "select rolsuper from pg_roles where rolname = '$user'") || { echo "!! database role: PostgreSQL could not be asked"; return 0; }
+  super=$(superuser_psql "$container" "$db" -c "select rolsuper from pg_roles where rolname = '$user'") || { warn "database role: PostgreSQL could not be asked" 2>&1; return 0; }
   if [ "$super" = t ]; then
     log "The portal's database role"
     bootstrap=$(superuser_psql "$container" "$db" -c "select oid = 10 from pg_roles where rolname = '$user'")
     if [ "$bootstrap" = t ]; then
-      echo "!! database role: $user is the database's own superuser; give the API a role of its own (sudo ./install.sh --db-setup, deploy/db/setup.sh) and name it in DATABASE_URL"
+      warn "database role: $user is the database's own superuser; give the API a role of its own (sudo ./install.sh --db-setup, deploy/db/setup.sh) and name it in DATABASE_URL" 2>&1
       return 0
     fi
     printf '%s\n' "alter role \"$user\" nosuperuser bypassrls;" "grant academy_app to \"$user\" with admin option;" | superuser_psql "$container" "$db" -1 ||
-      { echo "!! database role: $user could not lose its superuser rights"; return 0; }
+      { warn "database role: $user could not lose its superuser rights" 2>&1; return 0; }
     echo "database role: $user is no superuser any more"
   fi
   # What the role may do, on every deploy: no superuser, row-level security bypassed, no way into the console's schema.
@@ -154,12 +154,12 @@ database_role() {
   superuser_psql "$container" "$db" -c "select rolsuper, rolbypassrls from pg_roles where rolname = '$user'" | {
     IFS='|' read -r super bypass
     echo "database role: $user (superuser: ${super:-?}, bypasses row-level security: ${bypass:-?}, schema admin: $admin_schema)"
-    [ "$super" != t ] && [ "$admin_schema" != yes ] || echo "!! the portal's database role $user can read the admin console's schema"
+    [ "$super" != t ] && [ "$admin_schema" != yes ] || warn "the portal's database role $user can read the admin console's schema" 2>&1
   }
   # The superuser owns the database and its schema public, never the portal's role: an owner could
   # make schemas, one named like another role first in the default search path,
   # or set database-wide settings for every role. The role keeps connect, temporary and create on public.
-  superuser_psql "$container" "$db" -1 >/dev/null <<SQL || echo "!! database owner: the database could not be given to the superuser"
+  superuser_psql "$container" "$db" -1 >/dev/null <<SQL || warn "database owner: the database could not be given to the superuser" 2>&1
 do \$\$ begin
   if (select datdba from pg_database where datname = current_database()) = (select oid from pg_roles where rolname = '$user') then
     execute format('alter database %I owner to %I', current_database(), current_user);
@@ -175,14 +175,14 @@ SQL
   superuser_psql "$container" "$db" -c "select pg_get_userbyid(d.datdba), pg_get_userbyid(n.nspowner), has_database_privilege('$user', current_database(), 'create') from pg_database d, pg_namespace n where d.datname = current_database() and n.nspname = 'public'" | {
     IFS='|' read -r owner public create
     echo "database owner: $owner (schema public: $public; $user may create schemas: ${create:-?})"
-    [ "$owner" != "$user" ] && [ "$create" != t ] || echo "!! the portal's database role $user still owns the database or may create schemas in it"
+    [ "$owner" != "$user" ] && [ "$create" != t ] || warn "the portal's database role $user still owns the database or may create schemas in it" 2>&1
   }
   # The admin console's rights on the portal's tables are the console's own: its deploy/database-role.sql,
   # which its install.sh --db-setup makes from its code, takes every unnamed right away and gives no
   # default privileges (a table the console doesn't name stays closed to it, also one made later). So
   # this deploy grants the console's roles nothing; default privileges an earlier deploy set for them
   # (for academy_admin_core, or academy_admin before it) are taken back here.
-  superuser_psql "$container" "$db" -1 >/dev/null <<SQL || echo "!! the admin console's old default privileges could not be taken back"
+  superuser_psql "$container" "$db" -1 >/dev/null <<SQL || warn "the admin console's old default privileges could not be taken back" 2>&1
 do \$\$
 declare r text;
 begin

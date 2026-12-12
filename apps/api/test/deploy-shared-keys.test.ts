@@ -30,7 +30,7 @@ const KEY_C = Buffer.alloc(32, 3).toString("base64");
 /** update.sh's functions, without its main, beside its keys.sh (it sources that from its own folder). */
 function updateFunctions(dir: string) {
   mkdirSync(join(dir, "deploy"), { recursive: true });
-  copyFileSync(`${root}deploy/keys.sh`, join(dir, "deploy", "keys.sh"));
+  for (const f of ["keys.sh", "ui.sh"]) copyFileSync(`${root}deploy/${f}`, join(dir, "deploy", f));
   writeFileSync(
     join(dir, "deploy", "update-functions.sh"),
     shellText(root, "deploy/update.sh").replace(/\nmain "\$@"; exit \$\?\n?$/, "\n"),
@@ -161,7 +161,9 @@ describe("deploy/update.sh: the shared keys (deploy/keys.sh)", { timeout: 60_000
     for (const file of ["deploy/update.sh", "deploy/app-update.sh"]) {
       const calls = shellText(root, file)
         .split("\n")
-        .filter((l) => !/^\s*#/.test(l) && /node --env-file="\$env_file"/.test(l) && !/echo "!!|fail "/.test(l));
+        .filter(
+          (l) => !/^\s*#/.test(l) && /node --env-file="\$env_file"/.test(l) && !/echo "!!|warn "|err "|fail "/.test(l),
+        );
       expect(
         calls.filter((l) => !/^\s*local args=/.test(l)),
         file,
@@ -376,7 +378,7 @@ describe("install.sh --db-setup: only the database's questions, the defaults fro
   function setUp() {
     const dir = mkdtempSync(join(tmpdir(), "db-setup-answers-"));
     mkdirSync(join(dir, "deploy", "db"), { recursive: true });
-    for (const f of ["deploy/answers.sh", "deploy/keys.sh", "deploy/db/ask.sh"])
+    for (const f of ["deploy/answers.sh", "deploy/keys.sh", "deploy/db/ask.sh", "deploy/ui.sh"])
       copyFileSync(`${root}${f}`, join(dir, f));
     writeFileSync(join(dir, "install-functions.sh"), shellText(root, "install.sh").replace(/^main "\$@"\n?$/m, ""));
     // The setup itself stands in: it shows what it was given.

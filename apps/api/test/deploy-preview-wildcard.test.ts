@@ -3,7 +3,7 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, wr
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { shellText } from "./shell-text.js";
+import { shellText, uiSource } from "./shell-text.js";
 
 /**
  * PREVIEW_CERTIFICATES=wildcard-auto (ADR 0186 addendum): the deploy's own function, run in bash
@@ -52,7 +52,7 @@ printf '%s\\n' "$@" > "${dir}/certbot-args"
         .join(""),
     );
     rmSync(`${dir}/certbot-args`, { force: true });
-    const script = `${settingLine}\n${fn("preview_wildcard_auto")}\nenv_file=${dir}/api.env\nLETSENCRYPT_DIR=${dir}/le\nPATH=${pathEntry(dir)}/bin:$PATH\npreview_wildcard_auto preview.example.test\necho "rc=$?"\n`;
+    const script = `${uiSource(new URL("../../../", import.meta.url))}\n${settingLine}\n${fn("preview_wildcard_auto")}\nenv_file=${dir}/api.env\nLETSENCRYPT_DIR=${dir}/le\nPATH=${pathEntry(dir)}/bin:$PATH\npreview_wildcard_auto preview.example.test\necho "rc=$?"\n`;
     const r = spawnSync(bash, ["-c", script], { encoding: "utf8" });
     const args = existsSync(`${dir}/certbot-args`)
       ? readFileSync(`${dir}/certbot-args`, "utf8").trim().split("\n")

@@ -20,7 +20,7 @@ git_area() {
     "$dir/deploy/install-gvisor.sh" 9>&- || true
   fi
   if ! docker info --format '{{json .Runtimes}}' 2>/dev/null | grep -q '"runsc"'; then
-    echo "!! Git area off: docker has no gVisor runtime (runsc)"
+    warn "Git area off: docker has no gVisor runtime (runsc)" 2>&1
     return 0
   fi
   log "Git area"
@@ -30,7 +30,7 @@ git_area() {
   # Earlier the repositories were the container's user 10001's.
   [ "$(stat -c %u:%g /srv/academy-git)" = "$user" ] || chown -R "$user" /srv/academy-git
   if ! docker build -q --pull -t academy-git:latest "$dir/infra/git" 9>&- >/dev/null; then
-    echo "!! the Git image could not be built; Git stays as it was"
+    warn "the Git image could not be built; Git stays as it was" 2>&1
     return 0
   fi
   running=$(docker inspect -f '{{.Image}}' academy-git 2>/dev/null || true)
@@ -41,12 +41,12 @@ git_area() {
     if ! docker run -d --name academy-git --restart unless-stopped --runtime=runsc --network none --read-only \
       --tmpfs /tmp:size=64m --cap-drop ALL --security-opt no-new-privileges --memory 1g --pids-limit 256 \
       --user "$user" -v /srv/academy-git:/repos academy-git:latest 9>&- >/dev/null; then
-      echo "!! the Git container did not start; Git is off"
+      warn "the Git container did not start; Git is off" 2>&1
       sed -i '/^GIT_SERVER=/d' "$env_file"
       return 0
     fi
   fi
-  docker exec academy-git git --version >/dev/null 2>&1 || { echo "!! git does not answer in its container; Git is off"; sed -i '/^GIT_SERVER=/d' "$env_file"; return 0; }
+  docker exec academy-git git --version >/dev/null 2>&1 || { warn "git does not answer in its container; Git is off" 2>&1; sed -i '/^GIT_SERVER=/d' "$env_file"; return 0; }
   git_gate "$dir" || { sed -i '/^GIT_SERVER=/d; /^GIT_GATE=/d' "$env_file"; return 0; }
   sed -i '/^GIT_SERVER=/d; /^GIT_ROOT=/d; /^GIT_GATE=/d' "$env_file"
   printf 'GIT_SERVER=container\nGIT_ROOT=/srv/academy-git\nGIT_GATE=/run/academy-git/gate.sock\n' >> "$env_file"
@@ -65,7 +65,7 @@ git_area() {
   if [ "$before" != "$(grep -E '^GIT_(SERVER|ROOT|PUBLIC_URL|GATE)=' "$env_file" || true)" ]; then
     log "Restarting $services (Git area)"
     # shellcheck disable=SC2086
-    systemctl restart $services 9>&- && healthy "$api_url" "$web_url" || echo "!! the apps didn't come back after switching Git on"
+    systemctl restart $services 9>&- && healthy "$api_url" "$web_url" || warn "the apps didn't come back after switching Git on" 2>&1
   fi
   host=$(sed -n 's/^GIT_PUBLIC_URL=//p' "$env_file" | tail -1)
   echo "Git: ${host:-<API>/git}/<owner>/<name>.git"
@@ -104,12 +104,12 @@ git_gate() {
     systemctl daemon-reload
     systemctl enable --quiet academy-git-gate
   fi
-  systemctl restart academy-git-gate 9>&- || { echo "!! the Git gate did not start (journalctl -u academy-git-gate); Git is off"; return 1; }
+  systemctl restart academy-git-gate 9>&- || { err "the Git gate did not start (journalctl -u academy-git-gate); Git is off" 2>&1; return 1; }
   for i in $(seq 1 10); do
     [ -S /run/academy-git/gate.sock ] && { echo "Git gate: /run/academy-git/gate.sock"; return 0; }
     sleep 1
   done
-  echo "!! the Git gate has no socket (journalctl -u academy-git-gate); Git is off"
+  warn "the Git gate has no socket (journalctl -u academy-git-gate); Git is off" 2>&1
   return 1
 }
 
@@ -132,7 +132,7 @@ api_user() {
   chown root:academy-api "$env_file"
   chmod 640 "$env_file"
   if ! runuser -u academy-api -- test -r "$env_file" -a -w "$storage" -a -x "$work"; then
-    echo "!! academy-api can't read $env_file, write $storage or reach $work: the API stays as it is"
+    warn "academy-api can't read $env_file, write $storage or reach $work: the API stays as it is" 2>&1
     return 0
   fi
   # The superuser's password and the admin console's settings stay out of the API's reach.
@@ -142,7 +142,7 @@ api_user() {
     # Root reads them (the console's deploy and units); others lose their rights to them.
     [ "$(stat -c %G "$f")" != academy-api ] || chgrp root "$f"
     [ $(( 0$(stat -c %a "$f") & 7 )) -eq 0 ] || { chmod o-rwx "$f"; echo "API user: $f no longer readable by others"; }
-    if runuser -u academy-api -- test -r "$f"; then echo "!! $f can be read by the API's user"; fi
+    if runuser -u academy-api -- test -r "$f"; then warn "$f can be read by the API's user" 2>&1; fi
   done
   install -d -m 755 "$(dirname "$dropin")"
   printf '%s\n' "# The API's own user (ADR 0265), written by deploy/update.sh." "[Service]" "User=academy-api" "Group=academy-api" \
@@ -158,7 +158,7 @@ api_user() {
       systemctl daemon-reload
       # shellcheck disable=SC2086
       systemctl restart $services 9>&- && healthy "$api_url" "$web_url" || true
-      echo "!! the API did not come back as academy-api (journalctl -u $api_service): it runs as root again"
+      warn "the API did not come back as academy-api (journalctl -u $api_service): it runs as root again" 2>&1
     fi
   fi
   echo "API user: $(systemctl show -p User --value "$api_service" | sed 's/^$/root/') (systemctl show -p User $api_service)"
@@ -197,7 +197,7 @@ units_here() {
     wd=$(systemctl show -p WorkingDirectory --value "$unit" 2>/dev/null || true)
     case "$wd" in
       "$dir" | "$dir"/*) kept="$kept $unit" ;;
-      *) echo "!! $unit no longer runs from $dir (${wd:-not installed}): left alone" >&2 ;;
+      *) warn "$unit no longer runs from $dir (${wd:-not installed}): left alone" ;;
     esac
   done
   printf '%s' "${kept# }"

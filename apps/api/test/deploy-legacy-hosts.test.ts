@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { shellText } from "./shell-text.js";
+import { shellText, uiSource } from "./shell-text.js";
 
 /**
  * The old host names after a move (ADR 0501, deploy/update.sh legacy_sites): ACADEMY_LEGACY_HOSTS gives
@@ -65,6 +65,7 @@ describe("the old host names' sites", () => {
       "PUBLIC_API_URL=https://api.academy.example.com\nPUBLIC_WEB_URL=https://portal.academy.example.com\nPASSKEY_LEGACY_RP_ID=portal.old.example.org\n",
     );
     const stubs = `
+      ${uiSource(new URL("../../../", import.meta.url))}
       env_file="${env}" dir="${path("")}" api_url=http://127.0.0.1:4100 web_url=http://127.0.0.1:3005
       nginx() { :; }
       log() { echo "== $*"; }

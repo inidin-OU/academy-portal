@@ -25,8 +25,8 @@ connector_host() {
   systemctl daemon-reload
   systemctl enable --quiet academy-connectors
   # shellcheck disable=SC2086
-  systemctl restart $services 9>&- || echo "!! restarting $services failed"
-  systemctl restart academy-connectors 9>&- || echo "!! the connector host could not be started (journalctl -u academy-connectors)"
+  systemctl restart $services 9>&- || warn "restarting $services failed" 2>&1
+  systemctl restart academy-connectors 9>&- || warn "the connector host could not be started (journalctl -u academy-connectors)" 2>&1
 }
 
 # The live relay node on this server (ADR 0334, docs/relay-nodes.md): browsers connect to it for a live
@@ -43,7 +43,7 @@ relay_node() {
   local dir=$1 conf=${ACADEMY_RELAY_CONF:-/etc/academy/relay.env} unit=${ACADEMY_RELAY_UNIT:-/etc/systemd/system/academy-relay.service} url db port container password key host region rport f remote=""
   [ -n "$env_file" ] && [ -f "$env_file" ] || return 0
   grep -q '^#RELAY_NODE=' "$env_file" && return 0
-  [ -f "$dir/apps/relay/dist/main.js" ] || { echo "!! relay node: apps/relay wasn't built; not set up"; return 0; }
+  [ -f "$dir/apps/relay/dist/main.js" ] || { warn "relay node: apps/relay wasn't built; not set up" 2>&1; return 0; }
   url=$(setting DATABASE_URL)
   case "$url" in
     *@localhost[:/]* | *@127.0.0.1[:/]* | *@\[::1\][:/]*) ;;
@@ -70,10 +70,10 @@ relay_node() {
   if [ ! -f "$conf" ]; then
     host=${ACADEMY_RELAY_HOST:-relay.$(base_host)}
     password=$(openssl rand -hex 24)
-    key=$(node "$dir/apps/relay/dist/main.js" keygen 9>&-) || { echo "!! relay node: no node key could be made; not set up"; return 0; }
+    key=$(node "$dir/apps/relay/dist/main.js" keygen 9>&-) || { warn "relay node: no node key could be made; not set up" 2>&1; return 0; }
     region=$(setting REGION)
     printf '%s\n' "do \$\$ begin if exists (select from pg_roles where rolname = 'academy_relay') then alter role academy_relay login nosuperuser nocreaterole nocreatedb noreplication nobypassrls password '$password'; else create role academy_relay login nosuperuser nocreaterole nocreatedb noreplication nobypassrls password '$password'; end if; end \$\$;" |
-      superuser_psql "$container" "$db" -1 >/dev/null || { echo "!! relay node: the role academy_relay could not be made; not set up"; return 0; }
+      superuser_psql "$container" "$db" -1 >/dev/null || { warn "relay node: the role academy_relay could not be made; not set up" 2>&1; return 0; }
     install -d -m 755 /etc/academy
     (umask 077; printf 'RELAY_NODE_NAME=main\nRELAY_REGION=%s\nRELAY_PUBLIC_URL=wss://%s\n%s\nRELAY_DATABASE_URL=postgres://academy_relay:%s@127.0.0.1:%s/%s\nRELAY_HOST=127.0.0.1\nRELAY_PORT=4180\nRELAY_CAPACITY=50\n' \
       "$(printf '%s' "${region:-eu}" | tr 'A-Z_' 'a-z-')" "$host" "$key" "$password" "${port:-5432}" "$db" > "$conf")
@@ -84,7 +84,7 @@ relay_node() {
   if [ -n "$remote" ]; then
     echo "relay node: the database is on another machine; its role comes from deploy/db/setup.sh, its rights from deploy/db/grants.sql"
   else
-  superuser_psql "$container" "$db" -1 >/dev/null <<SQL || echo "!! relay node: its database rights could not be set (did the migrations run?)"
+  superuser_psql "$container" "$db" -1 >/dev/null <<SQL || warn "relay node: its database rights could not be set (did the migrations run?)" 2>&1
 grant connect on database "$db" to academy_relay;
 grant usage on schema public to academy_relay;
 -- Its nodes' table is the console's once its --db-setup moved it (the console's ADR 0010): there the node reports
@@ -107,7 +107,7 @@ SQL
   if cmp -s "$unit.new" "$unit"; then rm -f "$unit.new"; else mv "$unit.new" "$unit" && systemctl daemon-reload; fi
   systemctl enable --quiet academy-relay
   rport=$(relay_port "$conf") || return 0
-  systemctl restart academy-relay 9>&- || echo "!! the relay node could not be started (journalctl -u academy-relay)"
+  systemctl restart academy-relay 9>&- || warn "the relay node could not be started (journalctl -u academy-relay)" 2>&1
   # Its site where nginx is in front (with Caddy: the block in deploy/Caddyfile), forwarding to its port.
   host=$(sed -n 's#^RELAY_PUBLIC_URL=wss://##p' "$conf" | head -1)
   if [ -n "$host" ] && command -v nginx >/dev/null; then
@@ -160,7 +160,7 @@ relay_port() {
       return 0
     fi
   done
-  echo "!! relay node: port ${port:-(none)} is taken and 4180–4199 too; not started (set RELAY_PORT in $conf)" >&2
+  warn "relay node: port ${port:-(none)} is taken and 4180–4199 too; not started (set RELAY_PORT in $conf)"
   return 1
 }
 
@@ -178,7 +178,7 @@ relay_site_port() {
     echo "relay site: $file forwards to port $port"
   else
     cp -p "$before" "$file"
-    echo "!! relay site: nginx rejected port $port in $file; it stays as it was"
+    warn "relay site: nginx rejected port $port in $file; it stays as it was" 2>&1
   fi
   rm -f "$before"
 }
@@ -219,11 +219,11 @@ document_reader() {
   grep -q '^#DOCLING_URL=' "$env_file" && return 0
   log "Document reader"
   before=$(grep -E '^DOCLING_(URL|API_KEY|LARGE_URL)=' "$env_file" || true)
-  "$dir/deploy/install-docling.sh" "$env_file" 9>&- || { echo "!! Docling could not be installed or started: knowledge sources take only Markdown until it runs (journalctl -u docling)"; return 0; }
+  "$dir/deploy/install-docling.sh" "$env_file" 9>&- || { warn "Docling could not be installed or started: knowledge sources take only Markdown until it runs (journalctl -u docling)" 2>&1; return 0; }
   if [ "$before" != "$(grep -E '^DOCLING_(URL|API_KEY|LARGE_URL)=' "$env_file" || true)" ]; then
     log "Restarting $services (document reader settings)"
     # shellcheck disable=SC2086
-    systemctl restart $services 9>&- || echo "!! restarting $services failed"
+    systemctl restart $services 9>&- || warn "restarting $services failed" 2>&1
   fi
 }
 
@@ -238,11 +238,11 @@ name_finder() {
   grep -q '^#DOCLING_URL=' "$env_file" && return 0
   log "Name finder"
   before=$(grep -E '^NAMES_(URL|API_KEY)=' "$env_file" || true)
-  "$dir/deploy/install-names.sh" "$env_file" 9>&- || { echo "!! The name finder could not be installed or started: the organisations' models search for people alone until it runs (journalctl -u academy-names)"; return 0; }
+  "$dir/deploy/install-names.sh" "$env_file" 9>&- || { warn "The name finder could not be installed or started: the organisations' models search for people alone until it runs (journalctl -u academy-names)" 2>&1; return 0; }
   if [ "$before" != "$(grep -E '^NAMES_(URL|API_KEY)=' "$env_file" || true)" ]; then
     log "Restarting $services (name finder settings)"
     # shellcheck disable=SC2086
-    systemctl restart $services 9>&- || echo "!! restarting $services failed"
+    systemctl restart $services 9>&- || warn "restarting $services failed" 2>&1
   fi
 }
 
@@ -257,14 +257,14 @@ malware_scanner() {
   log "Malware scanner"
   before=$(grep -E '^CLAMD_SOCKET=' "$env_file" || true)
   "$dir/deploy/install-clamav.sh" "$env_file" 9>&- || {
-    if [ -n "$before" ]; then echo "!! ClamAV could not be set up: files of knowledge sources wait until it scans again (journalctl -u clamd@scan, on Debian -u clamav-daemon)";
-    else echo "!! ClamAV could not be set up: files of knowledge sources are read without a malware scan until it runs"; fi
+    if [ -n "$before" ]; then warn "ClamAV could not be set up: files of knowledge sources wait until it scans again (journalctl -u clamd@scan, on Debian -u clamav-daemon)" 2>&1;
+    else warn "ClamAV could not be set up: files of knowledge sources are read without a malware scan until it runs" 2>&1; fi
     return 0
   }
   if [ "$before" != "$(grep -E '^CLAMD_SOCKET=' "$env_file" || true)" ]; then
     log "Restarting $services (malware scanner)"
     # shellcheck disable=SC2086
-    systemctl restart $services 9>&- || echo "!! restarting $services failed"
+    systemctl restart $services 9>&- || warn "restarting $services failed" 2>&1
   fi
 }
 
@@ -277,11 +277,11 @@ content_credentials() {
   grep -q '^#C2PA_LIBRARY_PATH=' "$env_file" && return 0
   log "Content Credentials"
   before=$(grep -E '^C2PA_[A-Z_]+=' "$env_file" || true)
-  "$dir/deploy/install-c2pa.sh" "$env_file" "$dir" 9>&- || echo "!! Content Credentials could not be set up: AI media carry only the IPTC label"
+  "$dir/deploy/install-c2pa.sh" "$env_file" "$dir" 9>&- || warn "Content Credentials could not be set up: AI media carry only the IPTC label" 2>&1
   if [ "$before" != "$(grep -E '^C2PA_[A-Z_]+=' "$env_file" || true)" ]; then
     log "Restarting $services (Content Credentials settings)"
     # shellcheck disable=SC2086
-    systemctl restart $services 9>&- && healthy "$api_url" "$web_url" || echo "!! the apps didn't come back after changing the Content Credentials settings (journalctl -u ${services// / -u })"
+    systemctl restart $services 9>&- && healthy "$api_url" "$web_url" || warn "the apps didn't come back after changing the Content Credentials settings (journalctl -u ${services// / -u })" 2>&1
   fi
 }
 
@@ -339,7 +339,7 @@ key_management() {
   . "$dir/deploy/kms.conf"
   [ "$KMS" = openbao ] || return 0
   log "Key management"
-  "$dir/deploy/install-openbao.sh" 9>&- || echo "!! the KMS could not be set up: nothing uses it yet, the apps are as they were"
+  "$dir/deploy/install-openbao.sh" 9>&- || warn "the KMS could not be set up: nothing uses it yet, the apps are as they were" 2>&1
 }
 
 # This server runs no lab code (ADR 0497): lab nodes install from their own repository

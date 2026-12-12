@@ -15,8 +15,13 @@ SYSTEMD_DIR=${SYSTEMD_DIR:-/etc/systemd/system}
 # limit; on an rtc machine of its own it gets one, ADR 0480; coturn on a turn machine, ADR 0484).
 UNIT_SIZING=${UNIT_SIZING:-"Academy-api.service=API academy-portal.service=WEB academy-connectors.service=CONNECTORS academy-relay.service=RELAY livekit.service=LIVEKIT_RTC? coturn.service=TURN?"}
 
-say() { printf '%s\n' "$*"; }
-die() { printf '!! %s\n' "$*" >&2; exit 1; }
+# Status lines and the run's verdict: deploy/ui.sh (ADR 0626). Installed elsewhere without it, the plain lines.
+# shellcheck source=deploy/ui.sh
+if declare -F ui_end >/dev/null; then :; elif [ -r "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/ui.sh" ]; then . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/ui.sh"; else
+  log() { printf '\n== %s\n' "$*"; }; say() { printf '%s\n' "$*"; }; ok() { printf 'OK  %s\n' "$*"; }
+  warn() { printf '!! %s\n' "$*" >&2; }; err() { warn "$@"; }; fail() { printf '\n!! %s\n' "$*" >&2; exit 1; }; die() { fail "$@"; }
+  ui_on_exit() { trap "$1" EXIT; }; ui_end() { :; }
+fi
 memory_value() { [ -z "$2" ] || [[ $2 =~ ^([0-9]+[KMGT]?|[0-9]{1,2}%|infinity)$ ]] || die "$SIZING_FILE: $1=$2 isn't a memory size (like 1536M, 2G or 40%)"; }
 CHANGED=""
 write_if_changed() {
@@ -83,8 +88,8 @@ done
 
 systemctl daemon-reload
 if systemctl cat systemd-oomd.service >/dev/null 2>&1; then
-  systemctl enable --now systemd-oomd.service >/dev/null 2>&1 || say "!! systemd-oomd didn't start (journalctl -u systemd-oomd)"
+  systemctl enable --now systemd-oomd.service >/dev/null 2>&1 || warn "systemd-oomd didn't start (journalctl -u systemd-oomd)" 2>&1
 else
-  say "!! systemd-oomd isn't installed: the kernel alone stops a process that runs out of memory"
+  warn "systemd-oomd isn't installed: the kernel alone stops a process that runs out of memory" 2>&1
 fi
 [ -z "$CHANGED" ] || say "the limits take effect when the units restart (the next update does it)"

@@ -43,9 +43,13 @@ sbin=${ACADEMY_DATA_SBIN:-/usr/local/sbin}
 kept_suffix=.before-data-dir
 data=""
 
-log() { printf '\n== %s\n' "$*"; }
-warn() { printf '!! %s\n' "$*" >&2; }
-fail() { printf '\n!! %s\n' "$*" >&2; exit 1; }
+# Status lines and the run's verdict: deploy/ui.sh (ADR 0626). Installed elsewhere without it, the plain lines.
+# shellcheck source=deploy/ui.sh
+if declare -F ui_end >/dev/null; then :; elif [ -r "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/ui.sh" ]; then . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/ui.sh"; else
+  log() { printf '\n== %s\n' "$*"; }; say() { printf '%s\n' "$*"; }; ok() { printf 'OK  %s\n' "$*"; }
+  warn() { printf '!! %s\n' "$*" >&2; }; err() { warn "$@"; }; fail() { printf '\n!! %s\n' "$*" >&2; exit 1; }; die() { fail "$@"; }
+  ui_on_exit() { trap "$1" EXIT; }; ui_end() { :; }
+fi
 
 # A folder as fstab and the list take it: absolute, no spaces, no "..", not / itself.
 good_path() { [[ $1 =~ ^/[A-Za-z0-9._/-]+$ ]] && [[ $1 != *..* ]] && [[ $1 != */ ]]; }
@@ -381,7 +385,7 @@ report_folders() {
 install_cli() (
   local tmp
   tmp=$(mktemp "$sbin/.academy-data-dir.XXXXXX")
-  trap 'rm -f -- "$tmp"' EXIT
+  ui_on_exit 'rm -f -- "$tmp"'
   [ -r "$here/data-dir-folders.sh" ] || return 1
   sed -e '/^\. "\$here\/data-dir-folders\.sh"$/ {' -e "r $here/data-dir-folders.sh" -e 'd' -e '}' \
     "$here/data-dir.sh" > "$tmp" &&

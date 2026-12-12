@@ -9,6 +9,11 @@
 # line "#NAMES_URL=" in the API settings it is switched off and left alone.
 set -euo pipefail
 
+# Status lines and the run's verdict (log, say, ok, warn, err, fail): deploy/ui.sh, ADR 0626.
+# shellcheck source=deploy/ui.sh
+declare -F ui_end >/dev/null || . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/ui.sh"
+
+
 env_file=${1:-/etc/academy/api.env}
 dir=$(cd "$(dirname "$(readlink -f "$0")")" && pwd)
 # Every package and pipeline at one version with its hashes.
@@ -53,7 +58,7 @@ if [ "$(readlink -f "$venv" 2>/dev/null)" != "$target" ] || ! new_enough "$targe
   if ! "$target/bin/pip" install --quiet --disable-pip-version-check --require-hashes --no-deps --only-binary :all: \
     --index-url https://pypi.org/simple -r "$lock"; then
     rm -rf "$target"
-    echo "!! The name finder could not be installed from $lock" >&2
+    warn "The name finder could not be installed from $lock"
     [ -L "$venv" ] || exit 1
   else
     install -m 644 "$dir/names/server.py" "$target/server.py"
@@ -111,13 +116,13 @@ if [ -n "$fresh" ] || [ -n "$changed" ] || ! systemctl is-active --quiet academy
   systemctl restart academy-names
   if ! why=$(self_test); then
     if [ -f "$dropin" ]; then
-      echo "!! The name finder could not work under its sandbox ($why): it runs WITHOUT the sandbox until this is fixed (journalctl -u academy-names)"
+      warn "The name finder could not work under its sandbox ($why): it runs WITHOUT the sandbox until this is fixed (journalctl -u academy-names)" 2>&1
       rm -f "$dropin"
       systemctl daemon-reload
       systemctl restart academy-names
-      why=$(self_test) && echo "The name finder works again without the sandbox" || echo "!! The name finder fails its self-test even without the sandbox: $why"
+      why=$(self_test) && echo "The name finder works again without the sandbox" || warn "The name finder fails its self-test even without the sandbox: $why" 2>&1
     else
-      echo "!! The name finder fails its self-test: $why"
+      warn "The name finder fails its self-test: $why" 2>&1
     fi
   else
     [ -f "$dropin" ] && echo "The name finder passes its self-test inside its sandbox"
