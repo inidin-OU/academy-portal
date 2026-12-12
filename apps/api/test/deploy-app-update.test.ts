@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readlinkSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -153,6 +153,31 @@ describe("deploy/app-update.sh", () => {
     expect(r.stdout).toContain("the database stays as it is");
   });
 
+  it("wraps the organisations' data keys back by the master key before going back past ADR 0618, and stops when it can't", () => {
+    for (const fails of [false, true]) {
+      const t = setUp();
+      const cli = join(t.app, "releases", "c3", "apps", "api", "dist", "crypto");
+      mkdirSync(cli, { recursive: true });
+      writeFileSync(join(cli, "tenant-keys-cli.js"), "");
+      writeFileSync(
+        join(t.dir, "bin", "node"),
+        `#!/usr/bin/env bash
+echo "node $*" >> ${sh(join(t.dir, "node.log"))}
+[ -z "\${NODE_FAILS:-}" ]
+`,
+        { mode: 0o755 },
+      );
+      const r = t.run(
+        `for c in c2 c3; do app_switch "$c"; echo "$c" >> "$APP_DIR/history"; done; ACADEMY_ENV_FILE="$env_file" ${fails ? "NODE_FAILS=1 " : ""}BACKUP_DIR=/nonexistent app_rollback`,
+      );
+      expect(readFileSync(join(t.dir, "node.log"), "utf8")).toMatch(/dist\/crypto\/tenant-keys-cli\.js back/);
+      expect(r.status).toBe(fails ? 1 : 0);
+      expect(t.current()).toBe(fails ? "releases/c3" : "releases/c2");
+      if (fails)
+        expect(`${r.stdout}${r.stderr}`).toContain("could not be wrapped back by the master key: not going back");
+    }
+  });
+
   it("hands the database's password to psql in its environment, never on its command line", () => {
     const t = setUp();
     const r = t.run("app_db psql -X -qtA -c 'select 1'");
@@ -222,6 +247,24 @@ else fs.writeFileSync(file, fs.readFileSync(dir + "/" + name).subarray(4));
   });
 
   describe("the backup before a migration covers every schema the database has", { timeout: 60_000 }, () => {
+    /**
+     * The release's dump-seal-cli.js for a commit: "three" says no seal key is set up yet (exit 3), "fail" writes a
+     * partial file and fails, "ok" seals (AEF1 in front).
+     */
+    function sealCli(t: { app: string }, commit: string, mode: "three" | "fail" | "ok") {
+      const cli = join(t.app, "releases", commit, "apps", "api", "dist", "storage");
+      mkdirSync(cli, { recursive: true });
+      writeFileSync(
+        join(cli, "dump-seal-cli.js"),
+        `const fs = require("node:fs"); const [c, dir, name, file] = process.argv.slice(2);
+if (${JSON.stringify(mode)} === "three") process.exit(3);
+if (${JSON.stringify(mode)} === "fail") { fs.writeFileSync(dir + "/" + name, "AEF1 half"); process.exit(1); }
+if (c === "seal") { fs.writeFileSync(dir + "/" + name, Buffer.concat([Buffer.from("AEF1"), fs.readFileSync(file)])); fs.rmSync(file); }
+else fs.writeFileSync(file, fs.readFileSync(dir + "/" + name).subarray(4));
+`,
+      );
+    }
+
     function withDumps() {
       const t = setUp();
       const bin = join(t.dir, "bin");
@@ -255,6 +298,8 @@ for last; do :; done; { echo "from $last"; cat "$last"; echo; [ -z "$list" ] || 
         "DATABASE_URL=postgres://academy_site:Site0rd123456789012345@10.20.30.20:5432/academy?sslmode=require\n",
       );
       const all = `BACKUP_ETC_DIR=${sh(join(t.dir, "etc"))} SCHEMAS="public platform admin site" BACKUP_DIR=${sh(join(t.dir, "backups"))} BACKUP_ADMIN_ENV=${sh(join(t.dir, "admin.env"))} BACKUP_SITE_ENV=${sh(join(t.dir, "site.env"))}`;
+      // No seal key set up yet unless a test says otherwise: the dumps stay as they are (exit 3, ADR 0623).
+      for (const commit of ["abcdef0123456789", "c4", "c5"]) sealCli(t, commit, "three");
       return { ...t, all };
     }
 
@@ -285,15 +330,7 @@ for last; do :; done; { echo "from $last"; cat "$last"; echo; [ -z "$list" ] || 
 
     it("seals every dump of the set", () => {
       const t = withDumps();
-      const cli = join(t.app, "releases", "c4", "apps", "api", "dist", "storage");
-      mkdirSync(cli, { recursive: true });
-      writeFileSync(
-        join(cli, "dump-seal-cli.js"),
-        `const fs = require("node:fs"); const [c, dir, name, file] = process.argv.slice(2);
-if (c === "seal") { fs.writeFileSync(dir + "/" + name, Buffer.concat([Buffer.from("AEF1"), fs.readFileSync(file)])); fs.rmSync(file); }
-else fs.writeFileSync(file, fs.readFileSync(dir + "/" + name).subarray(4));
-`,
-      );
+      sealCli(t, "c4", "ok");
       const r = t.run(
         `export ${t.all}; app_dump c4 >/dev/null; for f in "$BACKUP_DIR"/*; do echo "$(head -c 4 "$f") $(basename "$f")"; done`,
       );
@@ -301,6 +338,34 @@ else fs.writeFileSync(file, fs.readFileSync(dir + "/" + name).subarray(4));
       const lines = r.stdout.trim().split("\n");
       expect(lines).toHaveLength(4);
       for (const l of lines) expect(l).toMatch(/^AEF1 /);
+    });
+
+    it("keeps the dumps unsealed only where no seal key is set up yet, and says so loudly with what to do", () => {
+      const t = withDumps();
+      const r = t.run(`export ${t.all}; app_dump c4 >/dev/null; ls "$BACKUP_DIR" | wc -l`);
+      expect(r.status, r.stderr).toBe(0);
+      expect(r.stdout.trim()).toBe("4");
+      expect(r.stderr).toContain("!! UNSEALED BACKUP:");
+      expect(r.stderr).toContain("set up the seal key (FILES_ENCRYPTION=on");
+    });
+
+    it("stops before the migrations when the seal fails, and keeps no dump and no partial file", () => {
+      const t = withDumps();
+      sealCli(t, "c4", "fail");
+      const r = t.run(`export ${t.all}; app_dump c4 || echo "rc=$?"; ls -A "$BACKUP_DIR" | wc -l`);
+      expect(r.stdout).toContain("rc=1");
+      expect(r.stdout.trim().split("\n").pop()).toBe("0");
+      expect(r.stderr).toContain("couldn't be sealed (dump-seal-cli.js exit 1): it is removed");
+      expect(r.stderr).toContain("!! not migrating: no backup is kept unsealed");
+    });
+
+    it("stops when the release has no dump-seal-cli.js, keeping nothing unsealed", () => {
+      const t = withDumps();
+      rmSync(join(t.app, "releases", "c4", "apps"), { recursive: true, force: true });
+      const r = t.run(`export ${t.all}; app_dump c4 || echo "rc=$?"; ls -A "$BACKUP_DIR" | wc -l`);
+      expect(r.stdout).toContain("rc=1");
+      expect(r.stdout.trim().split("\n").pop()).toBe("0");
+      expect(r.stderr).toContain("has no dump-seal-cli.js");
     });
 
     it("stops before the migrations, leaving nothing behind, when a schema's owner has no settings here", () => {

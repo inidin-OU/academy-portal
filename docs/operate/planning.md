@@ -7,7 +7,7 @@ What to decide and prepare before the first installer runs: the machines and the
 | Machine | Carries | Installed with |
 |---|---|---|
 | **web** | the admin console, the portal with its services, the website (optional), LiveKit and the relay node | the console's `install.sh`, then the portal's, then the website's |
-| **db** | PostgreSQL 17 with pgvector, Redis (or Valkey) with TLS | yours: no installer of ours runs there |
+| **db** | PostgreSQL 18 with pgvector, Redis (or Valkey) with TLS | yours: no installer of ours runs there |
 | **lab** (one or more) | a lab node each | the lab node repository's `install.sh` |
 | **rtc** (optional) | a LiveKit media server of its own, or one of a cluster | the portal's `install.sh --roles rtc` |
 | **turn** (optional) | a TURN server of its own (coturn) | the portal's `install.sh --roles turn` |
@@ -41,8 +41,8 @@ If the floors alone need more than the machine has, it says `TOO_SMALL`.
 
 **The database server** must be provisioned before the native installers run, even on a single machine. Follow [Prepare PostgreSQL and Redis](database.md), then verify the connections from the console and portal hosts. It needs:
 
-- PostgreSQL 17 with the extensions `vector` (pgvector) and `btree_gist` available, reachable over TLS;
-  on RHEL-like systems with PGDG, install `postgresql17-server`, `postgresql17-contrib` and `pgvector_17`
+- PostgreSQL 18 with the extensions `vector` (pgvector) and `btree_gist` available, reachable over TLS;
+  on RHEL-like systems with PGDG, install `postgresql18-server`, `postgresql18-contrib` and `pgvector_18`
   on the database server before running the console installer;
 - `max_locks_per_transaction = 1024` (the setup warns when it is lower; moving data with `academy-move` needs it);
 - an admin user (by default `postgres`) that may create databases, roles and extensions;
@@ -159,10 +159,30 @@ A server with a small system disk and a disk of its own for data answers `DATA_D
 
 Every installer asks its questions through the same script, `deploy/answers.sh`. What it was told is kept in `/etc/academy/answers.env` (root only; addresses, hosts, the database server, `CERT_EMAIL`, `AUTO_UPDATES`, `DATA_DIR`, the platform's time zone `PLATFORM_TIME_ZONE`; never a password, key or token) and is the default of the next installer on this machine. For an unattended run, copy the repository's `install.env.example`, fill it in and pass it with `--answers`. Passwords are never answers: the database admin's password is asked for hidden, or read from a root-only file named in `DB_ADMIN_PASSWORD_FILE`.
 
+## The database server
+
+The database server is yours: no installer of ours runs there (ADR 0444). Its traffic is protected against recording for a later quantum computer only when it has these settings (ADR 0615). Set them yourself; the portal's CI tests a server set up this way.
+
+- [ ] PostgreSQL 18 from the PostgreSQL project's repository (PGDG), with pgvector for 18 (`postgresql-18-pgvector`).
+- [ ] OpenSSL 3.5 or newer on the server (Debian 13 has it): only then does PostgreSQL know `X25519MLKEM768`.
+- [ ] In `postgresql.conf` (or a file in `conf.d/`):
+  - `ssl = on`, with a certificate that names the address the others use (an IP SAN for an IP address);
+  - `ssl_min_protocol_version = 'TLSv1.3'`;
+  - `ssl_groups = 'X25519MLKEM768'` (the post-quantum hybrid, and nothing else);
+  - `password_encryption = scram-sha-256`.
+- [ ] In `pg_hba.conf`, for every address outside the server itself: `hostssl … scram-sha-256` lines only. No `host` line (it lets a connection in without TLS), no `md5`, no `trust`.
+- [ ] Every role's password stored as SCRAM: set it again after changing `password_encryption`, if it was md5 before.
+- [ ] After the upgrade from 17 with `pg_upgrade`: `ALTER EXTENSION vector UPDATE;` in each database, `ANALYZE` (vacuumdb --all --analyze-in-stages), and, if the cluster uses ICU or the builtin collation provider, `REINDEX` the full-text indexes (PostgreSQL 18's release notes).
+- [ ] Redis (or Valkey) over TLS only (`port 0`, `tls-port`), with a password; the portal reaches it with `rediss://`.
+- [ ] On every machine that runs an update (portal, console, website): psql and pg_dump of PostgreSQL 18 (`postgresql-client-18`, or `postgresql18` on EL): an older pg_dump can't back up the database before a migration.
+- [ ] In each app's settings, a database on another machine with `?sslmode=verify-full` and the server's CA (`DATABASE_SSL_CA_FILE`). The portal's update sets `verify-full` itself where the CA is already named; any other setting stops the update with its reason.
+
+A check from any machine with OpenSSL 3.5: `openssl s_client -starttls postgres -connect <db>:5432 -tls1_3 -groups X25519MLKEM768 -CAfile <its CA>` shows `Negotiated TLS1.3 group: X25519MLKEM768`, and the same with `-groups X25519` gets no connection.
+
 ## Before you start
 
 - [ ] The machines, with their private network.
-- [ ] The database server, with PostgreSQL 17, pgvector, Redis with TLS and an admin user.
+- [ ] The database server, with PostgreSQL 18, pgvector, Redis with TLS and an admin user, set up as [above](#the-database-server).
 - [ ] The DNS names above, pointing at the right machines.
 - [ ] A data disk mounted at `/data`, if you want one.
 - [ ] A mail server or Microsoft 365, for sign-in links (set later in the console).

@@ -10,7 +10,7 @@ contributing, read [CONTRIBUTING.md](../CONTRIBUTING.md).
   version on a new server, `deploy/node-release.env`) and pnpm as `packageManager` says. Node 26 ships no corepack:
   `npm install -g corepack@0.36.0 && corepack enable` gives you the pnpm version in `package.json`
 - ffmpeg, for video processing
-- Docker, or a local PostgreSQL 17 with pgvector and Redis 7
+- Docker, or a local PostgreSQL 18 with pgvector and Redis 7
 
 ## Start it
 
@@ -109,7 +109,7 @@ pnpm build
 pnpm licences:check   # after adding or updating a dependency
 ```
 
-The repository's CI runs the same checks on every pull request, against PostgreSQL 17 and Redis.
+The repository's CI runs the same checks on every pull request, against PostgreSQL 18 and Redis.
 
 The API tests empty their Redis database (and, with `API_TEST_WORKERS`, the next ones) before they
 start, so outside CI they need `TEST_REDIS_URL`. Databases 13–15 are kept for full test runs on a
@@ -124,7 +124,7 @@ lists which.
 ### Drills and load tests
 
 ```bash
-# Regional failover with a throwaway primary and standby (needs root and the PostgreSQL 17 server binaries)
+# Regional failover with a throwaway primary and standby (needs root and the PostgreSQL 18 server binaries)
 pnpm --filter @academy/api build
 pnpm --filter @academy/api exec tsx scripts/failover-drill.ts          # asynchronous replication
 pnpm --filter @academy/api exec tsx scripts/failover-drill.ts --sync   # synchronous: no acknowledged write may be lost

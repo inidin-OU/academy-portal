@@ -17,6 +17,8 @@ main() {
   # SSH and sudo start with a minimal PATH: add the usual places (and ACADEMY_PATH, e.g. a Node install).
   export PATH="${ACADEMY_PATH:+$ACADEMY_PATH:}$PATH:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
   command -v node >/dev/null || fail "node not found; set ACADEMY_PATH in $config to the folder that contains it"
+  # Post-quantum TLS at the edge (ADR 0610): nginx with an OpenSSL older than 3.5 goes on without the hybrid, and says so.
+  openssl_pq_check
 
   local dir branch api_url web_url
   dir=${ACADEMY_DIR:-$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)}
@@ -227,6 +229,7 @@ companions() {
   legacy_sites "$dir"
   upload_size
   frame_options
+  edge_tls "$dir"
   maintenance_pages "$dir"
   connector_host "$dir" "$services"
   relay_node "$dir"

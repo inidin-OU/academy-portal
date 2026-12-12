@@ -215,12 +215,12 @@ packages_apt() {
   apt-get install -y -qq ca-certificates curl git openssl tar xz-utils util-linux nginx certbot python3-certbot-nginx ffmpeg postgresql-common redis-tools >/dev/null
   # Under memory pressure systemd-oomd stops a service in academy.slice first (deploy/provision.sh).
   apt-get install -y -qq systemd-oomd >/dev/null 2>&1 && systemctl enable -q --now systemd-oomd 2>/dev/null || warn "systemd-oomd isn't there: the kernel alone stops a process that runs out of memory"
-  # psql and pg_dump of PostgreSQL 17 (the database server's; an older pg_dump can't dump it): the
-  # distribution's (Debian 13) or the PostgreSQL project's (Debian 12, Ubuntu 24.04).
-  if ! apt-cache show postgresql-client-17 >/dev/null 2>&1; then
+  # psql and pg_dump of PostgreSQL 18 (the database server's; an older pg_dump can't dump it): from the
+  # PostgreSQL project's repository (PGDG) where the distribution has none (Debian 13, 12, Ubuntu 24.04).
+  if ! apt-cache show postgresql-client-18 >/dev/null 2>&1; then
     /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y >/dev/null
   fi
-  apt-get install -y -qq postgresql-client-17 >/dev/null
+  apt-get install -y -qq postgresql-client-18 >/dev/null
   systemctl enable --now nginx >/dev/null
   # The firewall lets the web in (ufw, when it filters; certbot needs port 80 too).
   if command -v ufw >/dev/null && ufw status 2>/dev/null | grep -q '^Status: active'; then ufw allow 80/tcp >/dev/null && ufw allow 443/tcp >/dev/null; fi
@@ -243,12 +243,12 @@ packages_dnf() {
   dnf install -y -q ca-certificates curl git openssl tar xz util-linux nginx certbot python3-certbot-nginx "$kv" ffmpeg-free >/dev/null ||
     dnf install -y -q ca-certificates curl git openssl tar xz util-linux nginx certbot python3-certbot-nginx "$kv" >/dev/null
   command -v ffmpeg >/dev/null || warn "ffmpeg is missing (videos aren't processed): install it, e.g. from RPM Fusion"
-  # psql and pg_dump of PostgreSQL 17 (the database server's) from the PostgreSQL project's repository.
+  # psql and pg_dump of PostgreSQL 18 (the database server's) from the PostgreSQL project's repository.
   rpm -q pgdg-redhat-repo >/dev/null 2>&1 ||
     dnf install -y -q "https://download.postgresql.org/pub/repos/yum/reporpms/EL-$(el_version)-$(uname -m)/pgdg-redhat-repo-latest.noarch.rpm" >/dev/null
   dnf -qy module disable postgresql >/dev/null 2>&1 || true
-  dnf install -y -q postgresql17 >/dev/null
-  for b in psql pg_dump pg_restore; do [ -x "/usr/pgsql-17/bin/$b" ] && ln -sfn "/usr/pgsql-17/bin/$b" "/usr/local/bin/$b"; done
+  dnf install -y -q postgresql18 >/dev/null
+  for b in psql pg_dump pg_restore; do [ -x "/usr/pgsql-18/bin/$b" ] && ln -sfn "/usr/pgsql-18/bin/$b" "/usr/local/bin/$b"; done
   # nginx may hand requests to the services on 127.0.0.1; the firewall lets the web in.
   # Minimal containers may ship the tools without an active SELinux policy.
   if command -v setsebool >/dev/null && { ! command -v selinuxenabled >/dev/null || selinuxenabled; }; then

@@ -1,3 +1,4 @@
+// Open Badges routes: a learner's credentials, an admin's revoke, the public verify and the issuer documents.
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import type { BadgeSummary } from "@academy/contracts";
@@ -23,6 +24,7 @@ interface BadgeRow {
   revokedAt: Date | null;
 }
 
+/** Registers the Open Badges routes: credentials, revoke, verify, and the issuer, achievement and credential documents. */
 export async function badgeRoutes(app: FastifyInstance, { sql, config }: { sql: Sql; config: Config }) {
   const toSummary = (b: BadgeRow): BadgeSummary => ({
     id: b.id,
@@ -72,11 +74,13 @@ export async function badgeRoutes(app: FastifyInstance, { sql, config }: { sql: 
   // ── Machine-readable documents a credential points to (Open Badges 3.0): no personal data, read by
   // the software that checks a credential, so they stay without sign-in (ADR 0337). ──
 
-  /** The issuer's profile (Open Badges `Profile`), with the key credentials are checked against. */
+  /** The issuer's profile (Open Badges `Profile`), with every key (one per cryptosuite, ADR 0623) credentials are checked against. */
   app.get("/v1/badges/issuers/:tenantId", async (req) => {
     const { tenantId } = TenantParams.parse(req.params);
-    const [t] = await sql<{ name: string; publicJwk: Record<string, unknown> | null }[]>`
-      select t.name, k.public_jwk from tenants t left join badge_issuer_keys k on k.tenant_id = t.id where t.id = ${tenantId}
+    const [t] = await sql<{ name: string; keys: Record<string, unknown>[] }[]>`
+      select t.name, coalesce((select jsonb_agg(k.public_jwk order by k.created_at) from badge_issuer_keys k
+        where k.tenant_id = t.id), '[]'::jsonb) as keys
+      from tenants t where t.id = ${tenantId}
     `;
     if (!t) throw notFound("issuer");
     return {
@@ -84,16 +88,14 @@ export async function badgeRoutes(app: FastifyInstance, { sql, config }: { sql: 
       id: issuerId(config.cell.apiUrl, tenantId),
       type: ["Profile"],
       name: t.name,
-      ...(t.publicJwk
+      ...(t.keys.length
         ? {
-            verificationMethod: [
-              {
-                id: t.publicJwk.kid,
-                type: "JsonWebKey",
-                controller: issuerId(config.cell.apiUrl, tenantId),
-                publicKeyJwk: t.publicJwk,
-              },
-            ],
+            verificationMethod: t.keys.map((jwk) => ({
+              id: jwk.kid,
+              type: "JsonWebKey",
+              controller: issuerId(config.cell.apiUrl, tenantId),
+              publicKeyJwk: jwk,
+            })),
           }
         : {}),
     };

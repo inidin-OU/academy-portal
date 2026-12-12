@@ -13,6 +13,7 @@ import { privacyRequestRoutes } from "../modules/privacy-requests/routes.js";
 import { unsubscribeRoutes } from "../modules/unsubscribe/routes.js";
 import type { AppContext } from "./context.js";
 
+/** Registers the account routes: sign-in methods, the unsubscribe link, security and classes. */
 export async function registerAccounts(app: FastifyInstance, c: AppContext) {
   const { config, services, people, siteName, twoStep, passkeys } = c;
   await app.register(identityRoutes, people);
@@ -38,7 +39,7 @@ export async function registerAccounts(app: FastifyInstance, c: AppContext) {
     sql: services.sql,
     redis: services.redis,
     store: services.store,
-    secret: config.jwtSecret,
+    keys: config.keys.unsubscribe,
   });
   await app.register(securityRoutes, {
     sql: services.sql,

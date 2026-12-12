@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { connect, createServer } from "node:tls";
 import { describe, expect, it } from "vitest";
+import { HYBRID_GROUP, MIN_VERSION, POSTGRES_GROUPS } from "@academy/pq-tls";
 import { caTls, urlHost } from "../src/db/tls.js";
 import { failureCode, UNTRUSTED_CERT } from "./helpers.js";
 
@@ -15,22 +16,25 @@ const hasOpenssl = openssl("version").status === 0;
 
 describe("caTls", () => {
   it("leaves TLS to the URL without a file", () => {
-    expect(caTls(undefined)).toBeUndefined();
-    expect(caTls("")).toBeUndefined();
+    expect(caTls(undefined, "postgres")).toBeUndefined();
+    expect(caTls("", "redis")).toBeUndefined();
   });
 
   it("trusts only the file's CA and checks the certificate", () => {
     const file = join(dir, "plain.crt");
     const pem = "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n";
     writeFileSync(file, pem);
-    expect(caTls(file)).toEqual({ ca: pem, rejectUnauthorized: true });
+    // TLS 1.3, the hybrid first (ADR 0610), X25519 for a server whose OpenSSL is older than 3.5.
+    const pq = { minVersion: MIN_VERSION, ecdhCurve: POSTGRES_GROUPS };
+    expect(caTls(file, "redis")).toEqual({ ca: pem, rejectUnauthorized: true, ...pq });
+    expect(caTls(file, "postgres")).toEqual({ ca: pem, rejectUnauthorized: true, ...pq });
   });
 
   it("stops at a file that is missing or no certificate", () => {
-    expect(() => caTls(join(dir, "missing.crt"))).toThrow();
+    expect(() => caTls(join(dir, "missing.crt"), "postgres")).toThrow();
     const key = join(dir, "server.key");
     writeFileSync(key, "-----BEGIN PRIVATE KEY-----\nMIIB\n-----END PRIVATE KEY-----\n");
-    expect(() => caTls(key)).toThrow(/not a PEM certificate/);
+    expect(() => caTls(key, "redis")).toThrow(/not a PEM certificate/);
   });
 
   // A server with a certificate of the db CA for 127.0.0.1, as install.sh's db role makes it.
@@ -87,8 +91,12 @@ describe("caTls", () => {
     const { port } = server.address() as AddressInfo;
     const tryWith = (file: string) =>
       new Promise<string>((done, fail) => {
-        const s = connect({ host: "127.0.0.1", port, ...caTls(join(dir, file)) }, () =>
-          s.once("data", (d) => (done(String(d)), s.end())),
+        const s = connect({ host: "127.0.0.1", port, ...caTls(join(dir, file), "redis") }, () =>
+          s.once("data", (d) => {
+            const group = (s.getEphemeralKeyInfo() as { name?: string } | null)?.name;
+            done(`${String(d)} ${s.getProtocol()} ${group}`);
+            s.end();
+          }),
         );
         s.once("error", fail);
       });
@@ -96,7 +104,7 @@ describe("caTls", () => {
     const overSocket = (host: string | undefined) =>
       new Promise<string>((done, fail) => {
         const raw = createConnection({ host: "127.0.0.1", port }, () => {
-          const s = connect({ socket: raw, ...caTls(join(dir, "db-ca.crt"), host) }, () =>
+          const s = connect({ socket: raw, ...caTls(join(dir, "db-ca.crt"), "postgres", host) }, () =>
             s.once("data", (d) => (done(String(d)), s.end())),
           );
           s.once("error", fail);
@@ -104,7 +112,7 @@ describe("caTls", () => {
         raw.once("error", fail);
       });
     try {
-      expect(await tryWith("db-ca.crt")).toBe("ok");
+      expect(await tryWith("db-ca.crt")).toBe(`ok TLSv1.3 ${HYBRID_GROUP}`);
       expect(await failureCode(tryWith("other-ca.crt"))).toMatch(UNTRUSTED_CERT);
       // Without a host Node picks the name: "localhost" up to 26.13, from 26.14 on the address the
       // socket connected to (net keeps _host before its IP fast path). caTls never leaves it to Node.

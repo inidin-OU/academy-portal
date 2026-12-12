@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { ConnectorError, type ConnectorPerson, type SettingValues } from "@academy/connector-protocol";
 import { defineConnector, noDocuments, type Connector } from "@academy/connector-sdk";
 import { Client, type Entry } from "ldapts";
+import { thirdPartyTls } from "@academy/pq-tls";
 import manifest from "../manifest.json" with { type: "json" };
 
 /** Attributes read for every person; the id attribute comes from the settings. */
@@ -97,12 +98,21 @@ export function toPeople(entries: Entry[], idAttribute: string): ConnectorPerson
   return people;
 }
 
+/** The directory client: ldaps:// only (no plain LDAP, ADR 0610), TLS 1.3 with the post-quantum hybrid first. */
 function client(settings: SettingValues): Client {
   const url = String(settings.url ?? "");
-  if (!/^ldaps?:\/\//i.test(url))
-    throw new ConnectorError("settings_invalid", "the directory address starts with ldap:// or ldaps://");
+  if (!/^ldaps:\/\//i.test(url))
+    throw new ConnectorError(
+      "settings_invalid",
+      "the directory address starts with ldaps:// (plain ldap:// is not allowed)",
+    );
   const ca = settings.caFile ? readFileSync(String(settings.caFile)) : undefined;
-  return new Client({ url, timeout: 30_000, connectTimeout: 15_000, ...(ca ? { tlsOptions: { ca: [ca] } } : {}) });
+  return new Client({
+    url,
+    timeout: 30_000,
+    connectTimeout: 15_000,
+    tlsOptions: thirdPartyTls(ca ? { ca: [ca] } : {}),
+  });
 }
 
 async function withBind<T>(settings: SettingValues, fn: (c: Client) => Promise<T>): Promise<T> {

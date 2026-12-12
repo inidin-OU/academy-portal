@@ -12,7 +12,7 @@ export type Tx = postgres.TransactionSql<{}>;
  * against that CA alone, whatever sslmode the URL says.
  */
 export function createSql(url: string, opts: { max?: number; caFile?: string; timeZone?: string } = {}): Sql {
-  const ssl = caTls(opts.caFile ?? (process.env.DATABASE_SSL_CA_FILE || undefined), urlHost(url));
+  const ssl = caTls(opts.caFile ?? (process.env.DATABASE_SSL_CA_FILE || undefined), "postgres", urlHost(url));
   const timeZone = opts.timeZone ?? sessionTimeZone();
   return postgres(url, {
     max: opts.max ?? 10,

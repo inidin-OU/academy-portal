@@ -9,6 +9,7 @@ import { lastTimestamp, renditionsFor, timeSpan } from "../src/media/ffmpeg.js";
 import { textSearchConfig } from "../src/media/language.js";
 import { signMediaToken, verifyMediaToken } from "../src/media/tokens.js";
 import { LocalDiskStore, TooLargeError } from "../src/storage/store.js";
+import { fixedPurposeKey } from "../src/crypto/purpose-keys.js";
 
 describe("parseCaptions", () => {
   it("parses WebVTT, skipping header, notes, styles and cue settings", () => {
@@ -116,11 +117,11 @@ describe("textSearchConfig", () => {
 });
 
 describe("media tokens", () => {
-  const secret = "s".repeat(40);
+  const secret = fixedPurposeKey("media", "s".repeat(40));
   it("round-trips and rejects tampering, other secrets and expiry", () => {
     const token = signMediaToken(secret, "asset-1", "tenant-1");
     expect(verifyMediaToken(secret, token)).toMatchObject({ a: "asset-1", t: "tenant-1" });
-    expect(verifyMediaToken("x".repeat(40), token)).toBeNull();
+    expect(verifyMediaToken(fixedPurposeKey("media", "x".repeat(40)), token)).toBeNull();
     const [payload, sig] = token.split(".");
     const forged = Buffer.from(JSON.stringify({ a: "asset-2", t: "tenant-1", e: 9e9 })).toString("base64url");
     expect(verifyMediaToken(secret, `${forged}.${sig}`)).toBeNull();

@@ -1,3 +1,4 @@
+// Recording a live session: who consents, who may be recorded and how long a recording is kept (ADR 0309).
 import { createHash } from "node:crypto";
 import type { z } from "zod";
 import {
@@ -172,7 +173,7 @@ export async function recordingToWatch(tx: Tx, config: Config, user: Claims, id:
   const hidden = s.recordingHiddenAt !== null;
   if (v.status === "failed") return { status: "failed", playbackUrl: null, posterUrl: null, hidden };
   if (v.status !== "ready" || !v.hlsKey) return { status: "processing", playbackUrl: null, posterUrl: null, hidden };
-  const token = signMediaToken(config.jwtSecret, v.id, user.tid);
+  const token = signMediaToken(config.keys.media, v.id, user.tid);
   return {
     status: "ready",
     playbackUrl: `/v1/media/${token}/hls/master.m3u8`,

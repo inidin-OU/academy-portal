@@ -16,6 +16,7 @@ const tunnel = {
   network: "10.77.0.0/24",
   apiPort: 4080,
 };
+const masterKey = loadConfig().kmsMasterKey;
 let ctx: TestContext;
 beforeAll(async () => {
   ctx = await createTestApp({ labs: { ...loadConfig().labs, workers: 0, tunnel } }, { nodes: true });
@@ -66,6 +67,9 @@ describe("remote lab nodes", () => {
     });
     expect(joined.statusCode, joined.body).toBe(200);
     const answer = joined.json() as { node: string; token: string; tunnel: Record<string, string> };
+    // The tunnel's preshared key (ADR 0609): 32 random bytes, handed over in this answer only.
+    const psk = answer.tunnel.presharedKey!;
+    expect(Buffer.from(psk, "base64")).toHaveLength(32);
     expect(answer.node).toBe(name);
     expect(answer.token).toMatch(/^ln_/);
     expect(answer.tunnel).toMatchObject({
@@ -100,13 +104,23 @@ describe("remote lab nodes", () => {
         })
       ).node,
     ).toBe(name);
-    const peers = await tunnelPeers(ctx.services.sql);
-    expect(peers).toContainEqual({ name, publicKey: key, ip });
-    expect(peersConfig(peers)).toContain(`[Peer]\nPublicKey = ${key}\nAllowedIPs = ${ip}/32\n`);
+    const peers = await tunnelPeers(ctx.services.sql, masterKey);
+    expect(peers).toContainEqual({ name, publicKey: key, ip, presharedKey: psk });
+    expect(peersConfig(peers)).toContain(`[Peer]\nPublicKey = ${key}\nPresharedKey = ${psk}\nAllowedIPs = ${ip}/32\n`);
     const [row] = await ctx.services.sql<
-      { ip: string }[]
-    >`select host(tunnel_ip) as ip from lab_nodes where name = ${name}`;
+      { ip: string; sealed: Buffer }[]
+    >`select host(tunnel_ip) as ip, wg_psk_sealed as sealed from lab_nodes where name = ${name}`;
     expect(row!.ip).toBe(ip);
+    // Stored sealed only: the key itself is not in the row.
+    expect(row!.sealed.toString("base64")).not.toContain(psk);
+    // With another master key the hub leaves the peer out rather than writing a wrong key.
+    expect((await tunnelPeers(ctx.services.sql, randomBytes(32))).map((p) => p.name)).not.toContain(name);
+    // Without a preshared key (joined before ADR 0609) a node is no peer any more (ADR 0617), and it is named.
+    await ctx.services.sql`update lab_nodes set wg_psk_sealed = null where name = ${name}`;
+    const without = await tunnelPeers(ctx.services.sql, masterKey);
+    expect(without.map((p) => p.name)).not.toContain(name);
+    expect(without.left).toContain(name);
+    await ctx.services.sql`update lab_nodes set wg_psk_sealed = ${row!.sealed} where name = ${name}`;
 
     // A second server gets another address; a name in use can't join again.
     const other = (
@@ -129,7 +143,7 @@ describe("remote lab nodes", () => {
 
     // Removed, it leaves the tunnel and its token stops.
     await setNodeStatus(ctx.services.sql, name, "removed");
-    expect((await tunnelPeers(ctx.services.sql)).map((p) => p.name)).not.toContain(name);
+    expect((await tunnelPeers(ctx.services.sql, masterKey)).map((p) => p.name)).not.toContain(name);
     await expect(
       client.heartbeat({
         version: "test",

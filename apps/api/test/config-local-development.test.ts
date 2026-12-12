@@ -7,7 +7,7 @@ import { outboundFetch } from "../src/integrations/http.js";
 const server = {
   PUBLIC_WEB_URL: "https://academy.example.org",
   PUBLIC_API_URL: "https://api.academy.example.org",
-  DATABASE_URL: "postgres://academy:x@10.20.30.2:5432/academy",
+  DATABASE_URL: "postgres://academy:x@10.20.30.2:5432/academy?sslmode=verify-full",
 };
 
 describe("development settings only on one machine", () => {
@@ -68,6 +68,7 @@ describe("development settings only on one machine", () => {
       ...server,
       NODE_ENV: "production",
       JWT_SECRET: "s".repeat(40),
+      IDENTITY_PEPPER: "p".repeat(32),
       AUTH_MODE: "standard",
       KMS_MASTER_KEY: Buffer.alloc(32, 1).toString("base64"),
       CONSOLE_KMS_KEY: Buffer.alloc(32, 2).toString("base64"),

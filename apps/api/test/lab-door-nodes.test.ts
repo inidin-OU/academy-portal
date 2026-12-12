@@ -121,7 +121,8 @@ describe("a lab node's dispatch certificate, before it is pinned", () => {
     const log = { error: (obj: unknown) => errors.push(obj) };
     expect(labDoorOf({ url: "https://10.20.30.10:4443", caFile: write("ca.crt", ca) }, log)).toEqual({
       url: "https://10.20.30.10:4443",
-      ca,
+      ca: `${lf(ca).trim()}\n`,
+      caFile: `${dir}/ca.crt`,
     });
     expect(labDoorOf({ url: "https://10.20.30.10:4443", caFile: write("door.crt", cert) }, log)).toBeNull();
     expect(

@@ -52,7 +52,7 @@ export async function registerSignIn(app: FastifyInstance, c: AppContext) {
   });
   await app.register(websocket, { options: { maxPayload: 512 * 1024 } });
   await app.register(authPlugin, {
-    secret: config.jwtSecret,
+    key: config.keys.session,
     ttl: config.jwtTtl,
     webOrigin,
     wrongCell: (cid) => {

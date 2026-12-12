@@ -16,7 +16,8 @@
     "@academy/connector-protocol": "workspace:*",
     "@academy/connector-s3": "workspace:*",
     "@academy/connector-sdk": "workspace:*",
-    "@academy/connector-sharepoint": "workspace:*"
+    "@academy/connector-sharepoint": "workspace:*",
+    "@academy/pq-tls": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^26.6.4",

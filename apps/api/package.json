@@ -23,6 +23,7 @@
     "@academy/connector-s3": "workspace:*",
     "@academy/connector-sharepoint": "workspace:*",
     "@academy/contracts": "workspace:*",
+    "@academy/pq-tls": "workspace:*",
     "@academy/relay-protocol": "workspace:*",
     "@anthropic-ai/sdk": "^0.131.0",
     "@contentauth/c2pa-node": "0.10.0",

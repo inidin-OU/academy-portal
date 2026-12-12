@@ -2,7 +2,7 @@
 # CI (.gitea/workflows/installer-e2e.yml, job e2e; ADR 0444): the installation end to end, as on the new
 # servers, each repository from its own checkout, on fresh Debian 13 machines with systemd (privileged
 # containers):
-#   db      the database server as a provision: PostgreSQL 17 with pgvector and Redis, both over TLS,
+#   db      the database server as a provision: PostgreSQL 18 with pgvector and Redis, both over TLS,
 #           an admin user (infra/ci/e2e-lib.sh provision_db). Nothing of ours on it.
 #   console the console's checkout (its main, or the branch the workflow names) first, alone: the database, its schema platform, its key
 #           and the operator's tables (ADR 0449), on the portal's machine;
@@ -88,7 +88,7 @@ AUTO_UPDATES=no
 DB_HOST=$db_ip
 DB_PORT=5432
 DB_NAME=academy
-DB_SSLMODE=require
+DB_SSLMODE=verify-full
 DB_SSL_CA_FILE=/etc/academy/db-ca.crt
 DB_ADMIN_USER=postgres
 DB_ADMIN_PASSWORD_FILE=/root/db-admin-password
@@ -168,7 +168,7 @@ INSTALL_MODE=native
 DB_HOST=$db_ip
 DB_PORT=5432
 DB_NAME=academy
-DB_SSLMODE=require
+DB_SSLMODE=verify-full
 DB_CA_FILE=/etc/academy/db-ca.crt
 DB_ADMIN_USER=postgres
 DB_ADMIN_PASSWORD_FILE=/root/db-admin-password
@@ -226,7 +226,7 @@ for r in academy_relay; do
     ok "db: $r, neither superuser nor BYPASSRLS" || bad "db: $r: $(q "select rolsuper, rolbypassrls from pg_roles where rolname = '$r'")"
 done
 envf=$(docker exec "$portal" cat /etc/Academy-api.env || true)
-printf '%s\n' "$envf" | grep -q "^DATABASE_URL=postgres://academy_portal:.*@$db_ip:5432/academy?sslmode=require$" && ok "API: the database on db over TLS" || bad "API's DATABASE_URL"
+printf '%s\n' "$envf" | grep -q "^DATABASE_URL=postgres://academy_portal:.*@$db_ip:5432/academy?sslmode=verify-full$" && ok "API: the database on db over TLS" || bad "API's DATABASE_URL"
 printf '%s\n' "$envf" | grep -q "^REDIS_URL=rediss://:.*@$db_ip:6380$" && ok "API: Redis on db over TLS" || bad "API's REDIS_URL"
 printf '%s\n' "$envf" | grep -qx "DATABASE_SSL_CA_FILE=/etc/academy/db-ca.crt" && ok "API: the db CA for its database client" || bad "API's DATABASE_SSL_CA_FILE"
 master=$(printf '%s\n' "$envf" | sed -n 's/^KMS_MASTER_KEY=//p') console_key=$(key_of CONSOLE_KMS_KEY console-kms-key)
@@ -415,6 +415,8 @@ code=$(door_code -X POST "$door/v1/lab-nodes/heartbeat")
 [ "$code" = 401 ] && ok "door: the nodes' API, a token needed (401)" || bad "door: heartbeat without a token answers $code"
 code=$(docker exec "${direct[@]}" "$lab" curl -s -o /dev/null -w '%{http_code}' --max-time 10 "$door/v1/lab-nodes/heartbeat" || true)
 [ "$code" = 000 ] && ok "door: not trusted without the lab CA" || bad "door: answered $code with the system's CAs"
+# nginx serves the ML-DSA lab CA's door, curl (above) and openssl on Debian 13 verify it (ADR 0624).
+pq_peer "$lab" "$portal_ip" 4443 /root/lab-ca.crt "the door (nginx)"
 
 # The installer on the node, from the lab node's own checkout (ADR 0497), with no token: it builds the agent
 # there, makes the dispatch certificate and shows a pairing code. The portal's checkout isn't on the node.
@@ -473,6 +475,7 @@ q "select dispatch_cert from platform.lab_nodes where name = 'ci-lab'" > "$keys/
 docker exec -i "$portal" sh -c 'cat > /root/ci-lab.crt' < "$keys/ci-lab.crt"
 code=$(docker exec "${direct[@]}" "$portal" curl -s --cacert /root/ci-lab.crt -o /dev/null -w '%{http_code}' --max-time 10 "https://$lab_ip:7071/" || true)
 [ "$code" != 000 ] && ok "the node's dispatch server: TLS with the pinned certificate (HTTP $code)" || bad "the node's dispatch server doesn't answer with the pinned certificate"
+pq_peer "$portal" "$lab_ip" 7071 /root/ci-lab.crt "the node's dispatch server (made by lab-cert.mjs)"
 code=$(docker exec "${direct[@]}" "$portal" curl -s -o /dev/null -w '%{http_code}' --max-time 10 "https://$lab_ip:7071/" || true)
 [ "$code" = 000 ] && ok "the dispatch server isn't trusted without the pin" || bad "the dispatch server answered $code without the pin"
 

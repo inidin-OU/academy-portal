@@ -1,3 +1,4 @@
+// A connector's reach: public https addresses only, checked when the socket connects, over post-quantum TLS.
 import { lookup as dnsLookup, type LookupAddress } from "node:dns";
 import { lookup } from "node:dns/promises";
 import http from "node:http";
@@ -5,6 +6,7 @@ import https from "node:https";
 import { BlockList, isIP } from "node:net";
 import { Readable } from "node:stream";
 import { ConnectorError } from "@academy/connector-protocol";
+import { thirdPartyTls } from "@academy/pq-tls";
 
 // Binary address ranges, so every spelling counts: ::ffff:7f00:1 is 127.0.0.1 too.
 const privateV4 = new BlockList();
@@ -74,7 +76,8 @@ function publicLookup(hostname: string, options: { all?: boolean }, cb: (...args
     cb(null, list[0]!.address, list[0]!.family);
   });
 }
-const publicAgent = new https.Agent({ keepAlive: true, lookup: publicLookup as never });
+// TLS 1.3, the post-quantum hybrid first (the portal's ADR 0610).
+const publicAgent = new https.Agent(thirdPartyTls({ keepAlive: true, lookup: publicLookup as never }));
 
 /** One request through the checked lookup, answered like fetch (no redirects followed). */
 async function publicRequest(url: URL, init: RequestInit): Promise<Response> {

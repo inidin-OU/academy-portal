@@ -1,3 +1,4 @@
+// The unsubscribe link's routes (ADR 0297): end one promotional consent from an email, without signing in.
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { Redis } from "ioredis";
 import { textLocale, type Locale, type Role, type TextLocale } from "@academy/contracts";
@@ -7,6 +8,7 @@ import { audit } from "../../compliance/audit.js";
 import { setConsent } from "../../compliance/consents.js";
 import type { ObjectStore } from "../../storage/store.js";
 import { unsubscribeLinkHolds, verifyUnsubscribeToken } from "../../mail/unsubscribe.js";
+import type { UnsubscribeKeys } from "../../crypto/purpose-keys.js";
 
 /**
  * Unsubscribing from a promotional email without signing in (ADR 0297): the only route of the
@@ -91,16 +93,17 @@ function page(reply: FastifyReply, status: number, lang: TextLocale, ok: boolean
 <h1 style="font-size:22px">${ok ? w.title : "—"}</h1>${lines.map((l) => `<p style="line-height:1.5">${l}</p>`).join("")}</main></body></html>`);
 }
 
+/** The unsubscribe routes, verified with the unsubscribe keys (ADR 0619); the one route without a session. */
 export async function unsubscribeRoutes(
   app: FastifyInstance,
-  deps: { sql: Sql; redis: Redis; store: ObjectStore; secret: string },
+  deps: { sql: Sql; redis: Redis; store: ObjectStore; keys: UnsubscribeKeys },
 ) {
   const { sql, redis } = deps;
 
   async function unsubscribe(req: FastifyRequest, reply: FastifyReply) {
     await limit(redis, `unsubscribe:${req.ip}`, 30, 60);
     const { token } = req.params as { token: string };
-    const named = verifyUnsubscribeToken(deps.secret, String(token ?? ""));
+    const named = verifyUnsubscribeToken(deps.keys, String(token ?? ""));
     if (!named) return page(reply, 404, languageOf(req, null), false);
     const [m] = await sql<{ tenantId: string; roles: Role[]; locale: Locale | null; erased: boolean }[]>`
       select tenant_id, roles, locale, erased_at is not null as erased from users where id = ${named.userId}`;

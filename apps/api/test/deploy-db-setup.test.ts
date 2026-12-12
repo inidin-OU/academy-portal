@@ -103,7 +103,7 @@ describe("deploy/db/setup.sh", { timeout: 60_000 }, () => {
     // The addresses for the settings, root only.
     const env = readFileSync(join(t.config, "database.env"), "utf8");
     expect(env).toMatch(
-      /^DATABASE_URL=postgres:\/\/academy_portal:[A-Za-z0-9]{32}@10\.20\.30\.20:5432\/academy\?sslmode=require$/m,
+      /^DATABASE_URL=postgres:\/\/academy_portal:[A-Za-z0-9]{32}@10\.20\.30\.20:5432\/academy\?sslmode=verify-full$/m,
     );
     expect(env).toMatch(/^RELAY_DATABASE_URL=postgres:\/\/academy_relay:[A-Za-z0-9]{32}@/m);
     // No monitor role any more: the console reads the ops_* views with its core role (its ADR 0001).
@@ -205,6 +205,16 @@ describe("deploy/db/setup.sh", { timeout: 60_000 }, () => {
     expect(grants).not.toMatch(/create role|alter role/);
     const relay = readFileSync(`${root}deploy/db/relay-role.sql`, "utf8");
     expect(relay).not.toMatch(/on public\.relay_/);
+  });
+
+  // Guard: an unclosed dollar quote (`end $;`) broke every update's grants step (ADR 0610).
+  it("closes every dollar quote in its SQL files", () => {
+    for (const f of readdirSync(`${root}deploy/db`).filter((n) => n.endsWith(".sql"))) {
+      const tags = readFileSync(`${root}deploy/db/${f}`, "utf8").match(/\$[A-Za-z_]*\$/g) ?? [];
+      const open = new Map<string, number>();
+      for (const t of tags) open.set(t, (open.get(t) ?? 0) + 1);
+      for (const [t, n] of open) expect(`${f} ${t} ${n % 2}`).toBe(`${f} ${t} 0`);
+    }
   });
 
   it("is what install.sh --db-setup runs", () => {

@@ -1,3 +1,4 @@
+// An organisation's own portal domain at the edge: its nginx or Caddy site, and the check that it answers.
 import { promises as fs } from "node:fs";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -8,7 +9,7 @@ import { PortalHostname } from "@academy/contracts";
 import type { PortalEdge } from "./portal-provision.js";
 const run = promisify(execFile);
 const command = async (bin: string, args: string[]) => {
-  await run(bin, args, { timeout: 150_000, maxBuffer: 128 * 1024 });
+  return (await run(bin, args, { timeout: 150_000, maxBuffer: 128 * 1024 })).stdout;
 };
 const exists = async (p: string) =>
   fs.access(p).then(
@@ -19,8 +20,9 @@ const exists = async (p: string) =>
  * An organisation's own portal domain: the web app, and the API under `/v1/` on the same domain
  * (ADR 0371). The web app then calls its own origin, so its session cookie is a first-party cookie
  * there too; on another site than the API it would be a third-party cookie, which browsers block.
+ * TLS 1.3 with the post-quantum hybrid first, plain X25519 for clients without it (ADR 0610).
  */
-export function nginxPortalConfig(host: string, cert: boolean, port = 3000, apiPort = 4000) {
+export function nginxPortalConfig(host: string, cert: boolean, port = 3000, apiPort = 4000, hybrid = true) {
   PortalHostname.parse(host);
   const site = `server_name ${host};
     location /.well-known/acme-challenge/ { root /var/lib/academy/portal-acme; }
@@ -34,13 +36,14 @@ export function nginxPortalConfig(host: string, cert: boolean, port = 3000, apiP
     ? `server { listen 80; listen [::]:80; server_name ${host}; location /.well-known/acme-challenge/ { root /var/lib/academy/portal-acme; } location / { return 308 https://${host}$request_uri; } }
 server { listen 443 ssl; listen [::]:443 ssl; ${site}
  ssl_certificate /etc/letsencrypt/live/${host}/fullchain.pem; ssl_certificate_key /etc/letsencrypt/live/${host}/privkey.pem;
- ssl_protocols TLSv1.2 TLSv1.3; }
+ ssl_protocols TLSv1.3; ${hybrid ? "ssl_ecdh_curve X25519MLKEM768:X25519:secp256r1:secp384r1;" : "ssl_ecdh_curve X25519:secp256r1:secp384r1;"} }
 `
     : `server { listen 80; listen [::]:80; ${site} }\n`;
 }
+/** The Caddy site of an organisation's own portal domain: TLS 1.3, the post-quantum hybrid first (ADR 0610). */
 export function caddyPortalConfig(host: string, port = 3000, apiPort = 4000) {
   PortalHostname.parse(host);
-  return `${host} {\n handle /v1/* {\n  reverse_proxy 127.0.0.1:${apiPort}\n }\n handle {\n  reverse_proxy 127.0.0.1:${port} {\n   header_up Host ${host}\n  }\n }\n}\n`;
+  return `${host} {\n tls {\n  protocols tls1.3\n  curves x25519mlkem768 x25519 secp256r1 secp384r1\n }\n handle /v1/* {\n  reverse_proxy 127.0.0.1:${apiPort}\n }\n handle {\n  reverse_proxy 127.0.0.1:${port} {\n   header_up Host ${host}\n  }\n }\n}\n`;
 }
 /** Pinned public IP; no redirect or proxy; certificate must match the original hostname. */
 export async function verifyPortalHttps(
@@ -102,6 +105,11 @@ export async function waitForPortalHttps(check: () => Promise<void>, waitMs = 90
     }
   }
 }
+/** Whether the system's OpenSSL, which nginx uses, knows the hybrid: 3.5 or newer ("OpenSSL 3.5.1 1 Jul 2025"). */
+export function opensslHasHybrid(version: string): boolean {
+  const [, major = 0, minor = 0] = (/^OpenSSL (\d+)\.(\d+)/.exec(version) ?? []).map(Number);
+  return major > 3 || (major === 3 && minor >= 5);
+}
 /** `port`: where the web app listens locally (PORTAL_WEB_PORT); `apiPort`: the API's (PORT). */
 export async function localPortalEdge(port = 3000, apiPort = 4000): Promise<PortalEdge> {
   const caddy = await exists("/etc/caddy/Caddyfile");
@@ -139,8 +147,9 @@ export async function localPortalEdge(port = 3000, apiPort = 4000): Promise<Port
       if (caddy) await write(host, caddyPortalConfig(host, port, apiPort));
       else {
         await fs.mkdir("/var/lib/academy/portal-acme", { recursive: true });
+        const hybrid = opensslHasHybrid(await command("openssl", ["version"]).catch(() => ""));
         let cert = await exists("/etc/letsencrypt/live/" + host + "/fullchain.pem");
-        await write(host, nginxPortalConfig(host, cert, port, apiPort));
+        await write(host, nginxPortalConfig(host, cert, port, apiPort, hybrid));
         if (!cert) {
           await command("certbot", [
             "certonly",
@@ -157,7 +166,7 @@ export async function localPortalEdge(port = 3000, apiPort = 4000): Promise<Port
             "--keep-until-expiring",
           ]);
           cert = true;
-          await write(host, nginxPortalConfig(host, cert, port, apiPort));
+          await write(host, nginxPortalConfig(host, cert, port, apiPort, hybrid));
         }
       }
       const check = () => verifyPortalHttps(host, proof, addresses);

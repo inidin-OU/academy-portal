@@ -1,3 +1,4 @@
+// Loading presentations: their rows, list entries and the signed links to their files and videos.
 import {
   featuresOf,
   withoutNotes,
@@ -75,7 +76,7 @@ export async function deckVideos(tx: Tx, config: Config, deck: CanvasDeck | null
   return Object.fromEntries(
     rows.map((v) => {
       // A video of a person who revoked their consent doesn't play (ADR 0315).
-      const token = v.status === "ready" && !v.revoked ? signMediaToken(config.jwtSecret, v.id, v.tenantId) : null;
+      const token = v.status === "ready" && !v.revoked ? signMediaToken(config.keys.media, v.id, v.tenantId) : null;
       const preparing = v.status === "queued" || v.status === "processing";
       return [
         v.id,
@@ -126,7 +127,7 @@ export function presentationView(
   usedIn: PresentationUse[],
   { learner = false, videos = {}, videosMade = 0 }: PresentationViewOptions = {},
 ): Presentation {
-  const token = signMediaToken(config.jwtSecret, r.id, r.tenantId, 4 * 3600, "presentation");
+  const token = signMediaToken(config.keys.media, r.id, r.tenantId, 4 * 3600, "presentation");
   const deck = r.deck && learner ? withoutNotes(r.deck) : r.deck;
   return {
     ...toSummary({ ...r, deck }, usedIn, videosMade),

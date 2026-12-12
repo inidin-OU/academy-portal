@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -29,7 +29,6 @@ const bash =
     : "bash";
 const posix = (p: string) => p.replace(/\\/g, "/");
 const unix = (p: string) => posix(p).replace(/^([A-Za-z]):/, (_, d: string) => `/${d.toLowerCase()}`);
-const openssl = spawnSync(bash, ["-c", "openssl version"], { encoding: "utf8" }).status === 0;
 
 describe("the lab door's nginx sites", () => {
   const door = read("deploy/nginx-lab-door.conf");
@@ -161,60 +160,13 @@ describe("deploy/update.sh: the door, and the registry of before gone", () => {
     expect(r.stdout).not.toContain("lab_ca");
   });
 
-  it.skipIf(!openssl)(
-    "makes the lab CA once and the door's certificate for the address, anew when the address changes",
-    () => {
-      const dir = posix(mkdtempSync(join(tmpdir(), "lab-ca-")));
-      mkdirSync(`${dir}/etc`, { recursive: true });
-      const run = (addr: string) =>
-        spawnSync(
-          bash,
-          [
-            "-c",
-            [
-              `LAB_CA_FILE="${dir}"/etc/lab-ca.crt LAB_CA_DIR="${dir}"/etc/lab-ca`,
-              // NTFS takes no mode from Git Bash's install; the modes are checked off Windows below.
-              process.platform === "win32" ? `install() { shift 3; mkdir -p "$@"; }` : "",
-              fn("lab_ca"),
-              `lab_ca ${addr}; echo "rc $?"`,
-              // Git Bash would make openssl's -subj "/CN=…" a Windows path.
-            ].join("\n"),
-          ],
-          { encoding: "utf8", env: { ...process.env, MSYS_NO_PATHCONV: "1" } },
-        );
-      let r = run("10.20.30.10");
-      expect(r.stdout, r.stderr).toContain("rc 0");
-      expect(r.stdout).toContain("lab CA: made");
-      expect(r.stdout).toContain("lab door: certificate for 10.20.30.10");
-      const ca = `${dir}/etc/lab-ca.crt`;
-      const crt = `${dir}/etc/lab-ca/door.crt`;
-      const check = (ip: string) =>
-        spawnSync(
-          bash,
-          ["-c", `openssl verify -CAfile ${ca} ${crt} && openssl x509 -noout -checkip ${ip} -in ${crt}`],
-          { encoding: "utf8", env: { ...process.env, MSYS_NO_PATHCONV: "1" } },
-        ).stdout;
-      expect(check("10.20.30.10")).toMatch(/OK[\s\S]*does match/);
-      // The CA's key never goes into the certificate a node gets.
-      expect(readFileSync(`${dir}/etc/lab-ca.crt`, "utf8")).not.toContain("PRIVATE KEY");
-      if (process.platform !== "win32") {
-        expect(statSync(`${dir}/etc/lab-ca/ca.key`).mode & 0o777).toBe(0o600);
-        expect(statSync(`${dir}/etc/lab-ca/door.key`).mode & 0o777).toBe(0o600);
-        expect(statSync(`${dir}/etc/lab-ca`).mode & 0o777).toBe(0o700);
-        expect(statSync(`${dir}/etc/lab-ca.crt`).mode & 0o777).toBe(0o644);
-      }
-      const before = readFileSync(`${dir}/etc/lab-ca/door.crt`, "utf8");
-      r = run("10.20.30.10");
-      expect(r.stdout).toBe("rc 0\n");
-      expect(readFileSync(`${dir}/etc/lab-ca/door.crt`, "utf8")).toBe(before);
-      r = run("10.20.30.12");
-      expect(r.stdout).not.toContain("lab CA: made");
-      expect(r.stdout).toContain("lab door: certificate for 10.20.30.12");
-      expect(check("10.20.30.12")).toMatch(/OK[\s\S]*does match/);
-    },
-    // Three runs of bash and openssl: on Windows under a whole run more than the local 15 s.
-    60_000,
-  );
+  // The lab CA and the door's certificate themselves: deploy/lab-ca.sh (ADR 0617), test/lab-ca-rotation.test.ts.
+  it("makes the lab CA with deploy/lab-ca.sh and renews it every day by a timer", () => {
+    const ca = fn("lab_ca");
+    expect(ca).toContain(`bash "$dir/deploy/lab-ca.sh" "$addr"`);
+    expect(ca).toContain("ExecStart=/usr/local/sbin/academy-lab-ca --reload $addr");
+    expect(ca).toContain("OnCalendar=daily");
+  });
 
   it("hands the API the door and the CA, and no join file: nodes pair with the console", () => {
     const door = fn("lab_door");

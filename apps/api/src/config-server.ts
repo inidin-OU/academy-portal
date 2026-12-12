@@ -2,7 +2,6 @@
  * The server's own settings (address, database, Redis, sessions) and those of sign-in, mail and sign-up: the
  * first parts of `Config`, with the start checks of a server and of the mail key.
  */
-import { createHash } from "node:crypto";
 import { z } from "zod";
 import { defaultBotFramework, type BotFrameworkEndpoints } from "./msteams/bot-endpoints.js";
 import { defaultSlackEndpoints, type SlackEndpoints } from "./slack/endpoints.js";
@@ -13,6 +12,9 @@ import {
   type GraphEndpoints,
 } from "./auth/graph.js";
 import { developmentKeysAllowed, notOneMachine } from "./dev-keys.js";
+import { PurposeKeys, oldIdentityPepper } from "./crypto/purpose-keys.js";
+import { checkConnectionTls } from "./db/tls-policy.js";
+import { oidcIdTokenAlgorithms } from "./auth/jwt-algorithms.js";
 
 /** JWT_SECRET's default for development; production refuses to start with it. */
 export const DEV_JWT_SECRET = "dev-only-secret-do-not-use-in-production-0000";
@@ -25,9 +27,11 @@ interface ServerEnv {
   TRUST_PROXY: string;
   DATABASE_URL: string;
   DATABASE_SSL_CA_FILE?: string;
+  CONTROL_DATABASE_URL?: string;
   REDIS_URL: string;
   REDIS_TLS_CA_FILE?: string;
   JWT_SECRET: string;
+  IDENTITY_PEPPER?: string;
   JWT_TTL: string;
   AUTH_MODE: "dev" | "standard";
   COMMONS_FETCH_ALLOW_PRIVATE: boolean;
@@ -40,6 +44,7 @@ interface SignInEnv {
   MAIL_FROM: string;
   MAIL_SETTINGS_KEY?: string;
   IDENTITY_PEPPER?: string;
+  OIDC_ID_TOKEN_ALGORITHMS?: string;
   OAUTH_ENDPOINTS: string;
   CORS_ORIGINS: string;
   ALLOW_SIGNUP: boolean;
@@ -85,8 +90,13 @@ export function checkServer(parsed: ServerEnv, env: NodeJS.ProcessEnv) {
   if (parsed.NODE_ENV !== "production" && !localDevelopment(env)) {
     throw new Error(notOneMachine(env.NODE_ENV));
   }
+  // The database and Redis past this machine only with a checked certificate (ADR 0615).
+  checkConnectionTls(parsed);
   if (parsed.NODE_ENV === "production") {
     if (parsed.JWT_SECRET === DEV_JWT_SECRET) throw new Error("JWT_SECRET must be set in production");
+    // The email directory's pepper is a key of its own (ADR 0619); deploy/app-update.sh writes an older server's once.
+    if (!parsed.IDENTITY_PEPPER)
+      throw new Error("IDENTITY_PEPPER must be set in production (the update writes it once: docs/configuration.md)");
     if (parsed.AUTH_MODE === "dev") throw new Error("AUTH_MODE=dev is not allowed in production");
     if (parsed.COMMONS_FETCH_ALLOW_PRIVATE)
       throw new Error("COMMONS_FETCH_ALLOW_PRIVATE is for tests only, not in production");
@@ -115,7 +125,8 @@ export function serverSettings(parsed: ServerEnv) {
     databaseCaFile: parsed.DATABASE_SSL_CA_FILE,
     redisUrl: parsed.REDIS_URL,
     redisCaFile: parsed.REDIS_TLS_CA_FILE,
-    jwtSecret: parsed.JWT_SECRET,
+    /** One key per purpose, derived from JWT_SECRET (ADR 0619): the only way the code reaches that secret. */
+    keys: new PurposeKeys(parsed.JWT_SECRET),
     jwtTtl: parsed.JWT_TTL,
     authMode: parsed.AUTH_MODE,
   };
@@ -135,8 +146,8 @@ export function signInSettings(parsed: SignInEnv) {
       /** MAIL_SETTINGS_KEY: opens the console's sealed SMTP password and Microsoft 365 secret. */
       key: mailKeyOf(parsed),
     },
-    identityPepper:
-      parsed.IDENTITY_PEPPER ?? createHash("sha256").update(`identity:${parsed.JWT_SECRET}`).digest("hex"),
+    /** IDENTITY_PEPPER; in development without it the value servers had before ADR 0619. */
+    identityPepper: parsed.IDENTITY_PEPPER ?? oldIdentityPepper(parsed.JWT_SECRET),
     /** The platform's sign-in apps: the console's (operator/settings.ts, platform_oauth_apps); none until it has them. */
     oauth: {} as OAuthConfig,
     /** Endpoint overrides per provider (OAUTH_ENDPOINTS), given to the console's apps. */
@@ -159,6 +170,8 @@ export function signInSettings(parsed: SignInEnv) {
     source: { url: null as string | null, commit: parsed.SOURCE_COMMIT ?? null },
     /** Company sign-in issuers must use https; only tests run a local http issuer. */
     ssoAllowHttp: false as boolean,
+    /** What sign-in providers' id_tokens may be signed with (OIDC_ID_TOKEN_ALGORITHMS; ADR 0623): asymmetric only. */
+    oidcIdTokenAlgorithms: oidcIdTokenAlgorithms(parsed.OIDC_ID_TOKEN_ALGORITHMS),
     /** Microsoft sign-in and Graph, for syncing teams from Entra groups (tests run their own). */
     msGraph: defaultGraphEndpoints as GraphEndpoints,
     /** The Bot Framework, for the knowledge bot in Teams (tests run their own). */

@@ -3,6 +3,7 @@ import { hkdfSync, randomBytes } from "node:crypto";
 import { KeyCache } from "./key-cache.js";
 import type { Tx } from "../db/client.js";
 import { ExternalKms, KeyDestroyedError, KeyUnavailableError, open, seal, type Kms, type PlatformKms } from "./kms.js";
+import { tenantWrapping, wrapperFor, type TenantKeySource, type TenantWrapping } from "./tenant-wrap.js";
 
 const PREFIX = "enc:v1:";
 
@@ -19,6 +20,9 @@ interface KeyRow {
   externalUrl: string | null;
   externalToken: Buffer | null;
   wrappedKey: Buffer | null;
+  /** What wrapped a platform row's key (ADR 0618): the master key or a key in OVHcloud's KMS. */
+  wrapSource: TenantKeySource;
+  wrapRef: string | null;
   status: "active" | "retired" | "destroyed";
   createdAt: Date;
 }
@@ -49,11 +53,25 @@ export const isSealedJson = (v: unknown): v is SealedJson =>
 export class Keyring {
   private readonly cache = new KeyCache();
 
-  constructor(private readonly platform: PlatformKms) {}
+  /** The services that wrap platform-managed keys (ADR 0618): the master key only, unless the settings name the KMS. */
+  private readonly wrapping: TenantWrapping;
 
-  private kmsFor(row: KeyRow): Kms {
-    if (row.provider === "platform") return this.platform;
-    return new ExternalKms(row.externalUrl!, this.platform.openSecret(row.externalToken!));
+  constructor(
+    private readonly platform: PlatformKms,
+    wrapping?: TenantWrapping,
+  ) {
+    this.wrapping = wrapping ?? tenantWrapping(platform, null);
+  }
+
+  private kmsFor(row: KeyRow): Pick<Kms, "unwrap"> {
+    if (row.provider === "external")
+      return new ExternalKms(row.externalUrl!, this.platform.openSecret(row.externalToken!));
+    const wrapper = wrapperFor(this.wrapping, row);
+    if (!wrapper)
+      throw new KeyUnavailableError(
+        `this data key is wrapped by a key service the settings don't name (${row.wrapSource}${row.wrapRef ? ` ${row.wrapRef}` : ""})`,
+      );
+    return wrapper;
   }
 
   /**
@@ -112,7 +130,12 @@ export class Keyring {
     opts: { provider: "platform" } | { provider: "external"; url: string; token: string },
   ): Promise<KeyRow> {
     const dataKey = randomBytes(32);
-    const kms = opts.provider === "platform" ? this.platform : new ExternalKms(opts.url, opts.token);
+    const kms = opts.provider === "platform" ? this.wrapping.preferred : new ExternalKms(opts.url, opts.token);
+    // An organisation's own key service wraps its own key; the platform's rows name the service of the settings.
+    const wrap =
+      opts.provider === "platform"
+        ? { source: this.wrapping.preferred.source, ref: this.wrapping.preferred.ref }
+        : { source: "platform" as const, ref: null };
     const wrapped = await kms.wrap(dataKey, tenantId);
     // Prove the key service can give it back before relying on it.
     const back = await kms.unwrap(wrapped, tenantId);
@@ -125,8 +148,8 @@ export class Keyring {
       ];
     const token = opts.provider === "external" ? this.platform.sealSecret(opts.token) : null;
     const [row] = await tx<KeyRow[]>`
-      insert into tenant_keys (tenant_id, version, provider, external_url, external_token, wrapped_key)
-      values (${tenantId}, ${next}, ${opts.provider}, ${opts.provider === "external" ? opts.url : null}, ${token}, ${wrapped})
+      insert into tenant_keys (tenant_id, version, provider, external_url, external_token, wrapped_key, wrap_source, wrap_ref)
+      values (${tenantId}, ${next}, ${opts.provider}, ${opts.provider === "external" ? opts.url : null}, ${token}, ${wrapped}, ${wrap.source}, ${wrap.ref})
       returning *
     `;
     this.cache.set(row!.id, { key: dataKey, until: Date.now() + CACHE_MS });

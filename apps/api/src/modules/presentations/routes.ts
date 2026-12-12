@@ -395,7 +395,7 @@ function registerFiles(app: FastifyInstance, { sql, store, config }: Presentatio
    */
   app.get("/v1/presentation-files/:token/*", { preHandler: [app.signedInMedia] }, async (req, reply) => {
     const { token, "*": path } = req.params as { token: string; "*": string };
-    const claims = verifyMediaToken(config.jwtSecret, token, "presentation");
+    const claims = verifyMediaToken(config.keys.media, token, "presentation");
     if (!claims) return reply.status(403).send({ error: "forbidden", message: "invalid or expired token" });
     if (!(await mayViewMedia(sql, req.mediaViewer, claims, "presentation")))
       return reply.code(403).send({ error: "forbidden", message: "this link is for people of its organisation" });

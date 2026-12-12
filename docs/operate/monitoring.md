@@ -8,7 +8,7 @@ How to see whether an installation is well: the admin console's server status, t
 
 ## The host probe on every server
 
-Every server shows in the server status as its own entry through its host probe: Debian's `prometheus-node-exporter` on the server's private address, port 9100, TLS 1.3, answering only the console's client certificate. A timer, `academy-host-probe-facts`, adds the commit each part runs. The probe sends nothing by itself. The full description: [The host probe](/en/operate/host-probe/).
+Every server shows in the server status as its own entry through its host probe: node_exporter (the pinned upstream build, Go 1.27) on the server's private address, port 9100, TLS 1.3, answering only the console's client certificate. A timer, `academy-host-probe-facts`, adds the commit each part runs. The probe sends nothing by itself. The full description: [The host probe](/en/operate/host-probe/).
 
 - **The console's machine** gets it with the console's installer.
 - **Lab nodes, media and TURN servers** get it from their installer when you answer `HOST_PROBE_CLIENT_CERT` with a copy of the console's `/etc/academy/admin/host-probe/client.crt` (nothing secret in it).

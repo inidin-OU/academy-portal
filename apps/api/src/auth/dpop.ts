@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { calculateJwkThumbprint, decodeProtectedHeader, EmbeddedJWK, jwtVerify, type JWK } from "jose";
 import type { Redis } from "ioredis";
 import { HttpError } from "../errors.js";
+import { DPOP_PROOF_ALGORITHMS } from "./jwt-algorithms.js";
 
 /**
  * DPoP proofs (RFC 9449) of the learning app's paired devices (ADR 0363). The device signs every request
@@ -74,7 +75,7 @@ export async function verifyProof(redis: Redis, c: ProofCheck): Promise<string> 
   const { proof, jwk } = proofKey(c.proof);
   let payload: Record<string, unknown>;
   try {
-    ({ payload } = await jwtVerify(proof, EmbeddedJWK, { typ: "dpop+jwt", algorithms: ["ES256"] }));
+    ({ payload } = await jwtVerify(proof, EmbeddedJWK, { typ: "dpop+jwt", algorithms: DPOP_PROOF_ALGORITHMS }));
   } catch {
     throw new DpopError("the DPoP proof's signature does not verify");
   }

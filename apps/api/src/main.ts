@@ -1,5 +1,7 @@
 // First: the platform zone becomes Node's before any other module reads a time (ADR 0535).
 import "./time/set-process-zone.js";
+// Then TLS 1.3 and the post-quantum hybrid for every outgoing connection (ADR 0610).
+import "./commons/pq-tls-boot.js";
 import { loadConfig } from "./config.js";
 import { buildApp } from "./app.js";
 import { createServices, startWorkers, type Workers } from "./services.js";
@@ -38,6 +40,12 @@ if (config.env !== "production") {
   const applied = await migrate(services.sql, undefined, (m) => app.log.info(m));
   if (applied.length) app.log.info({ applied }, "migrations applied");
 }
+// Signatures made with the root still count for a while after the switch to one key per purpose (ADR 0619).
+await config.keys
+  .loadOverlap(services.sql)
+  .catch((err: unknown) =>
+    app.log.warn({ err }, "the purpose keys' overlap couldn't be read: only the new keys count"),
+  );
 // The operator's tables in `public` and in `platform` at once (ADR 0449): the search path would take the copy in
 // `public`. Loud, but no stop: /readyz keeps the warning for the console's server status.
 for (const warning of await platformTableWarnings(services.sql).catch(() => []))

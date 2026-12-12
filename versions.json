@@ -20,7 +20,7 @@
     "node:26.14.0-trixie-slim@sha256:0266f6c9d930c7e62881a56f737231ea23fc02b0e96703da0784a09032f71389",
     "pgvector/pgvector:0.8.7-pg16-trixie@sha256:c28c0b700f3f1b5eec14082b31ad6e7c8a566d14386323609c615315e7c0ffc8",
     "pgvector/pgvector:0.8.7-pg17-trixie@sha256:89947206f52eac3a9df9b663df7e76987cbdc623be6576b3a524953d568700d7",
-    "pgvector/pgvector:0.8.7-pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd",
+    "pgvector/pgvector:0.8.7-pg18-trixie@sha256:ab49524d18df7200b74ac9a475e1db6297fc1eb57da4c214c63d10ecc4b754fa",
     "php:8.4-cli-trixie@sha256:6b13a8678b38ca38e4e3950be57b664ed8c8706131a0586111f68792aede4c58",
     "postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a",
     "python:3.12-slim-trixie@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b",
@@ -32,11 +32,26 @@
   ],
   "ci": {
     "redis": "redis:7@sha256:2e3eb11462c4e3759e6972678dd051d150ff54b1e60714b3c33b701260172a90",
-    "postgres": "pgvector/pgvector:0.8.7-pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd",
+    "postgres": "pgvector/pgvector:0.8.7-pg18-trixie@sha256:ab49524d18df7200b74ac9a475e1db6297fc1eb57da4c214c63d10ecc4b754fa",
     "ffmpeg": "mwader/static-ffmpeg:7.0.2@sha256:d9b22f65c2049d73bf8ae556bb4c5c7d45e9fb85939d87951ed98f22b0f19105"
   },
   "own": ["academy-lab/*", "academy-env/*", "academy-img/*", "academy-portal-api", "academy-portal-web"],
   "pins": {
+    "node_exporter of the host probe (built with go1.27.4; portal ADR 0625)": {
+      "file": "deploy/host-probe/install.sh",
+      "pattern": "^NODE_EXPORTER_VERSION=(\\S+)$",
+      "value": "1.13.0"
+    },
+    "node_exporter linux-amd64 SHA-256": {
+      "file": "deploy/host-probe/install.sh",
+      "pattern": "^NODE_EXPORTER_SHA256_AMD64=(\\S+)$",
+      "value": "f6a6c72ee04fd6537efede3900ea45385eeade513c99de60d607d4b1611f8e6e"
+    },
+    "node_exporter linux-arm64 SHA-256": {
+      "file": "deploy/host-probe/install.sh",
+      "pattern": "^NODE_EXPORTER_SHA256_ARM64=(\\S+)$",
+      "value": "01f65e7ab3e1f7c04e167fbe097968609eebc9d54cbe523b71d101b830f5d54a"
+    },
     "node install.sh lays out (the tested one, ADR 0565)": {
       "file": "deploy/node-release.env",
       "pattern": "^NODE_VERSION=([0-9.]+)$",

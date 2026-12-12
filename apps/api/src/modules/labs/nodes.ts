@@ -19,6 +19,7 @@ import {
 import {
   BuildClaim,
   BuildOutcome,
+  DispatchCertRequest,
   ExecOutcome,
   HeartbeatRequest,
   JoinRequest,
@@ -27,9 +28,11 @@ import {
   nodePaths,
   type HeartbeatResponse,
   type JoinResponse,
+  type TrustResponse,
 } from "../../labs/node-protocol.js";
 import { environmentImagesInUse } from "../../labs/environments/bases.js";
 import { keepImages } from "../../labs/node-images.js";
+import { storeNodeHandshakes } from "../../ops/tls-handshakes.js";
 import { imageBuildRoutes } from "./image-builds.js";
 import { nodeFrom } from "./node-auth.js";
 import {
@@ -48,6 +51,7 @@ import { personalAcademy } from "../../commons/academy.js";
 import { LabModelLog } from "../../labs/model-log.js";
 import type { ModelGatewayDeps } from "../../labs/model-gateway.js";
 import { labModelRoutes } from "./model-routes.js";
+import { doorCa, rotateDispatchCert } from "../../labs/node-trust.js";
 
 const IdParams = z.object({ id: z.uuid() });
 const HashParams = z.object({ hash: z.string().regex(/^[0-9a-f]{64}$/) });
@@ -63,6 +67,8 @@ export interface LabNodeRouteOptions {
   claimWaitMs?: number;
   /** Remote nodes (ADR 0213): the tunnel; no tunnel, no joining through it. Nodes install from their own repository (ADR 0497). */
   tunnel?: LabTunnel | null;
+  /** The master key that seals each tunnel node's preshared key (ADR 0609); without it, no joining through the tunnel. */
+  masterKey?: Buffer | null;
   /** Nodes in the private network (ADR 0213, private-network addendum): the door and the lab CA; none, no joining this way. */
   door?: LabDoor | null;
   /** Whether the console made the sandbox column (ADR 0451); by default asked of the database, tests give their own. */
@@ -128,6 +134,7 @@ type NodeContext = {
   sql: Sql;
   claimWaitMs: number;
   tunnel: LabTunnel | null;
+  masterKey: Buffer | null;
   door: LabDoor | null;
   currentSchema: () => Promise<ProvisioningSchema>;
   node: ReturnType<typeof nodeFrom>;
@@ -139,7 +146,15 @@ type NodeContext = {
  */
 export async function labNodeRoutes(
   app: FastifyInstance,
-  { sql, claimWaitMs = CLAIM_WAIT_MS, tunnel = null, door = null, schemaOf, model }: LabNodeRouteOptions,
+  {
+    sql,
+    claimWaitMs = CLAIM_WAIT_MS,
+    tunnel = null,
+    masterKey = null,
+    door = null,
+    schemaOf,
+    model,
+  }: LabNodeRouteOptions,
 ) {
   await imageBuildRoutes(app, { sql });
   // The lab AI gateway for sessions with the model bridge (ADR 0550).
@@ -147,13 +162,41 @@ export async function labNodeRoutes(
   const currentSchema = schemaWatch(sql, schemaOf);
   const node = nodeFrom(sql);
 
-  const ctx: NodeContext = { sql, claimWaitMs, tunnel, door, currentSchema, node };
+  const ctx: NodeContext = { sql, claimWaitMs, tunnel, masterKey, door, currentSchema, node };
   registerNodeMembership(app, ctx);
+  registerNodeTrust(app, ctx);
   registerNodeWork(app, ctx);
 }
 
+/**
+ * A node's certificates as they rotate (ADR 0617): the lab CAs it is to trust for the door, and its next dispatch
+ * certificate. Both only with its own token, through the door.
+ */
+function registerNodeTrust(app: FastifyInstance, { sql, door, node }: NodeContext) {
+  app.get(nodePaths.trust, async (req): Promise<z.infer<typeof TrustResponse>> => {
+    await node(req);
+    if (!door) throw new HttpError(404, "lab_door_off", "this platform has no door for lab nodes");
+    return { ca: doorCa(door) };
+  });
+
+  app.post(nodePaths.dispatchCert, async (req, reply) => {
+    const me = await node(req);
+    const { cert } = parseBody(DispatchCertRequest, req.body);
+    try {
+      const done = await rotateDispatchCert(sql, me, cert);
+      if (done === "pinned") req.log.info({ node: me.name }, "lab node: its next dispatch certificate is pinned");
+    } catch (err) {
+      throw new HttpError(400, "dispatch_cert_refused", (err as Error).message);
+    }
+    return reply.code(204).send();
+  });
+}
+
 /** A node's heartbeat, and a new server joining. */
-function registerNodeMembership(app: FastifyInstance, { sql, tunnel, door, currentSchema, node }: NodeContext) {
+function registerNodeMembership(
+  app: FastifyInstance,
+  { sql, tunnel, masterKey, door, currentSchema, node }: NodeContext,
+) {
   app.post(nodePaths.heartbeat, async (req): Promise<z.infer<typeof HeartbeatResponse>> => {
     const me = await node(req);
     const { other, beat } = keptBeat(parseBody(HeartbeatRequest, req.body));
@@ -165,6 +208,8 @@ function registerNodeMembership(app: FastifyInstance, { sql, tunnel, door, curre
     // Its sandbox only once the console made the column for it (ADR 0451).
     const { columns } = await currentSchema();
     await recordHeartbeat(sql, me, columns ? beat : { ...beat, sandbox: undefined });
+    // Its handshakes' key exchange for the console's post-quantum overview (ADR 0628): never fails the beat.
+    await storeNodeHandshakes(sql, me, beat.tls, req.log);
     return {
       status: me.status === "active" && !other ? "active" : "draining",
       node: me.name,
@@ -188,12 +233,19 @@ function registerNodeMembership(app: FastifyInstance, { sql, tunnel, door, curre
           );
         const joined = await joinNodeInternal(sql, token, body.address, body.dispatchCert);
         req.log.info({ node: joined.node.name, address: body.address }, "lab node joined in the private network");
-        return { node: joined.node.name, token: joined.nodeToken, door: nodeDoorConfig(door, body.address) };
+        return {
+          node: joined.node.name,
+          token: joined.nodeToken,
+          door: nodeDoorConfig({ ...door, ca: doorCa(door) }, body.address),
+        };
       }
-      if (!tunnel) throw new HttpError(503, "lab_tunnel_off", "this platform has no tunnel for remote lab nodes");
-      const joined = await joinNode(sql, tunnel, token, body.wgPublicKey);
+      if (!tunnel || !masterKey)
+        throw new HttpError(503, "lab_tunnel_off", "this platform has no tunnel for remote lab nodes");
+      // The tunnel's preshared key (ADR 0609) goes to the node only here, in this answer over TLS.
+      const joined = await joinNode(sql, tunnel, token, body.wgPublicKey, masterKey);
       req.log.info({ node: joined.node.name, tunnelIp: joined.tunnelIp }, "lab node joined");
-      return { node: joined.node.name, token: joined.nodeToken, tunnel: nodeTunnelConfig(tunnel, joined.tunnelIp) };
+      const config = nodeTunnelConfig(tunnel, joined.tunnelIp, joined.presharedKey);
+      return { node: joined.node.name, token: joined.nodeToken, tunnel: config };
     } catch (err) {
       if (!(err instanceof JoinError)) throw err;
       throw new HttpError(
@@ -271,6 +323,7 @@ export function labNodeOptions(config: Config, services: Services, log: FastifyI
   return {
     sql,
     tunnel: config.labs.tunnel,
+    masterKey: config.kmsMasterKey,
     door: labDoorOf(config.labs.door, log),
     model: {
       sql,

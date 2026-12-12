@@ -103,7 +103,7 @@ function assignmentContext(app: FastifyInstance, { sql, store, config, hub, mail
   const authed = { preHandler: [app.authenticate] };
   const teaching = { preHandler: [app.authenticate, requirePermission("teach")] };
   const fileLink = (key: string, tenantId: string) =>
-    `/v1/submission-files/${signMediaToken(config.jwtSecret, key, tenantId, LINK_SECONDS, "submission_file")}`;
+    `/v1/submission-files/${signMediaToken(config.keys.media, key, tenantId, LINK_SECONDS, "submission_file")}`;
 
   const view = (r: Row, forStaff: boolean, tenantId: string): SubmissionView => ({
     id: r.id,
@@ -191,7 +191,7 @@ function registerSubmissionFileRoutes(app: FastifyInstance, shared: AssignmentCo
       const checked = await checkStoredUpload({ config, store }, key, bytes, declaredAi(req.headers));
       bytes = checked.bytes;
       const token = signMediaToken(
-        config.jwtSecret,
+        config.keys.media,
         `${key}|${encodeURIComponent(name)}|${bytes}|${checked.ai ? "ai" : ""}`,
         user.tid,
         24 * 3600,
@@ -213,7 +213,7 @@ function registerSubmissionRoutes(app: FastifyInstance, shared: AssignmentContex
     const user = req.user;
     let file: { key: string; name: string; size: number; ai: boolean } | null = null;
     if (body.fileToken) {
-      const claims = verifyMediaToken(config.jwtSecret, body.fileToken, "submission_file");
+      const claims = verifyMediaToken(config.keys.media, body.fileToken, "submission_file");
       const [key, name, size, ai] = (claims?.a ?? "").split("|");
       // Only a file the caller uploaded for this item.
       if (!claims || claims.t !== user.tid || !key?.startsWith(fileKey(user.tid, id, user.sub, "")))
@@ -341,7 +341,7 @@ function registerSubmittedFileRoutes(app: FastifyInstance, shared: AssignmentCon
   /** A submitted file through its link, signed in (ADR 0337: the link and the session; it expires). */
   app.get("/v1/submission-files/:token", { preHandler: [app.signedInMedia] }, async (req, reply) => {
     const { token } = req.params as { token: string };
-    const claims = verifyMediaToken(config.jwtSecret, token, "submission_file");
+    const claims = verifyMediaToken(config.keys.media, token, "submission_file");
     if (!claims || !claims.a.startsWith(`assignments/${claims.t}/`))
       return reply.code(403).send({ error: "forbidden", message: "invalid or expired link" });
     if (!(await mayViewMedia(sql, req.mediaViewer, claims, "submission_file")))

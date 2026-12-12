@@ -1,3 +1,4 @@
+// Ends the background workers startWorkers started, in the order they always stopped in.
 import type { OutboxRelay } from "../events/relay.js";
 import type { MediaPipeline } from "../media/pipeline.js";
 import type { PrincipalResolver } from "../knowledge/principals.js";
@@ -167,6 +168,7 @@ function clearScheduledTimers(h: WorkerHandles) {
   clearInterval(h.hourly.trainingsTimer);
   clearTimeout(h.serviceCheck.sampleFirst);
   clearInterval(h.serviceCheck.sampleTimer);
+  clearInterval(h.serviceCheck.handshakeTimer);
   clearTimeout(h.teamSync.syncFirst);
   clearInterval(h.teamSync.syncTimer);
   clearInterval(h.freshness.freshnessTimer);

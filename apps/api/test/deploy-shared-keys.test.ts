@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -30,7 +31,8 @@ const KEY_C = Buffer.alloc(32, 3).toString("base64");
 /** update.sh's functions, without its main, beside its keys.sh (it sources that from its own folder). */
 function updateFunctions(dir: string) {
   mkdirSync(join(dir, "deploy"), { recursive: true });
-  for (const f of ["keys.sh", "ui.sh"]) copyFileSync(`${root}deploy/${f}`, join(dir, "deploy", f));
+  for (const f of ["keys.sh", "edge-tls.sh", "dump-notice.sh", "ui.sh"])
+    copyFileSync(`${root}deploy/${f}`, join(dir, "deploy", f));
   writeFileSync(
     join(dir, "deploy", "update-functions.sh"),
     shellText(root, "deploy/update.sh").replace(/\nmain "\$@"; exit \$\?\n?$/, "\n"),
@@ -105,6 +107,26 @@ describe("deploy/update.sh: the shared keys (deploy/keys.sh)", { timeout: 60_000
     expect(again.status, again.stderr).toBe(0);
     expect(readFileSync(t.unit, "utf8")).toBe(unit);
     expect(existsSync(join(t.dir, "systemd.log"))).toBe(false);
+  });
+
+  it("writes the identity pepper the API derived so far into its settings once (ADR 0619)", () => {
+    const t = setUp();
+    t.setKey("console-kms-key.env", "CONSOLE_KMS_KEY", KEY_A);
+    t.setKey("mail-settings-key.env", "MAIL_SETTINGS_KEY", KEY_B);
+    // As systemd reads it: quotes around the value are not part of it; no line end after the last line.
+    writeFileSync(t.apiEnv, 'NODE_ENV=production\nJWT_SECRET="old root secret"');
+    const r = t.go("shared_keys");
+    expect(r.status, r.stderr).toBe(0);
+    const pepper = createHash("sha256").update("identity:old root secret").digest("hex");
+    const env = readFileSync(t.apiEnv, "utf8");
+    expect(env).toBe(`NODE_ENV=production\nJWT_SECRET="old root secret"\nIDENTITY_PEPPER=${pepper}\n`);
+    // Once: a second run, or settings with a pepper of their own, keep it as it is.
+    expect(t.go("shared_keys").status).toBe(0);
+    expect(readFileSync(t.apiEnv, "utf8")).toBe(env);
+    const own = "JWT_SECRET=x\nIDENTITY_PEPPER=my-own-pepper-0123456789\n";
+    writeFileSync(t.apiEnv, own);
+    expect(t.go("shared_keys").status).toBe(0);
+    expect(readFileSync(t.apiEnv, "utf8")).toBe(own);
   });
 
   it("takes them over from an older console's admin.env when the API has none", () => {
@@ -378,7 +400,7 @@ describe("install.sh --db-setup: only the database's questions, the defaults fro
   function setUp() {
     const dir = mkdtempSync(join(tmpdir(), "db-setup-answers-"));
     mkdirSync(join(dir, "deploy", "db"), { recursive: true });
-    for (const f of ["deploy/answers.sh", "deploy/keys.sh", "deploy/db/ask.sh", "deploy/ui.sh"])
+    for (const f of ["deploy/answers.sh", "deploy/keys.sh", "deploy/edge-tls.sh", "deploy/db/ask.sh", "deploy/ui.sh"])
       copyFileSync(`${root}${f}`, join(dir, f));
     writeFileSync(join(dir, "install-functions.sh"), shellText(root, "install.sh").replace(/^main "\$@"\n?$/m, ""));
     // The setup itself stands in: it shows what it was given.
@@ -406,44 +428,67 @@ describe("install.sh --db-setup: only the database's questions, the defaults fro
         sh(join(dir, "install-functions.sh")),
       );
     const asked = () => readFileSync(join(dir, "asked.log"), "utf8").trim().split("\n");
-    return { dir, answers, config, go, asked };
+    // A CA file of the database server's own, for a database on another machine.
+    const ca = sh(join(dir, "db-ca.crt"));
+    writeFileSync(join(dir, "db-ca.crt"), "-----BEGIN CERTIFICATE-----\n");
+    return { dir, answers, config, go, asked, ca };
   }
 
   it("asks only the database's questions", () => {
     const t = setUp();
-    const r = t.go({ DB_HOST: "10.0.0.5" });
+    const r = t.go({ DB_HOST: "10.0.0.5", DB_SSL_CA_FILE: t.ca });
     expect(r.status, r.stderr).toBe(0);
     expect(t.asked()).toEqual([
       "asked DB_HOST",
       "asked DB_PORT",
       "asked DB_NAME",
       "asked DB_SSLMODE",
+      "asked DB_SSL_CA_FILE",
       "asked DB_ADMIN_USER",
     ]);
-    expect(r.stdout).toContain("setup DB_HOST=10.0.0.5 DB_PORT=5432 DB_NAME=academy DB_SSLMODE=require");
+    // Another machine: verify-full, with its CA (ADR 0615).
+    expect(r.stdout).toContain(`setup DB_HOST=10.0.0.5 DB_PORT=5432 DB_NAME=academy DB_SSLMODE=verify-full CA=${t.ca}`);
+  });
+
+  it("refuses require or disable for a database on another machine", () => {
+    const t = setUp();
+    for (const mode of ["require", "disable"]) {
+      const r = t.go({ DB_HOST: "10.0.0.5", DB_SSLMODE: mode });
+      expect(r.status).not.toBe(0);
+      expect(r.stderr).toContain(
+        `DB_SSLMODE=${mode}: the database server 10.0.0.5 is another machine, so only verify-full`,
+      );
+    }
   });
 
   it("takes a second run's defaults from the answers of the first (answers.env, no secrets)", () => {
     const t = setUp();
-    const first = t.go({ DB_HOST: "10.0.0.5", DB_PORT: "6432", DB_NAME: "learn", DB_ADMIN_USER: "admin" });
+    const first = t.go({
+      DB_HOST: "10.0.0.5",
+      DB_PORT: "6432",
+      DB_NAME: "learn",
+      DB_ADMIN_USER: "admin",
+      DB_SSL_CA_FILE: t.ca,
+    });
     expect(first.status, first.stderr).toBe(0);
     const kept = readFileSync(t.answers, "utf8");
     expect(kept).toContain("DB_HOST=10.0.0.5\n");
     expect(kept).not.toMatch(/PASSWORD/);
     const second = t.go();
     expect(second.status, second.stderr).toBe(0);
-    expect(second.stdout).toContain("setup DB_HOST=10.0.0.5 DB_PORT=6432 DB_NAME=learn DB_SSLMODE=require");
+    expect(second.stdout).toContain("setup DB_HOST=10.0.0.5 DB_PORT=6432 DB_NAME=learn DB_SSLMODE=verify-full");
   });
 
   it("takes its defaults from the portal's own settings when nothing was answered before", () => {
     const t = setUp();
     writeFileSync(
       join(t.config, "database.env"),
-      "DATABASE_URL=postgres://academy_portal:pw@10.9.8.7:5433/academy_x?sslmode=disable\n",
+      "DATABASE_URL=postgres://academy_portal:pw@127.0.0.1:5433/academy_x?sslmode=disable\n",
     );
     const r = t.go();
     expect(r.status, r.stderr).toBe(0);
-    expect(r.stdout).toContain("setup DB_HOST=10.9.8.7 DB_PORT=5433 DB_NAME=academy_x DB_SSLMODE=disable");
+    // On this machine its sslmode stays the default; on another machine it is verify-full (above).
+    expect(r.stdout).toContain("setup DB_HOST=127.0.0.1 DB_PORT=5433 DB_NAME=academy_x DB_SSLMODE=disable");
     // The API's settings when there is no database.env.
     const u = setUp();
     writeFileSync(

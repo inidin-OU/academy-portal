@@ -26,7 +26,7 @@ afterAll(() => ctx.close());
 async function film(tenantId: string, open = false) {
   const asset = randomUUID();
   await ctx.services.store.put(`${assetPrefix(tenantId, asset)}/hls/master.m3u8`, Buffer.from("#EXTM3U\n"));
-  return `/v1/media/${open ? signOpenMediaToken(ctx.config.jwtSecret, asset, tenantId) : signMediaToken(ctx.config.jwtSecret, asset, tenantId)}/hls/master.m3u8`;
+  return `/v1/media/${open ? signOpenMediaToken(ctx.config.keys.media, asset, tenantId) : signMediaToken(ctx.config.keys.media, asset, tenantId)}/hls/master.m3u8`;
 }
 const play = (url: string, token: string) => ctx.app.inject({ method: "GET", url, headers: bearer(token) });
 
@@ -59,10 +59,10 @@ describe("a media token and whose sign-in it is (ADR 0337)", () => {
     expect((await play(url, b.token)).statusCode).toBe(200);
     expect((await play(url, (await platformAccountSession(ctx)).token)).statusCode).toBe(200);
     // The mark is part of the signed payload: added to a token by hand, it breaks the signature.
-    const token = signMediaToken(ctx.config.jwtSecret, randomUUID(), a.user.tenantId!);
+    const token = signMediaToken(ctx.config.keys.media, randomUUID(), a.user.tenantId!);
     const [payload, sig] = token.split(".");
     const claims = JSON.parse(Buffer.from(payload!, "base64url").toString());
     const forged = `${Buffer.from(JSON.stringify({ ...claims, o: 1 })).toString("base64url")}.${sig}`;
-    expect(verifyMediaToken(ctx.config.jwtSecret, forged)).toBeNull();
+    expect(verifyMediaToken(ctx.config.keys.media, forged)).toBeNull();
   });
 });

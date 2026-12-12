@@ -1,8 +1,10 @@
+// The connection to a review model: an organisation's own or the platform's, probed over TLS and checked.
 import { createHash } from "node:crypto";
 import type { LookupAddress } from "node:dns";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import tls from "node:tls";
+import { thirdPartyTls } from "@academy/pq-tls";
 import type { KnowledgeReviewConnectionView, KnowledgeReviewManagedView, ReviewServer } from "@academy/contracts";
 import { OpenAiCompatibleProvider } from "../ai/openai-compatible.js";
 import type { LlmProvider } from "../ai/provider.js";
@@ -210,7 +212,8 @@ export function reviewProbeIo(opts: { allowPrivate?: boolean; ca?: string | null
       const pinned = (_name: string, options: { all?: boolean }, cb: (...args: unknown[]) => void) =>
         options.all ? cb(null, addresses) : cb(null, addresses[0]?.address, addresses[0]?.family);
       // autoSelectFamily is net's (and on by default); @types/node leaves it out of tls's options.
-      const options: tls.ConnectionOptions & { autoSelectFamily: boolean } = {
+      // TLS 1.3 (ADR 0610), the hybrid first; a server with an older OpenSSL falls back.
+      const options: tls.ConnectionOptions & { autoSelectFamily: boolean } = thirdPartyTls({
         host,
         port,
         ...(family ? {} : { servername: host }),
@@ -218,7 +221,7 @@ export function reviewProbeIo(opts: { allowPrivate?: boolean; ca?: string | null
         lookup: pinned as NonNullable<tls.ConnectionOptions["lookup"]>,
         timeout: 10_000,
         ...(ca ? { ca } : {}),
-      };
+      });
       return new Promise((done, reject) => {
         const socket = tls.connect(options, () => {
           const raw = socket.getPeerCertificate().raw;

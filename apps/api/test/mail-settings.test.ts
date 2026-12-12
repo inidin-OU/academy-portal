@@ -3,7 +3,7 @@ import { createTestApp, type TestContext } from "./helpers.js";
 import { loadConfig } from "../src/config.js";
 import type { Mail, Mailer } from "../src/mail/mailer.js";
 import { NoMailConfigured, reasonOf, RoutedMailer } from "../src/mail/routing.js";
-import { forgetMail, notReady, privateHost, readMail, sealMailSecret } from "../src/mail/settings.js";
+import { forgetMail, loopbackHost, notReady, readMail, sealMailSecret } from "../src/mail/settings.js";
 
 /*
  * The platform's mail from the admin console's Mail, read live (ADR 0452, 0455): one SMTP server or
@@ -118,25 +118,29 @@ describe("the console's Mail, read live (ADR 0452, 0455)", () => {
     ]);
   });
 
-  it("refuses an SMTP server without TLS outside the private network, and values the console hasn't re-sealed", async () => {
+  it("refuses an SMTP server without TLS other than the loopback, and values the console hasn't re-sealed", async () => {
     await save({ smtp_host: "smtp.example.test", smtp_port: 25, smtp_tls: "none" });
     expect(notReady(await readMail(ctx.services.sql), mailKey)).toMatch(/TLS is required/);
     await expect(routed({ keepInMemory: false }).mailer.send(message)).rejects.toThrow(/TLS is required/);
+    // The private network needs TLS too (ADR 0610): only the local Postfix goes without.
     await ctx.services.sql`update mail_settings set smtp_host = '10.20.30.5', updated_at = now()`;
+    forgetMail(ctx.services.sql);
+    expect(notReady(await readMail(ctx.services.sql), mailKey)).toMatch(/TLS is required/);
+    await ctx.services.sql`update mail_settings set smtp_host = '127.0.0.1', updated_at = now()`;
     forgetMail(ctx.services.sql);
     const r = routed({ keepInMemory: false });
     await r.mailer.send(message);
     expect(r.took[0]).toMatchObject({
       way: "smtp",
-      server: { host: "10.20.30.5", tls: "none", user: null, password: null },
+      server: { host: "127.0.0.1", tls: "none", user: null, password: null },
     });
     // A password still under the console's old key (CK1): not opened, the reason says so.
     await ctx.services
       .sql`update mail_settings set smtp_user = 'u', smtp_password = ${Buffer.from("CK1" + "x".repeat(40))}, updated_at = now()`;
     expect(notReady(await readMail(ctx.services.sql), mailKey)).toMatch(/re-sealed/);
-    for (const h of ["127.0.0.1", "10.0.0.1", "172.20.1.1", "192.168.0.10", "::1", "fd00::1", "localhost"])
-      expect(privateHost(h), h).toBe(true);
-    for (const h of ["8.8.8.8", "172.32.0.1", "smtp.example.test", "fe80::1"]) expect(privateHost(h), h).toBe(false);
+    for (const h of ["127.0.0.1", "127.0.0.2", "::1", "[::1]", "localhost"]) expect(loopbackHost(h), h).toBe(true);
+    for (const h of ["10.0.0.1", "172.20.1.1", "192.168.0.10", "fd00::1", "8.8.8.8", "smtp.example.test", "fe80::1"])
+      expect(loopbackHost(h), h).toBe(false);
     expect(reasonOf(new Error("550 refused for pat@example.test\r\nmore"))).toBe("550 refused for (address) more");
   });
 
@@ -149,9 +153,10 @@ describe("the console's Mail, read live (ADR 0452, 0455)", () => {
     const production = {
       PUBLIC_WEB_URL: "https://academy.example.org",
       PUBLIC_API_URL: "https://api.academy.example.org",
-      DATABASE_URL: "postgres://academy:x@10.20.30.2:5432/academy",
+      DATABASE_URL: "postgres://academy:x@10.20.30.2:5432/academy?sslmode=verify-full",
       NODE_ENV: "production",
       JWT_SECRET: "s".repeat(40),
+      IDENTITY_PEPPER: "p".repeat(32),
       AUTH_MODE: "standard",
       KMS_MASTER_KEY: Buffer.alloc(32, 1).toString("base64"),
       CONSOLE_KMS_KEY: Buffer.alloc(32, 2).toString("base64"),

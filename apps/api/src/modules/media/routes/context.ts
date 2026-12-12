@@ -61,7 +61,7 @@ export function mediaContext(app: FastifyInstance, { sql, store, config }: Media
   const authoring = { preHandler: [app.authenticate, requirePermission("teach")] };
 
   const toAsset = (a: AssetRow): VideoAsset => {
-    const token = a.status === "ready" ? signMediaToken(config.jwtSecret, a.id, a.tenantId) : null;
+    const token = a.status === "ready" ? signMediaToken(config.keys.media, a.id, a.tenantId) : null;
     return {
       id: a.id,
       learningObjectId: a.learningObjectId,

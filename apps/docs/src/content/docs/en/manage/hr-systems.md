@@ -209,6 +209,7 @@ Then give each field's JSON path under Source fields (for example `work.email`);
 For sources the internet can't reach: a local DATEV, Active Directory or LDAP, an HR database.
 
 1. Choose **Local connector (behind your firewall)**. Under **Connector**, take `academy.people-ldap` (Active Directory or LDAP), `academy.people-csv` (an export file on a local server) or the id of your own connector, and click **Create connector**.
+   For `academy.people-ldap` the directory's address starts with `ldaps://`: plain `ldap://` is refused. The connection uses TLS 1.3, so a domain controller must offer TLS 1.3 for LDAPS. Windows Server 2019 and older don't.
 2. Copy the two values shown once, `PORTAL_URL` and `CONNECTOR_TOKEN`, to where the connector runs, and start it (the connector documentation, "Local HR connectors", gives the settings per connector). Its badge turns to **Connected**.
 3. Click **Save and check**. The connector reads the source with its own credentials, which never leave it. Knowledge sources need not be switched on.
 

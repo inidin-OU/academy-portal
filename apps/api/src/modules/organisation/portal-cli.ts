@@ -1,3 +1,5 @@
+// First: TLS 1.3 and the post-quantum hybrid for every outgoing connection (ADR 0610).
+import "../../commons/pq-tls-boot.js";
 import { resolveTxt, resolve4, resolve6 } from "node:dns/promises";
 import { loadConfig } from "../../config.js";
 import { createSql } from "../../db/client.js";

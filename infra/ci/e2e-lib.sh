@@ -91,8 +91,9 @@ EOF
   } | docker exec -i "$1" sh -c 'cat > /etc/systemd/system/docker.service.d/ci-proxy.conf'
 }
 
-# The database server as the provider hands it over (ADR 0444): PostgreSQL 17 with pgvector, Redis,
-# both over TLS with a CA of their own, an admin user postgres, max_locks_per_transaction = 1024 (the
+# The database server as the provider hands it over (ADR 0444): PostgreSQL 18 with pgvector from PGDG, Redis,
+# both over TLS with a CA of their own (PostgreSQL: TLS 1.3 and the post-quantum X25519MLKEM768 only, as the
+# owner sets the platform's up, ADR 0615), an admin user postgres, max_locks_per_transaction = 1024 (the
 # data move's one-transaction restore). Nothing of ours on it. Leaves on the runner: $keys/db-ca.crt
 # (what an administrator copies to the portal's server), $keys/db-admin (the admin password, handed over
 # apart) and $keys/redis (Redis's password).
@@ -107,7 +108,9 @@ provision_db() { # machine, its address
     read -r pg_pw; read -r redis_pw
     export DEBIAN_FRONTEND=noninteractive
     for i in 1 2 3 4 5 6; do
-      apt-get update -qq && apt-get install -y -qq postgresql-17 postgresql-17-pgvector redis-server openssl >/dev/null && break
+      apt-get update -qq && apt-get install -y -qq postgresql-common redis-server openssl ca-certificates >/dev/null &&
+        /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y >/dev/null &&
+        apt-get install -y -qq postgresql-18 postgresql-18-pgvector >/dev/null && break
       [ "$i" = 6 ] && exit 1; sleep 3
     done
     t=$(mktemp -d)
@@ -117,13 +120,14 @@ provision_db() { # machine, its address
     printf "subjectAltName=IP:%s,DNS:db\nbasicConstraints=CA:FALSE\nkeyUsage=digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\n" "$DB_IP" > "$t/ext.cnf"
     openssl x509 -req -in "$t/server.csr" -CA "$t/ca.crt" -CAkey "$t/ca.key" -CAcreateserial -days 30 -extfile "$t/ext.cnf" -out "$t/server.crt" 2>/dev/null
     install -m 644 "$t/ca.crt" /root/db-ca.crt
-    pg=/etc/postgresql/17/main
+    pg=/etc/postgresql/18/main
     install -o postgres -g postgres -m 600 "$t/server.key" "$pg/academy-ci.key"
     install -o postgres -g postgres -m 644 "$t/server.crt" "$pg/academy-ci.crt"
     printf "%s\n" "listen_addresses = '"'"'*'"'"'" "ssl = on" "ssl_cert_file = '"'"'$pg/academy-ci.crt'"'"'" "ssl_key_file = '"'"'$pg/academy-ci.key'"'"'" \
-      "max_locks_per_transaction = 1024" "password_encryption = scram-sha-256" > "$pg/conf.d/academy-ci.conf"
+      "max_locks_per_transaction = 1024" "password_encryption = scram-sha-256" \
+      "ssl_min_protocol_version = '"'"'TLSv1.3'"'"'" "ssl_groups = '"'"'X25519MLKEM768'"'"'" > "$pg/conf.d/academy-ci.conf"
     echo "hostssl all all 0.0.0.0/0 scram-sha-256" >> "$pg/pg_hba.conf"
-    systemctl restart postgresql@17-main
+    systemctl restart postgresql@18-main
     for i in $(seq 1 30); do runuser -u postgres -- pg_isready -q && break; sleep 1; done
     runuser -u postgres -- psql -X -q -v ON_ERROR_STOP=1 -v "pw=$pg_pw" <<<"alter role postgres password :'"'"'pw'"'"';"
     install -d -o redis -g redis -m 750 /etc/redis/tls
@@ -135,7 +139,7 @@ provision_db() { # machine, its address
     systemctl restart redis-server
     rm -rf "$t"
     pg_pw="" redis_pw=""' > "$keys/provision.log" 2>&1; then
-    ok "db: the provision (PostgreSQL 17 with pgvector, Redis over TLS)"
+    ok "db: the provision (PostgreSQL 18 with pgvector, Redis over TLS)"
   else
     tail -30 "$keys/provision.log"; bad "db: the provision"; return 1
   fi
@@ -143,7 +147,16 @@ provision_db() { # machine, its address
   local v
   v=$(PGPASSWORD=$(cat "$keys/db-admin") docker exec -i -e PGPASSWORD "$m" psql -X -qtA "host=$ip user=postgres dbname=postgres sslmode=verify-full sslrootcert=/root/db-ca.crt" \
     -c "select current_setting('server_version_num')::int / 10000 || ' ' || current_setting('max_locks_per_transaction') || ' ' || (select count(*) from pg_available_extensions where name = 'vector')" 2>&1 || true)
-  [ "$v" = "17 1024 1" ] && ok "db: PostgreSQL 17 over TLS with its CA, pgvector there, max_locks_per_transaction 1024" || bad "db: PostgreSQL over TLS: $v"
+  [ "$v" = "18 1024 1" ] && ok "db: PostgreSQL 18 over TLS with its CA, pgvector there, max_locks_per_transaction 1024" || bad "db: PostgreSQL over TLS: $v"
+  # The handshake the clients get (ADR 0615): TLS 1.3 with X25519MLKEM768, and nothing for a classic-only client.
+  v=$(docker exec "$m" sh -c "openssl s_client -starttls postgres -connect $ip:5432 -tls1_3 -groups X25519MLKEM768 -CAfile /root/db-ca.crt -verify_return_error </dev/null 2>&1" || true)
+  printf '%s\n' "$v" | grep -q "Negotiated TLS1.3 group: X25519MLKEM768" && ok "db: TLS 1.3 with X25519MLKEM768" ||
+    bad "db: no post-quantum handshake: $(printf '%s\n' "$v" | grep -iE 'group|error|alert' | head -3)"
+  if docker exec "$m" sh -c "openssl s_client -starttls postgres -connect $ip:5432 -tls1_3 -groups X25519:prime256v1 -CAfile /root/db-ca.crt </dev/null" >/dev/null 2>&1; then
+    bad "db: a classic-only client got a handshake (ssl_groups)"
+  else
+    ok "db: a classic-only client is refused"
+  fi
   v=$(REDISCLI_AUTH=$(cat "$keys/redis") docker exec -e REDISCLI_AUTH "$m" redis-cli --no-auth-warning --tls --cacert /root/db-ca.crt -h "$ip" -p 6380 ping 2>&1 || true)
   [ "$v" = PONG ] && ok "db: Redis over TLS on 6380" || bad "db: Redis over TLS: $v"
 }
@@ -330,5 +343,18 @@ lab_run() {
     esac
   else
     bad "no run could be queued: $id"
+  fi
+}
+
+# Post-quantum stage 3 (ADR 0624): a lab peer seen by Debian 13's openssl (3.5) on a machine, trusting only one file:
+# TLS 1.3 with X25519MLKEM768, a verified chain for the address, an ML-DSA-65 key that signed the handshake.
+pq_peer() { # machine, address, port, CA file, what it is
+  local out
+  out=$(docker exec "${direct[@]}" "$1" sh -c "openssl s_client -connect '$2:$3' -tls1_3 -groups X25519MLKEM768 -CAfile '$4' -verify_ip '$2' -verify_return_error -showcerts </dev/null 2>&1; openssl x509 -noout -text -in '$4'" || true)
+  if printf '%s' "$out" | grep -q 'Verify return code: 0 (ok)' && printf '%s' "$out" | grep -qi 'group: *X25519MLKEM768' &&
+    printf '%s' "$out" | grep -Eqi 'Peer signature type: *ml-?dsa-?65' && printf '%s' "$out" | grep -q 'Public Key Algorithm: ML-DSA-65'; then
+    ok "$5: TLS 1.3, X25519MLKEM768, ML-DSA-65 key and signature, verified by openssl $(docker exec "$1" openssl version | cut -d' ' -f2)"
+  else
+    bad "$5 with ML-DSA-65: $(printf '%s' "$out" | grep -Ei 'return code|group|signature|Public Key Algorithm|error' | head -6 | tr '\n' ' ')"
   fi
 }

@@ -15,9 +15,9 @@ Academy is open source (AGPLv3) and runs on your own servers. The full guides ar
 | `portal` (default) | the API, the web app and their services (nginx, certificates, modules), built in the checkout, the runtime in `APP_DIR` |
 | `lab` | a lab node that runs learners' code in gVisor containers |
 
-- **The database server is a provision** (PostgreSQL 17 with pgvector, Redis over TLS, an admin user): nothing of ours is installed there. `deploy/db/setup.sh` (also `install.sh --db-setup`) makes the portal's database, roles and extensions over the network; the admin password is asked for hidden and kept nowhere.
+- **The database server is a provision** (PostgreSQL 18 with pgvector, Redis over TLS, an admin user): nothing of ours is installed there. `deploy/db/setup.sh` (also `install.sh --db-setup`) makes the portal's database, roles and extensions over the network; the admin password is asked for hidden and kept nowhere.
 - **The admin console and the website** have their own repositories and installers. The console is installed first and alone: it makes the database, its roles and the schemas `admin` and `platform`; the portal is installed on top of it and only consumes what the console configures ([install](../install.md#the-order-with-the-console-and-the-website)).
-- **Systems:** AlmaLinux, Rocky or RHEL 9 and 10, Debian 12 and 13, Ubuntu 24.04.
+- **Systems:** AlmaLinux, Rocky or RHEL 9 and 10, Debian 12 and 13, Ubuntu 24.04. Post-quantum protection needs OpenSSL 3.5 or newer (check `openssl version`); an older system runs with the classic key exchange and a warning.
 - **Unattended:** `sudo ./install.sh --answers install.env` (`install.env.example` describes every answer); `--check` runs only the checks.
 - **Docker:** `INSTALL_MODE=docker` runs the same services as containers behind Caddy, with their own database, all on one machine.
 

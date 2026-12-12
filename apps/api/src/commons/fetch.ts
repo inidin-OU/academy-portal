@@ -14,8 +14,8 @@ import { lookup as dnsLookup, type LookupAddress } from "node:dns";
 import http from "node:http";
 import https from "node:https";
 import { isIP, type Socket } from "node:net";
-import tls from "node:tls";
 import { isPrivateAddress } from "../integrations/http.js";
+import { proxyTls } from "./proxy-tls.js";
 
 /** Our name, with where it is explained: <web app>/bot, set when the services start (botInfoAt). */
 export let FETCH_AGENT = "Academy-Knowledge/1";
@@ -180,13 +180,7 @@ async function getHop(target: string, limits: FetchLimits, ask: Ask, hops: numbe
           limits.timeoutMs,
           limits.userAgent ?? FETCH_AGENT,
         );
-        connect = () =>
-          tls.connect({
-            socket,
-            host,
-            servername: isIP(host) ? undefined : host,
-            ...(limits.ca ? { ca: limits.ca } : {}),
-          });
+        connect = () => proxyTls(socket, host, limits.ca);
       } catch (err) {
         return fail("failed", `proxy: ${err instanceof Error ? err.message : String(err)}`);
       }

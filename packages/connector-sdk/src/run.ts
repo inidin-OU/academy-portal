@@ -1,4 +1,6 @@
+// Starts a connector from its environment, with post-quantum TLS for every connection it opens.
 import { hostname } from "node:os";
+import { applyPqTlsDefaults } from "@academy/pq-tls";
 import type { Connector } from "./define";
 import { localSettings } from "./local";
 import { ConnectorRuntime } from "./runtime";
@@ -6,12 +8,14 @@ import { ConnectorRuntime } from "./runtime";
 /**
  * Starts a connector from its environment: PORTAL_URL (the portal's API address), CONNECTOR_TOKEN,
  * its local settings (CONNECTOR_<KEY> or connector.json) and, to read files where they are,
- * DOCLING_URL and DOCLING_API_KEY. Stops on SIGINT/SIGTERM.
+ * DOCLING_URL and DOCLING_API_KEY. Stops on SIGINT/SIGTERM. Every connection it opens speaks
+ * TLS 1.3 with the post-quantum hybrid first (the portal's ADR 0610).
  */
 export async function runFromEnvironment(
   connector: Connector,
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<ConnectorRuntime> {
+  applyPqTlsDefaults();
   const portalUrl = env.PORTAL_URL;
   const token = env.CONNECTOR_TOKEN;
   if (!portalUrl || !token) {

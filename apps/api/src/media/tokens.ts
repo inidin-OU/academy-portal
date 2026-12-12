@@ -1,5 +1,6 @@
 /** Signed, short-lived capability tokens that open media and other files by URL path. */
 import { createHmac, timingSafeEqual } from "node:crypto";
+import type { PurposeKey } from "../crypto/purpose-keys.js";
 
 /**
  * Short-lived capability tokens for media files. They live in the URL path
@@ -28,7 +29,12 @@ export type TokenPurpose =
  * address for an hour: pages that ask again while something is being prepared would otherwise get
  * a new address each time, and a player given a new address starts the film again.
  */
-function signClaims(secret: string, purpose: TokenPurpose, ttlSeconds: number, claims: Omit<MediaClaims, "e">): string {
+function signClaims(
+  secret: PurposeKey,
+  purpose: TokenPurpose,
+  ttlSeconds: number,
+  claims: Omit<MediaClaims, "e">,
+): string {
   const end = Math.floor(Date.now() / 1000) + ttlSeconds;
   const payload = b64(
     JSON.stringify({
@@ -38,12 +44,12 @@ function signClaims(secret: string, purpose: TokenPurpose, ttlSeconds: number, c
       ...(claims.o ? { o: 1 } : {}),
     }),
   );
-  return `${payload}.${b64(createHmac("sha256", secret).update(`${purpose}:${payload}`).digest())}`;
+  return `${payload}.${b64(createHmac("sha256", secret.key).update(`${purpose}:${payload}`).digest())}`;
 }
 
 /** A token for one file of the given purpose, open only to the token's organisation. */
 export function signMediaToken(
-  secret: string,
+  secret: PurposeKey,
   assetId: string,
   tenantId: string,
   ttlSeconds = 4 * 3600,
@@ -53,17 +59,30 @@ export function signMediaToken(
 }
 
 /** A media token open to anyone signed in: a listed course's preview film (ADR 0337). */
-export function signOpenMediaToken(secret: string, assetId: string, tenantId: string, ttlSeconds = 4 * 3600): string {
+export function signOpenMediaToken(
+  secret: PurposeKey,
+  assetId: string,
+  tenantId: string,
+  ttlSeconds = 4 * 3600,
+): string {
   return signClaims(secret, "media", ttlSeconds, { a: assetId, t: tenantId, o: 1 });
 }
 
 /** The claims of a valid, unexpired token for the purpose, else null. */
-export function verifyMediaToken(secret: string, token: string, purpose: TokenPurpose = "media"): MediaClaims | null {
+export function verifyMediaToken(
+  secret: PurposeKey,
+  token: string,
+  purpose: TokenPurpose = "media",
+): MediaClaims | null {
   const [payload, sig] = token.split(".");
   if (!payload || !sig) return null;
-  const expected = createHmac("sha256", secret).update(`${purpose}:${payload}`).digest();
   const given = Buffer.from(sig, "base64url");
-  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
+  // The media key, and the old one while the switch's overlap lasts (ADR 0619).
+  const signed = secret.accepted().some((key) => {
+    const expected = createHmac("sha256", key).update(`${purpose}:${payload}`).digest();
+    return given.length === expected.length && timingSafeEqual(given, expected);
+  });
+  if (!signed) return null;
   try {
     const claims = JSON.parse(Buffer.from(payload, "base64url").toString()) as MediaClaims;
     if (

@@ -86,6 +86,8 @@ docker_update() {
     warn "no origin/main in this checkout to compare with: deploying the checkout as it is"
   fi
   log "Deploying $(git -C "$here" log -1 --format='%h %s')"
+  # An installation from before on PostgreSQL 17: its database copied into PostgreSQL 18 once (ADR 0622).
+  docker_pg18_move "${compose[@]}" || fail "the database couldn't be moved to PostgreSQL 18 (above): nothing else was changed"
   # The images' patch releases (postgres, redis, caddy) and the base images' security fixes.
   "${compose[@]}" pull --quiet --ignore-buildable
   "${compose[@]}" build --pull

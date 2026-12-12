@@ -79,7 +79,7 @@ async function film(tenantId: string, learningObjectId: string | null): Promise<
     insert into video_assets (id, tenant_id, learning_object_id, status, original_filename, content_type, size_bytes, hls_key, created_by)
     values (${id}, ${tenantId}, ${learningObjectId}, 'ready', 'take.mp4', 'video/mp4', 10, ${`${assetPrefix(tenantId, id)}/hls/master.m3u8`}, ${by!.id})`;
   await ctx.services.store.put(`${assetPrefix(tenantId, id)}/hls/master.m3u8`, Buffer.from("#EXTM3U\n"));
-  return { id, url: `/v1/media/${signMediaToken(ctx.config.jwtSecret, id, tenantId)}/hls/master.m3u8` };
+  return { id, url: `/v1/media/${signMediaToken(ctx.config.keys.media, id, tenantId)}/hls/master.m3u8` };
 }
 
 /** A presentation's PDF in the store (its row isn't needed to serve it). */
@@ -88,7 +88,7 @@ async function deck(tenantId: string): Promise<{ id: string; url: string }> {
   await ctx.services.store.put(`presentations/${tenantId}/${id}/deck.pdf`, Buffer.from("%PDF-1.4 deck"));
   return {
     id,
-    url: `/v1/presentation-files/${signMediaToken(ctx.config.jwtSecret, id, tenantId, 4 * 3600, "presentation")}/deck.pdf`,
+    url: `/v1/presentation-files/${signMediaToken(ctx.config.keys.media, id, tenantId, 4 * 3600, "presentation")}/deck.pdf`,
   };
 }
 
@@ -179,8 +179,8 @@ describe("media sessions of every kind (ADR 0337)", () => {
   it("refuses a guest from an LMS every media route its course doesn't need", async () => {
     const o = await organisation();
     const cookie = await mediaCookie(o.guest);
-    const live = `/v1/live-files/${signMediaToken(ctx.config.jwtSecret, randomUUID(), o.tenantId, 3600, "live_file")}`;
-    const submission = `/v1/submission-files/${signMediaToken(ctx.config.jwtSecret, `x|a.pdf|1|`, o.tenantId, 3600, "submission_file")}`;
+    const live = `/v1/live-files/${signMediaToken(ctx.config.keys.media, randomUUID(), o.tenantId, 3600, "live_file")}`;
+    const submission = `/v1/submission-files/${signMediaToken(ctx.config.keys.media, `x|a.pdf|1|`, o.tenantId, 3600, "submission_file")}`;
     for (const url of [
       live,
       submission,
@@ -376,9 +376,9 @@ describe("media passes on an organisation's own portal domain (the media cookie 
     // Expired, and ended with its media session (signing out).
     const learnerClaims = ctx.app.jwt.decode(o.learner.token) as Claims & { exp: number };
     const session = await openMediaSession(ctx.services.redis, learnerClaims);
-    const expired = `/v1/pass/${signMediaPass(ctx.config.jwtSecret, session.id, o.files.a, Math.floor(Date.now() / 1000) - 5)}`;
+    const expired = `/v1/pass/${signMediaPass(ctx.config.keys.mediaPass, session.id, o.files.a, Math.floor(Date.now() / 1000) - 5)}`;
     expect((await get(`${expired}${o.files.a}`)).statusCode).toBe(401);
-    const live = `/v1/pass/${signMediaPass(ctx.config.jwtSecret, session.id, o.files.a, Math.floor(Date.now() / 1000) + 600)}`;
+    const live = `/v1/pass/${signMediaPass(ctx.config.keys.mediaPass, session.id, o.files.a, Math.floor(Date.now() / 1000) + 600)}`;
     expect((await get(`${live}${o.files.a}`)).statusCode).toBe(200);
     await closeMediaSession(ctx.services.redis, session.id);
     expect((await get(`${live}${o.files.a}`)).statusCode).toBe(401);

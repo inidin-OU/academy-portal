@@ -15,11 +15,12 @@ const bash =
     ? "C:/Program Files/Git/bin/bash.exe"
     : "bash";
 
-/** install.sh's functions without its main, beside the files it sources (deploy/answers.sh, deploy/keys.sh). */
+/** install.sh's functions without its main, beside the files it sources (deploy/answers.sh, keys.sh, edge-tls.sh). */
 function installFunctions(script: string) {
   const dir = mkdtempSync(join(tmpdir(), "academy-install-"));
   mkdirSync(join(dir, "deploy"));
-  for (const f of ["answers.sh", "keys.sh", "ui.sh"]) copyFileSync(`${root}deploy/${f}`, join(dir, "deploy", f));
+  for (const f of ["answers.sh", "keys.sh", "edge-tls.sh", "ui.sh"])
+    copyFileSync(`${root}deploy/${f}`, join(dir, "deploy", f));
   const file = join(dir, "install-functions.sh");
   writeFileSync(file, script.replace(/^main "\$@"\n?$/m, ""));
   return file;
@@ -89,6 +90,8 @@ describe("install.sh: the portal from its checkout (ADR 0444)", () => {
             // Nothing past the system's line is looked at here: no disk, no ports, no DNS.
             'mkdir() { :; }; df() { printf "x\\nx 0 0 99999999 0 /\\n"; }; port_used() { return 1; }',
             "rtc_checks() { :; }; turn_checks() { :; }",
+            // The OpenSSL check (ADR 0610) has its own test (deploy-edge-tls.test.ts), not this machine's OpenSSL.
+            "openssl_pq_check() { :; }",
             'ROLES="$1" INSTALL_MODE=native; checks',
           ].join("\n"),
           file.split("\\").join("/"),
@@ -165,9 +168,9 @@ describe("install.sh: the portal from its checkout (ADR 0444)", () => {
     expect(script).not.toMatch(/NODE_EXTRA_CA_CERTS=/);
   });
 
-  it("brings psql and pg_dump of PostgreSQL 17 (an older pg_dump can't dump the server)", () => {
-    expect(body("packages_apt")).toMatch(/apt-get install -y -qq postgresql-client-17/);
-    expect(body("packages_dnf")).toMatch(/dnf install -y -q postgresql17\b/);
+  it("brings psql and pg_dump of PostgreSQL 18 (an older pg_dump can't dump the server)", () => {
+    expect(body("packages_apt")).toMatch(/apt-get install -y -qq postgresql-client-18/);
+    expect(body("packages_dnf")).toMatch(/dnf install -y -q postgresql18\b/);
   });
 
   it("asks for no registry token: the platform builds the lab's images (ADR 0488)", () => {

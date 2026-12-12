@@ -18,6 +18,7 @@ import type { MemoryMailer } from "../src/mail/mailer.js";
 import { unsubscribeToken, unsubscribeTokenV1 } from "../src/mail/unsubscribe.js";
 import { rekeyPrivatePhotos } from "../src/compliance/consents.js";
 import type { PlatformJobRunner } from "../src/ops/platform-jobs.js";
+import { PurposeKeys } from "../src/crypto/purpose-keys.js";
 
 /** The corrections of ADR 0297: unproven consents, promotional mail with unsubscribing. */
 
@@ -163,7 +164,7 @@ describe("promotional email and the unsubscribe link (ADR 0297, question 11)", (
     const [c] = await sql()<
       { id: string }[]
     >`select id from person_consents where user_id = ${userId} and kind = ${kind} and withdrawn_at is null`;
-    return unsubscribeToken(ctx.config.jwtSecret, userId, kind, c?.id ?? "00000000-0000-4000-8000-000000000000");
+    return unsubscribeToken(ctx.config.keys.unsubscribe, userId, kind, c?.id ?? "00000000-0000-4000-8000-000000000000");
   };
   const consentOf = async (userId: string, kind: string) =>
     (
@@ -230,7 +231,7 @@ describe("promotional email and the unsubscribe link (ADR 0297, question 11)", (
     const tampered = good.slice(0, -2) + (good.endsWith("AA") ? "BB" : "AA");
     const swapped = good.replace(learner.user.id, other.user.id);
     const otherKey = unsubscribeToken(
-      "another-secret-of-at-least-32-characters!!",
+      new PurposeKeys("another-secret-of-at-least-32-characters!!").unsubscribe,
       learner.user.id,
       "course_recommendations",
       good.split(".")[3]!,
@@ -335,7 +336,7 @@ describe("promotional email and the unsubscribe link (ADR 0297, question 11)", (
     });
 
     // A link of the old format: given after the new links began, the consent stays.
-    const v1 = unsubscribeTokenV1(ctx.config.jwtSecret, learner.user.id, "course_recommendations");
+    const v1 = unsubscribeTokenV1(ctx.config.keys.unsubscribe, learner.user.id, "course_recommendations");
     expect(
       (
         await call(learner, "PUT", "/v1/me/consents/course_recommendations", {

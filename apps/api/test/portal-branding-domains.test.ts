@@ -21,6 +21,7 @@ import { syncPortalDomains, type PortalDns, type PortalEdge } from "../src/modul
 import {
   caddyPortalConfig,
   nginxPortalConfig,
+  opensslHasHybrid,
   verifyPortalHttps,
   waitForPortalHttps,
 } from "../src/modules/organisation/portal-edge.js";
@@ -359,6 +360,14 @@ describe("organisation portal branding and domains", () => {
     expect(caddyPortalConfig(h)).toContain("header_up Host " + h);
     // The web app's local port (PORTAL_WEB_PORT): 3000 unless the portal runs beside another web app.
     expect(nginxPortalConfig(h, true)).toContain("proxy_pass http://127.0.0.1:3000;");
+    // An nginx on an OpenSSL older than 3.5 refuses the hybrid: the classic groups alone there.
+    expect(nginxPortalConfig(h, true, 3000, 4000, false)).toContain("ssl_ecdh_curve X25519:secp256r1:secp384r1;");
+    expect(["3.5.1", "3.10.0", "4.0.0", "3.0.13"].map((v) => opensslHasHybrid(`OpenSSL ${v} 1 Jul 2025`))).toEqual([
+      true,
+      true,
+      true,
+      false,
+    ]);
     expect(nginxPortalConfig(h, true, 3001)).toContain("proxy_pass http://127.0.0.1:3001;");
     expect(caddyPortalConfig(h, 3001)).toContain("reverse_proxy 127.0.0.1:3001 {");
     // The API under /v1/ on the portal's own domain (ADR 0371), WebSockets included.

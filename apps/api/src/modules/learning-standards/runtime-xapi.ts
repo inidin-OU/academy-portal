@@ -15,6 +15,7 @@ import {
   VERB,
   activity,
   actorOf,
+  actorNamesOf,
   invalid,
   Statement,
   type Credential,
@@ -52,7 +53,16 @@ export async function scope({ config }: RuntimeDeps, tx: Tx, c: Credential) {
   const round = await roundStarted(tx, r.userId, ctx.courseId);
   if (round && round > r.createdAt) throw changed();
   const u = p.manifest.units.find((u) => u.id === s.unitId)!;
-  return { s, r, p, u, user, ctx, actor: actorOf(config, c.tenantId, user.sub, p.id) };
+  return {
+    s,
+    r,
+    p,
+    u,
+    user,
+    ctx,
+    actor: actorOf(config, c.tenantId, user.sub, p.id),
+    actorNames: actorNamesOf(config, c.tenantId, user.sub, p.id),
+  };
 }
 
 /** Where one statement of a batch goes: the transaction, the credential and the session's scope. */
@@ -65,6 +75,8 @@ type StatementTarget = {
   p: Package;
   u: Unit;
   actor: ReturnType<typeof actorOf>;
+  /** The names that count as this actor (actorNamesOf). */
+  actorNames: string[];
 };
 /** What a statement says about the session: kind, verb, own unit, whether it counts as a result, and its time. */
 type StatementFacts = {
@@ -80,8 +92,8 @@ type StatementFacts = {
  * Refuses a statement of another actor or of another registration. It runs before a stored statement is accepted
  * again, so only its own learner may send a statement once more; a terminated session is refused after that.
  */
-function checkOwnStatement({ r, actor }: StatementTarget, parsed: StatementInput) {
-  if (parsed.actor.account.homePage !== actor.account.homePage || parsed.actor.account.name !== actor.account.name)
+function checkOwnStatement({ r, actor, actorNames }: StatementTarget, parsed: StatementInput) {
+  if (parsed.actor.account.homePage !== actor.account.homePage || !actorNames.includes(parsed.actor.account.name))
     throw forbidden();
   if (parsed.context?.registration !== r.id) throw forbidden();
 }
@@ -154,9 +166,9 @@ async function writeStatements(deps: RuntimeDeps, req: FastifyRequest) {
     throw invalid("invalid statement batch");
   if (req.method === "PUT" && !query.statementId) throw invalid("invalid statement batch");
   return withTenant(deps.sql, { tenantId: c.tenantId }, async (tx) => {
-    const { s, r, p, u, user, ctx, actor } = await scope(deps, tx, c),
+    const { s, r, p, u, user, ctx, actor, actorNames } = await scope(deps, tx, c),
       ids: string[] = [];
-    for (const value of input) ids.push(await acceptStatement({ tx, c, query, s, r, p, u, actor }, value));
+    for (const value of input) ids.push(await acceptStatement({ tx, c, query, s, r, p, u, actor, actorNames }, value));
     await tx`update package_sessions set initialized_at=${s.initializedAt},terminated_at=${s.terminatedAt},verbs=${tx.array(s.verbs)},last_timestamp=${s.lastTimestamp} where id=${s.id}`;
     await tx`update package_registrations set progress=${tx.json(r.progress)} where id=${r.id}`;
     await deps.checkCompletion({ tx, tenantId: c.tenantId, r, p, user, ctx, session: s });

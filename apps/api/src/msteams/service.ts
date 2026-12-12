@@ -1,3 +1,5 @@
+// An organisation's Microsoft Teams connection: who a Teams token names (RS256 only, jwt-algorithms.ts), the links
+// to the portal's tabs, and the activities sent to Teams.
 import { createRemoteJWKSet, jwtVerify, type JWTPayload } from "jose";
 import { withTenant, type Sql, type Tx } from "../db/client.js";
 import type { Keyring } from "../crypto/keyring.js";
@@ -8,6 +10,7 @@ import { clientCredentialsToken } from "../auth/graph.js";
 import { F_SECRET, directoryOf, type ConnectionRow } from "../modules/sso/repo.js";
 import { productName } from "../operator/operator.js";
 import type { PersonMessage } from "../slack/service.js";
+import { MICROSOFT_TOKEN_ALGORITHMS } from "../auth/jwt-algorithms.js";
 
 /** The scope the Entra app exposes for the Teams tab (ADR 0072). */
 export const TEAMS_SCOPE = "access_as_user";
@@ -44,6 +47,7 @@ export async function teamsIdentity(config: Config, c: ConnectionRow, token: str
       issuer: [c.issuer, `https://sts.windows.net/${tid}/`],
       // After a move to new host names the Entra app keeps the old Application ID URI until the organisation changes it.
       audience: [c.clientId, ...ownApiUrls(config, "").map((u) => applicationIdUri(u, c.clientId))],
+      algorithms: MICROSOFT_TOKEN_ALGORITHMS,
     }));
   } catch {
     throw new SsoError("sso_failed");

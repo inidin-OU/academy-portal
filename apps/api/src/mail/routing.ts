@@ -1,5 +1,7 @@
+// Sends mail the way the console's Mail says: SMTP over TLS 1.3 or Microsoft 365, or memory in development.
 import { isIP } from "node:net";
 import nodemailer from "nodemailer";
+import { thirdPartyTls } from "@academy/pq-tls";
 import type { Sql } from "../db/client.js";
 import { GraphMailer, MemoryMailer, type Mail, type Mailer, type M365Config } from "./mailer.js";
 import {
@@ -30,7 +32,10 @@ export interface SmtpServer {
   password: string | null;
 }
 
-/** nodemailer for one SMTP server: TLS required (implicit or STARTTLS), the certificate checked; plain only where the console allowed it. */
+/**
+ * nodemailer for one SMTP server: TLS 1.3 required (implicit or STARTTLS), the hybrid first, the
+ * certificate checked; plain only to the loopback (ADR 0610).
+ */
 export class SmtpMailer implements Mailer {
   private readonly transport;
   constructor(
@@ -48,7 +53,8 @@ export class SmtpMailer implements Mailer {
       connectionTimeout: 15_000,
       greetingTimeout: 15_000,
       socketTimeout: 30_000,
-      tls: { rejectUnauthorized: true, minVersion: "TLSv1.2", ...(isIP(host) ? {} : { servername: host }) },
+      // TLS 1.3, the post-quantum hybrid first (ADR 0610): a provider without it still works, a fallback logged.
+      tls: thirdPartyTls({ rejectUnauthorized: true, ...(isIP(host) ? {} : { servername: host }) }),
     });
   }
   async send(mail: Mail) {

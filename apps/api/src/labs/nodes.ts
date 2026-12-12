@@ -1,3 +1,4 @@
+// Lab nodes for the API: registration, heartbeats, the executions and environment-image builds they take.
 import { labLanguages, type LabLanguage } from "@academy/contracts";
 import type { Sql } from "../db/client.js";
 import { hashNodeToken, newNodeToken } from "./dispatch-ticket.js";
@@ -11,6 +12,7 @@ import { ENV_IMAGE_NAME, type BuildRequest, type SandboxRequest, type SandboxRes
  * languages it runs. Everything here is the platform's, outside any organisation's rows.
  */
 
+/** A lab node's row as the API reads it: its address, state, tunnel and pinned dispatch certificates. */
 export interface LabNodeRow {
   id: string;
   name: string;
@@ -34,6 +36,9 @@ export interface LabNodeRow {
   wgPublicKey: string | null;
   /** In the private network: the certificate of its dispatch server, pinned (PEM, the public half). */
   dispatchCert: string | null;
+  /** The one before it, trusted until dispatchCertPreviousUntil while the node switches over (ADR 0617). */
+  dispatchCertPrevious?: string | null;
+  dispatchCertPreviousUntil?: Date | null;
   joinedAt: Date | null;
   createdAt: Date;
   /** Its sandbox as it last reported it (ADR 0451); null before an agent that reports it. */
@@ -124,7 +129,8 @@ export async function setNodeStatus(
     update lab_nodes set status = ${status},
       tunnel_ip = case when ${status} = 'removed' then null else tunnel_ip end,
       wg_public_key = case when ${status} = 'removed' then null else wg_public_key end,
-      dispatch_cert = case when ${status} = 'removed' then null else dispatch_cert end
+      dispatch_cert = case when ${status} = 'removed' then null else dispatch_cert end,
+      dispatch_cert_previous = case when ${status} = 'removed' then null else dispatch_cert_previous end
     where name = ${name} returning *
   `;
   return node;

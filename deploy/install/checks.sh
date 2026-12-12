@@ -39,6 +39,8 @@ checks() {
     if { has_role rtc || has_role turn; } && ! debian13; then
       fail "a media or TURN server runs on Debian 13 only, not on $(. /etc/os-release && echo "$PRETTY_NAME"): install it on a Debian 13 machine"
     fi
+    # Post-quantum TLS at the edge (ADR 0610): with an OpenSSL older than 3.5 nginx goes without the hybrid.
+    openssl_pq_check install
     echo "system: $family"
   else
     command -v docker >/dev/null && docker compose version >/dev/null 2>&1 || fail "docker with the compose plugin is needed for INSTALL_MODE=docker"

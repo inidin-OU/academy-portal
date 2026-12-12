@@ -15,6 +15,7 @@ import { checkSigned, previewConfigOf, previewServer, previewUrl } from "../src/
 import type { Sandbox, TerminalSession } from "../src/labs/sandbox.js";
 import type { ExecResult, SessionHost, SessionSpec } from "../src/labs/session-host.js";
 import { bearer, createTestApp, signup, type TestContext } from "./helpers.js";
+import { fixedPurposeKey } from "../src/crypto/purpose-keys.js";
 
 let ctx: TestContext;
 beforeAll(async () => {
@@ -257,7 +258,8 @@ describe("the preview of a lab session", () => {
       domain: "preview.localhost",
       port: 1,
       secure: false,
-      secret: "s".repeat(40),
+      secret: fixedPurposeKey("labPreview", "s".repeat(40)),
+      hostSecret: "h".repeat(40),
       frameAncestors: [],
       certificates: "wildcard-manual" as const,
       certSocket: "",

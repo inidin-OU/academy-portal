@@ -58,7 +58,10 @@ const Env = z.object({
   REDIS_URL: z.string().default("redis://localhost:6379"),
   /** The CA for Redis over TLS (rediss://) on a database server of its own (ADR 0428); only the Redis client trusts it. */
   REDIS_TLS_CA_FILE: z.string().optional(),
-  /** Signs session tokens: at least 32 random characters, e.g. openssl rand -base64 48. Required in production. */
+  /**
+   * The root secret: at least 32 random characters, e.g. openssl rand -base64 48. Required in production. The
+   * session tokens, signed links and cookies each use a key derived from it for their purpose (ADR 0619).
+   */
   JWT_SECRET: z.string().min(32).default(DEV_JWT_SECRET),
   /** How long a session token lasts, e.g. 8h. */
   JWT_TTL: z.string().default("8h"),
@@ -73,7 +76,10 @@ const Env = z.object({
   MAIL_SETTINGS_KEY: z.string().optional(),
   /** Names the platform in texts and calendar invitations; the sender of mails is the console's Mail. */
   MAIL_FROM: z.string().default("Academy <no-reply@academy.local>"),
-  /** Secret for hashing emails in the global sign-in directory (defaults to one derived from JWT_SECRET). */
+  /**
+   * Secret for hashing emails in the global sign-in directory, a key of its own (ADR 0619). Required in production: an
+   * older server without one gets the value it used so far written into its settings once by the update.
+   */
   IDENTITY_PEPPER: z.string().min(16).optional(),
   /** Endpoint overrides per provider (sovereign clouds, GitHub Enterprise, test doubles): {"github":{"authorize":"…","token":"…","userinfo":"…","emails":"…"}}. */
   OAUTH_ENDPOINTS: z.string().default("{}"),
@@ -134,6 +140,15 @@ const Env = z.object({
   FILES_OKMS_CLIENT_CERT: z.string().optional(),
   FILES_OKMS_CLIENT_KEY: z.string().optional(),
   FILES_OKMS_TOKEN_FILE: z.string().optional(),
+  /**
+   * What wraps the organisations' data keys (ADR 0618): `platform` (KMS_MASTER_KEY, the default) or `okms`, a
+   * service key in OVHcloud's KMS over the connection of FILES_OKMS_ENDPOINT, FILES_OKMS_ID and its sign-in
+   * (FILES_OKMS_CLIENT_CERT with FILES_OKMS_CLIENT_KEY, or FILES_OKMS_TOKEN_FILE); the key is TENANT_OKMS_KEY_ID
+   * (FILES_OKMS_KEY_ID when unset). The next update (or dist/crypto/tenant-keys-cli.js rewrap) wraps the
+   * existing keys anew; setting `platform` again moves them back.
+   */
+  TENANT_KEY_SOURCE: z.enum(["platform", "okms"]).default("platform"),
+  TENANT_OKMS_KEY_ID: z.string().uuid().optional(),
   // Training videos can be long: 10 GB by default (uploads stream to disk, never into memory).
   MAX_UPLOAD_BYTES: z.coerce
     .number()
@@ -399,6 +414,8 @@ const Env = z.object({
    * portal.academy.example.com), or every passkey made before stops working.
    */
   PASSKEY_RP_ID: z.string().regex(HOST_NAME).optional(),
+  /** Comma-separated asymmetric JOSE algorithms company sign-in id_tokens may use (default RS*, PS*, ES*, EdDSA; ADR 0623). */
+  OIDC_ID_TOKEN_ALGORITHMS: z.string().optional(),
   /** Comma-separated web addresses passkeys may be used from (default: PUBLIC_WEB_URL); each must be on PASSKEY_RP_ID. */
   PASSKEY_ORIGINS: z.string().optional(),
   /**

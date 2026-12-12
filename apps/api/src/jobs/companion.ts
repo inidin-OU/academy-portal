@@ -1,3 +1,4 @@
+// The learning companion's background jobs: the app's models, push wake-ups, the vault migration and the radar.
 import { fetchNextModel, sweepModelFiles } from "../companion/models.js";
 import { startWaker } from "../companion/push.js";
 import { migrateVault } from "../companion/vault.js";
@@ -61,7 +62,7 @@ export function startCompanion({ services, log, config }: JobContext) {
       mailNews(
         services.sql,
         services.mailer,
-        { webUrl: config.webUrl, apiUrl: config.cell.apiUrl, secret: config.jwtSecret },
+        { webUrl: config.webUrl, apiUrl: config.cell.apiUrl, unsubscribe: config.keys.unsubscribe },
         p,
       ),
   });

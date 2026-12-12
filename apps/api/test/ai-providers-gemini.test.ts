@@ -271,6 +271,7 @@ describe("choosing the development fallback", () => {
       ({
         NODE_ENV: "production",
         JWT_SECRET: "a-production-secret-of-sufficient-length-0123",
+        IDENTITY_PEPPER: "p".repeat(32),
         AUTH_MODE: "standard",
         KMS_MASTER_KEY: Buffer.alloc(32, 7).toString("base64"),
         CONSOLE_KMS_KEY: Buffer.alloc(32, 8).toString("base64"),

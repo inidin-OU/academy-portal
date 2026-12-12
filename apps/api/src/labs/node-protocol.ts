@@ -41,6 +41,12 @@ export const nodePaths = {
   /** Remote nodes (ADR 0213): joining with a join token (the node installs from its own repository). */
   join: "/v1/lab-nodes/join",
   /**
+   * In the private network (the portal's ADR 0617): the lab CAs the door's certificate may be signed by (a bundle while
+   * the CA rotates), fetched by the node with its token; and the node's next dispatch certificate, which the API pins.
+   */
+  trust: "/v1/lab-nodes/trust",
+  dispatchCert: "/v1/lab-nodes/dispatch-cert",
+  /**
    * The model bridge (the portal's ADR 0548): a session's calls to its model, made by the node for it. The only
    * two paths it reaches; the session is named by the node, never by the container.
    */
@@ -79,6 +85,18 @@ export const NodeStorage = z.object({
   usedMb: z.number().min(0).optional(),
 });
 
+/**
+ * The TLS handshakes a node's agent made since its last heartbeat, per host and agreed group (the post-quantum
+ * overview): the console shows which connections use the hybrid X25519MLKEM768 and which still a classic group.
+ */
+export const TlsHandshake = z.object({
+  host: z.string().max(255),
+  group: z.string().max(40),
+  count: z.number().int().min(1),
+  firstSeen: z.iso.datetime(),
+  lastSeen: z.iso.datetime(),
+});
+
 /** Validates the identity, supported capabilities and capacity a node reports on its heartbeat. */
 export const HeartbeatRequest = z.object({
   /** The agent's release: the lab node repository's commit it was installed from. */
@@ -108,6 +126,8 @@ export const HeartbeatRequest = z.object({
    * it builds environment images on versioned bases and drops those not in `environments`.
    */
   holds: z.boolean().default(false),
+  /** Its TLS handshakes since the last heartbeat, at most 100 (older agents send none). */
+  tls: z.array(TlsHandshake).max(100).optional(),
 });
 
 /**
@@ -159,6 +179,8 @@ export const JoinResponse = z.object({
     .object({
       address: z.string(),
       hubKey: z.string(),
+      /** The node's WireGuard preshared key (ADR 0609): 32 random bytes in base64, handed over only here. */
+      presharedKey: z.string(),
       endpoint: z.string(),
       hubAddress: z.string(),
       apiUrl: z.string(),
@@ -168,6 +190,11 @@ export const JoinResponse = z.object({
   /** In the private network: the door (the API's node paths, TLS) and the lab CA that signed its certificate. */
   door: z.object({ apiUrl: z.string(), ca: z.string(), listen: z.string() }).optional(),
 });
+
+/** The lab CAs the node trusts for the door (ADR 0617): one or more CA certificates (PEM), never a key. */
+export const TrustResponse = z.object({ ca: z.string().max(32768) });
+/** A node's next dispatch certificate (ADR 0617): one certificate for its address, without its key. */
+export const DispatchCertRequest = z.object({ cert: z.string().max(8192) }).strict();
 
 const TestResult = z.object({ name: z.string(), passed: z.boolean(), message: z.string() });
 const HttpResponse = z.object({

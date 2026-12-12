@@ -25,8 +25,8 @@
       "type": "url",
       "label": { "en": "Directory address", "de": "Adresse des Verzeichnisses" },
       "help": {
-        "en": "ldaps://dc01.example.local:636 (or ldap:// inside a trusted network).",
-        "de": "ldaps://dc01.example.local:636 (oder ldap:// in einem vertrauenswürdigen Netz)."
+        "en": "ldaps://dc01.example.local:636 (plain ldap:// is not allowed).",
+        "de": "ldaps://dc01.example.local:636 (unverschlüsseltes ldap:// ist nicht erlaubt)."
       },
       "required": true,
       "scope": "local"

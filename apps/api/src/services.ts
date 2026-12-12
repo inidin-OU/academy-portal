@@ -20,6 +20,7 @@ import { EmbeddingsResolver } from "./integrations/embeddings.js";
 import { LocalDiskStore, type ObjectStore } from "./storage/store.js";
 import { SealedStore } from "./storage/sealed.js";
 import { FileKeys, OrganisationFileKeys, okmsWrapper, platformWrapper } from "./crypto/file-keys.js";
+import { tenantWrapping } from "./crypto/tenant-wrap.js";
 import { MediaPipeline } from "./media/pipeline.js";
 import { NoTranscription, type TranscriptionProvider } from "./media/transcription.js";
 import { SpeechResolver } from "./integrations/speech.js";
@@ -233,7 +234,7 @@ function openConnections(config: Config, log: ServiceLog) {
       ? sql
       : createSql(config.controlDatabaseUrl, { max: 4, caFile: config.databaseCaFile });
   // Over TLS to a db server of its own: its CA for this client only (REDIS_TLS_CA_FILE, ADR 0428); duplicates keep it.
-  const redisTls = caTls(config.redisCaFile);
+  const redisTls = caTls(config.redisCaFile, "redis");
   const redis = new Redis(config.redisUrl, {
     lazyConnect: false,
     maxRetriesPerRequest: 3,
@@ -264,7 +265,8 @@ function openLabsAndFiles(config: Config, log: ServiceLog, options: { sandbox?: 
   const sandbox: Sandbox = options.sandbox ?? new RemoteSandbox({ sql });
   const labs = new LabRunner({ sql, sandbox, hub, log, policy: config.labs });
   // Stored files encrypted at rest (ADR 0448): each with a data key of its own under the file key.
-  const keyring = new Keyring(kms);
+  // The organisations' data keys under the master key, or OVHcloud's KMS with TENANT_KEY_SOURCE=okms (ADR 0618).
+  const keyring = new Keyring(kms, tenantWrapping(kms, config.tenantKeys.okms));
   const disk = new LocalDiskStore(config.storageDir);
   const platformFiles = platformWrapper(config.kmsMasterKey);
   const okmsFiles = config.files.okms ? okmsWrapper(config.files.okms) : null;
@@ -289,7 +291,7 @@ function openLabsAndFiles(config: Config, log: ServiceLog, options: { sandbox?: 
     enabled: labsOnNodes,
     states: labStates,
     ...(preview?.certificates === "single"
-      ? { previewLabel: (projectId: string) => projectPreviewLabel(preview.secret, projectId) }
+      ? { previewLabel: (projectId: string) => projectPreviewLabel(preview.hostSecret, projectId) }
       : {}),
   });
   // Git in sessions (ADR 0195): origin at the start, the pushes back before the stop.
@@ -372,7 +374,11 @@ function coreServices(config: Config, conn: Connections, lab: LabsAndFiles, ai: 
     fileKeys,
     transcriber,
     speech: new SpeechResolver({ sql, router: aiRouter, platform: transcriber }),
-    mediaProxy: new MediaProxy(sql, { apiUrl: config.cell.apiUrl, secret: config.jwtSecret, ...config.mediaProxy }),
+    mediaProxy: new MediaProxy(sql, {
+      apiUrl: config.cell.apiUrl,
+      secret: config.keys.mediaProxy.key,
+      ...config.mediaProxy,
+    }),
     ai: new AiGateway(llm, platformLlm, sql, redis, config.ai),
     collab,
     sandbox,

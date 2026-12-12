@@ -110,7 +110,7 @@ export function registerContentHost(
   app.get("/scorm/:token/*", { preHandler: [app.signedInMedia] }, async (req, reply) => {
     if (!onContentHost(req)) return reply.code(404).send({ error: "not_found", message: "not found" });
     const { token, "*": rawPath } = req.params as { token: string; "*": string };
-    const claims = verifyMediaToken(config.jwtSecret, token, "scorm");
+    const claims = verifyMediaToken(config.keys.media, token, "scorm");
     if (!claims) return reply.code(403).send({ error: "forbidden", message: "invalid or expired link" });
     if (!(await mayViewMedia(sql, req.mediaViewer, claims, "scorm")))
       return reply.code(403).send({ error: "forbidden", message: "this link is for people of its organisation" });

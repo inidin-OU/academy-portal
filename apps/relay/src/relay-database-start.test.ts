@@ -27,7 +27,7 @@ vi.mock("postgres", () => ({
 }));
 vi.mock("./zone.js", () => ({ platformTimeZone: "Europe/Paris", checkClock: fixture.clock }));
 
-const dbUrl = "postgres://db.example.test/academy";
+const dbUrl = "postgres://db.example.test/academy?sslmode=verify-full";
 beforeEach(() => {
   vi.resetModules();
   fixture.connect.mockReset().mockReturnValue(fixture.sql);
@@ -68,4 +68,31 @@ it("passes the configured CA to this connection and checks certificates against 
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+it("refuses a database past this machine without sslmode=verify-full, before it opens anything (ADR 0615)", async () => {
+  vi.stubEnv("RELAY_DATABASE_URL", "postgres://db.example.test/academy?sslmode=require");
+  // The first exit stops main() there (as the real one would); the catch's second only counts.
+  const codes: (number | undefined)[] = [];
+  const exit = vi.spyOn(process, "exit").mockImplementation(((code?: number) => {
+    codes.push(code);
+    if (codes.length === 1) throw new Error("stopped");
+  }) as typeof process.exit);
+  const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  try {
+    await import("./main.js");
+    await vi.waitFor(() => expect(codes).toContain(1));
+    expect(codes[0]).toBe(1);
+    expect(error.mock.calls[0]?.[0]).toMatch(/^RELAY_DATABASE_URL: .*needs \?sslmode=verify-full/);
+    expect(fixture.connect).not.toHaveBeenCalled();
+  } finally {
+    exit.mockRestore();
+    error.mockRestore();
+  }
+});
+
+it("lets a database on this machine go without TLS", async () => {
+  vi.stubEnv("RELAY_DATABASE_URL", "postgres://academy_relay:pw@127.0.0.1:5432/academy");
+  await import("./main.js");
+  expect(fixture.connect).toHaveBeenCalledOnce();
 });

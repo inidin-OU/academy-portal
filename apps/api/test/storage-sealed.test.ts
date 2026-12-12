@@ -467,11 +467,12 @@ describe("OVHcloud KMS as the file key's wrapper (ADR 0448)", () => {
         const plain = join(dir, "x.plain");
         const dump = randomBytes(90_000);
         await writeFile(plain, dump);
-        const cli = (args: string[], env: Record<string, string> = {}) =>
+        const cli = (args: string[], env: Record<string, string> = {}, input?: Buffer) =>
           spawnSync(process.execPath, ["--import", "tsx", "src/storage/dump-seal-cli.ts", ...args], {
             cwd: fileURLToPath(new URL("..", import.meta.url)),
             encoding: "utf8",
             env: { ...process.env, DATABASE_URL: ctx.config.databaseUrl, FILES_ENCRYPTION: "on", ...env },
+            input,
           });
         const sealed = cli(["seal", dir, "20261123T100000Z-abc.dump", plain]);
         expect(sealed.status, sealed.stderr).toBe(0);
@@ -482,6 +483,12 @@ describe("OVHcloud KMS as the file key's wrapper (ADR 0448)", () => {
         const opened = cli(["open", dir, "20261123T100000Z-abc.dump", join(dir, "back")]);
         expect(opened.status, opened.stderr).toBe(0);
         expect((await readFile(join(dir, "back"))).equals(dump)).toBe(true);
+        // From stdin (deploy/update/deploy.sh pipes pg_dump in): nothing unsealed on the disk, and it opens the same.
+        const piped = cli(["seal", dir, "piped.dump", "-"], {}, dump);
+        expect(piped.status, piped.stderr).toBe(0);
+        expect((await readFile(join(dir, "piped.dump"))).subarray(0, 4).equals(SEALED_MAGIC)).toBe(true);
+        expect(cli(["open", dir, "piped.dump", join(dir, "piped")]).status).toBe(0);
+        expect((await readFile(join(dir, "piped"))).equals(dump)).toBe(true);
         await writeFile(plain, dump);
         expect(cli(["seal", dir, "other.dump", plain], { FILES_ENCRYPTION: "off" }).status).toBe(3);
         expect(existsSync(plain)).toBe(true);

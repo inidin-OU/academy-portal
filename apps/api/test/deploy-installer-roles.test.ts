@@ -25,11 +25,12 @@ function sizing(args: string[]): { env: Record<string, string>; stderr: string; 
   return { env, stderr: r.stderr, status: r.status };
 }
 
-/** install.sh's functions without its main, beside the files it sources (deploy/answers.sh, deploy/keys.sh). */
+/** install.sh's functions without its main, beside the files it sources (deploy/answers.sh, keys.sh, edge-tls.sh). */
 function installFunctions(script: string) {
   const dir = mkdtempSync(join(tmpdir(), "academy-install-"));
   mkdirSync(join(dir, "deploy"));
-  for (const f of ["answers.sh", "keys.sh", "ui.sh"]) copyFileSync(`${root}deploy/${f}`, join(dir, "deploy", f));
+  for (const f of ["answers.sh", "keys.sh", "edge-tls.sh", "ui.sh"])
+    copyFileSync(`${root}deploy/${f}`, join(dir, "deploy", f));
   const file = join(dir, "install-functions.sh");
   writeFileSync(file, script.replace(/^main "\$@"\n?$/m, ""));
   return file;

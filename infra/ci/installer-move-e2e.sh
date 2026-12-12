@@ -17,7 +17,7 @@
 #   export  academy-move (this commit's file, copied by hand: it needs nothing new) stops the units
 #           and timers, dumps the schemas inside the container, counts the rows, takes the files and
 #           the keys (encrypted, the key to them apart).
-#   new     the database server as a provision (PostgreSQL 17 and Redis, infra/ci/e2e-lib.sh) and one
+#   new     the database server as a provision (PostgreSQL 18 and Redis, infra/ci/e2e-lib.sh) and one
 #           web server with the console (its main, first: ADR 0449), the portal (this commit) and the
 #           website (its main), each installed fresh from its checkout; on web, over the network, academy-move import-db, then
 #           import-web (undo-web once and again), then the order import-web names: the portal's
@@ -261,6 +261,14 @@ counts_old=$(echo "select count(*) from public.ci_move_check;" | su_sql)
 old_key=$(printf '%s\n' "$kms" | sha256sum | cut -c1-16)
 
 echo "== old: academy-move export (copied by hand, as the administrator does)"
+# age 1.3 or newer: academy-move seals every dump with a post-quantum key (console ADR 0032, portal ADR 0623). The
+# release the fleet pins (its host/age-release.env), checked by its SHA-256, into the old and the web server.
+age_version=1.3.2
+age_sha256=cbe24006683f8eb669266162894b9a522a1af52f2665fbc63a4bb032ed26ac10
+curl -fsSL -o "$keys/age.tgz" "https://github.com/FiloSottile/age/releases/download/v$age_version/age-v$age_version-linux-amd64.tar.gz" &&
+  echo "$age_sha256  $keys/age.tgz" | sha256sum -c - > /dev/null || { bad "age $age_version: download or checksum"; exit 1; }
+put_age() { docker exec -i "$1" tar -xzf - -C /usr/local/bin --strip-components=1 age/age age/age-keygen < "$keys/age.tgz"; }
+put_age "$old" && ok "old: age $age_version" || { bad "old: age"; exit 1; }
 docker exec -i "$old" sh -c 'cat > /usr/local/sbin/academy-move && chmod 755 /usr/local/sbin/academy-move' < "$admin_src/deploy/academy-move"
 if docker exec "$old" academy-move export --out /root/move > "$keys/export.log" 2>&1; then
   ok "old: academy-move export"
@@ -301,7 +309,7 @@ docker exec -i "$web" sh -c 'umask 077; cat > /root/portal.env' <<EOF
 ROLES=portal
 INSTALL_MODE=native
 DB_HOST=$db_ip
-DB_SSLMODE=require
+DB_SSLMODE=verify-full
 DB_CA_FILE=/etc/academy/db-ca.crt
 DB_ADMIN_USER=postgres
 DB_ADMIN_PASSWORD_FILE=/root/db-admin-password
@@ -332,7 +340,7 @@ CERT_EMAIL=ci@academy.test
 ADMIN_FIRST_EMAIL=admin@academy.test
 AUTO_UPDATES=no
 DB_HOST=$db_ip
-DB_SSLMODE=require
+DB_SSLMODE=verify-full
 DB_SSL_CA_FILE=/etc/academy/db-ca.crt
 DB_ADMIN_USER=postgres
 DB_ADMIN_PASSWORD_FILE=/root/db-admin-password
@@ -363,19 +371,22 @@ fresh_key=$(web_key)
 [ "$fresh_key" != "$old_key" ] && ok "web: keys of its own before the import" || bad "web: the fresh install has the old key already"
 # academy-move on the portal's server, from the console's checkout (it is the console's), as the administrator copies it.
 docker exec "$web" install -m 755 /srv/Academy-admin/deploy/academy-move /usr/local/sbin/academy-move
+put_age "$web" && ok "web: age $age_version" || { bad "web: age"; exit 1; }
 
 echo "== web: academy-move import-db (over the network, with the admin access)"
 mv_env=(-e PORTAL_ENV=/etc/Academy-api.env -e DB_ADMIN_USER=postgres -e DB_ADMIN_PASSWORD_FILE=/root/db-admin-password)
 docker exec "$web" academy-move verify /root/move > /dev/null 2>&1 && ok "web: academy-move verify" || bad "web: academy-move verify"
-if docker exec "${mv_env[@]}" "$web" academy-move import-db /root/move > "$keys/import-db.log" 2>&1; then
+if docker exec "${mv_env[@]}" "$web" academy-move import-db /root/move --key /root/move.key > "$keys/import-db.log" 2>&1; then
   ok "web: academy-move import-db (the row counts match the old server's)"
 else
   tail -40 "$keys/import-db.log"; bad "web: academy-move import-db"; exit 1
 fi
 n=$(echo "select count(*) from public.ci_move_check;" | db_sql 2>&1 || true)
 [ "$n" = "$counts_old" ] && ok "db: the old server's $n rows" || bad "db: ci_move_check: $n (old $counts_old)"
-n=$(docker exec "$web" sh -c 'ls /var/backups/academy/move/db/*.dump 2>/dev/null | wc -l' || true)
-[ "${n:-0}" -ge 3 ] && ok "web: the fresh schemas backed up before the import ($n dumps)" || bad "web: the backups of the fresh schemas: $n"
+n=$(docker exec "$web" sh -c 'ls /var/backups/academy/move/db/*.dump.age 2>/dev/null | wc -l' || true)
+[ "${n:-0}" -ge 3 ] && ok "web: the fresh schemas backed up before the import ($n sealed dumps)" || bad "web: the backups of the fresh schemas: $n"
+n=$(docker exec "$web" sh -c 'find /var/backups/academy/move /root/move -name "*.dump" | wc -l' || true)
+[ "${n:-1}" = 0 ] && ok "web: no plain dump anywhere (console ADR 0032)" || bad "web: $n plain dumps"
 
 echo "== web: academy-move import-web, undo-web, import-web again"
 import_web() {

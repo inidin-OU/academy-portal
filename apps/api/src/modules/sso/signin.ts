@@ -309,6 +309,7 @@ function registerCallback(app: FastifyInstance, ctx: SignInCtx) {
       );
       const provider = await discover(c.issuer, config.ssoAllowHttp);
       const claims = await signedInClaims(provider, {
+        algorithms: config.oidcIdTokenAlgorithms,
         code: q.code,
         verifier: state.verifier,
         redirectUri: state.redirectUri ?? addresses.redirectUri,

@@ -90,7 +90,7 @@ For a node outside the portal's private network (a self-hoster's setup):
 |---|---|
 | The agent's releases, the one in use | `/opt/academy-lab/releases/<commit>`, `/opt/academy-lab/current` |
 | Its settings and token | `/etc/academy/lab-agent.env` (root only) |
-| The lab CA, the dispatch server's certificate and key | `/etc/academy/lab-ca.crt`, `/etc/academy/lab-dispatch.crt`, `/etc/academy/lab-dispatch.key` (the key never leaves the node) |
+| The lab CA, the dispatch server's certificate and key | `/etc/academy/lab-ca.crt`, `/etc/academy/lab-dispatch.crt`, `/etc/academy/lab-dispatch.key` (the key never leaves the node). ML-DSA-65 (ADR 0624; the lab CA is P-256 while the portal's server has an OpenSSL older than 3.5); on Debian 12 or Ubuntu 24.04 the system's openssl can't read them: `sudo /opt/academy-lab/node/bin/node /opt/academy-lab/lab-cert.mjs fingerprint /etc/academy/lab-dispatch.crt` shows the certificate's SHA-256 |
 | The services | `academy-lab-agent`, `academy-lab-pair` (only while pairing), `docker`, `wg-quick@academy-lab` (tunnel nodes only) |
 | The firewall's addresses | `/etc/academy/roles.env` |
 

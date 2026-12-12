@@ -32,7 +32,7 @@ function fileOptions(app: FastifyInstance) {
 /** Handout links, a course's handouts, and who may open them; built once per registration. */
 function fileHelpers(config: Config) {
   const link = (id: string, tenantId: string) =>
-    `/v1/course-files/${signMediaToken(config.jwtSecret, id, tenantId, LINK_SECONDS, "course_file")}`;
+    `/v1/course-files/${signMediaToken(config.keys.media, id, tenantId, LINK_SECONDS, "course_file")}`;
 
   async function courseFiles(tx: Tx, courseId: string, tenantId: string): Promise<CourseFile[]> {
     const rows = await tx<{ id: string; name: string; sizeBytes: string; createdAt: Date; aiGenerated: boolean }[]>`
@@ -171,7 +171,7 @@ function registerHandoutLinks(app: FastifyInstance, { sql, store, config, author
   /** Downloads a handout through its link, signed in (ADR 0337: the link and the session; it expires). */
   app.get("/v1/course-files/:token", { preHandler: [app.signedInMedia] }, async (req, reply) => {
     const { token } = req.params as { token: string };
-    const claims = verifyMediaToken(config.jwtSecret, token, "course_file");
+    const claims = verifyMediaToken(config.keys.media, token, "course_file");
     if (!claims) return reply.status(403).send({ error: "forbidden", message: "invalid or expired link" });
     if (!(await mayViewMedia(sql, req.mediaViewer, claims, "course_file")))
       return reply.code(403).send({ error: "forbidden", message: "this link is for people of its organisation" });
@@ -254,7 +254,7 @@ function registerMyResources(app: FastifyInstance, { sql, config, authed, link }
         where ${user.sub} in (w.mentor_id, w.mentee_id)
       `;
       const liveLink = (id: string) =>
-        `/v1/live-files/${signMediaToken(config.jwtSecret, id, user.tid, LINK_SECONDS, "live_file")}`;
+        `/v1/live-files/${signMediaToken(config.keys.media, id, user.tid, LINK_SECONDS, "live_file")}`;
       const row = (
         source: MyResource["source"],
         r: (typeof course)[number],

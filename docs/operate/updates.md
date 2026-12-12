@@ -36,7 +36,7 @@ The scripts check the checkout before anything else:
 
 ## What a portal update does
 
-1. Checks the shared keys in `/etc/academy/keys/` (it stops without them: update the console first).
+1. Checks the shared keys in `/etc/academy/keys/` (it stops without them: update the console first). Settings without `IDENTITY_PEPPER` get the value the API derived from `JWT_SECRET` so far, once (ADR 0619).
 2. Puts new folders onto the data folder.
 3. Waits for a maintenance window, if the console asks for that (below).
 4. Builds in the checkout. The running version keeps serving; a failed build changes nothing.

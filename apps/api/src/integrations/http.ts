@@ -4,6 +4,7 @@ import { lookup as dnsLookup, type LookupAddress } from "node:dns";
 import { lookup } from "node:dns/promises";
 import http from "node:http";
 import https from "node:https";
+import { thirdPartyTls } from "@academy/pq-tls";
 import { isIP, BlockList } from "node:net";
 import { Readable } from "node:stream";
 import { localDevelopment, type Config } from "../config.js";
@@ -274,7 +275,11 @@ function agentFor(protocol: string, allowPrivate: boolean, ca?: string): http.Ag
   let agent = agents.get(key);
   if (!agent) {
     const options = { keepAlive: true, lookup: checkedLookup(allowPrivate) as never };
-    agent = protocol === "https:" ? new https.Agent({ ...options, ...(trust ? { ca } : {}) }) : new http.Agent(options);
+    // TLS 1.3, the post-quantum hybrid first (ADR 0610).
+    agent =
+      protocol === "https:"
+        ? new https.Agent(thirdPartyTls({ ...options, ...(trust ? { ca } : {}) }))
+        : new http.Agent(options);
     agents.set(key, agent);
   }
   return agent;

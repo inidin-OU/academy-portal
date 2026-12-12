@@ -21,6 +21,7 @@ import * as catalog from "../catalog/repo.js";
 import { outboundFetch } from "../../integrations/http.js";
 import { openForPerson } from "../catalog/lifecycle.js";
 import { LTI, type LtiContext, type PlatformRow } from "./shared.js";
+import { LTI_TOKEN_ALGORITHMS } from "../../auth/jwt-algorithms.js";
 
 const AGS_ENDPOINT = "https://purl.imsglobal.org/spec/lti-ags/claim/endpoint";
 const DL_SETTINGS = "https://purl.imsglobal.org/spec/lti-dl/claim/deep_linking_settings";
@@ -107,7 +108,7 @@ async function verifiedLaunch(id_token: string, platform: PlatformRow, nonce: st
     ({ payload: claims } = await jwtVerify(id_token, platformKeys(platform.jwksUrl), {
       issuer: platform.issuer,
       audience: platform.clientId,
-      algorithms: ["RS256"],
+      algorithms: LTI_TOKEN_ALGORITHMS,
       maxTokenAge: "5m",
     }));
   } catch (err) {

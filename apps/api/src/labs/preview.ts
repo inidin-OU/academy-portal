@@ -1,3 +1,4 @@
+// The preview server of lab sessions: one host name per session, a ticket turned into a cookie, a tunnel to its port.
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import {
   createServer,
@@ -10,6 +11,7 @@ import {
 import type { Duplex } from "node:stream";
 import { pipeline } from "node:stream";
 import type { Config } from "../config.js";
+import type { PurposeKey } from "../crypto/purpose-keys.js";
 import type { Sql } from "../db/client.js";
 import type { LabSessions, SessionRow } from "./sessions.js";
 
@@ -25,13 +27,17 @@ interface Logger {
  * WebSockets, for development servers) through a tunnel to the session's port on its node.
  */
 
+/** The lab preview server's settings: its domain, port, keys and certificates. */
 export interface PreviewConfig {
   /** e.g. preview.academy.example.org; preview.localhost in development. */
   domain: string;
   port: number;
   /** https and __Host- cookies in production. */
   secure: boolean;
-  secret: string;
+  /** Signs the tickets and cookies (ADR 0619's lab preview key). */
+  secret: PurposeKey;
+  /** Names the projects' preview hosts (projectPreviewLabel); never changes. */
+  hostSecret: string;
   /** Origins of the web app that may show the preview in a frame. */
   frameAncestors: string[];
   /** Where its certificates come from; with `single` each project has one host and its own certificate (ADR 0186 addendum). */
@@ -39,7 +45,7 @@ export interface PreviewConfig {
   certSocket: string;
 }
 
-/** The preview's settings, when a preview domain is set. Its keys come from the server's secret. */
+/** The preview's settings, when a preview domain is set. Its keys come from the server's purpose keys (ADR 0619). */
 export function previewConfigOf(config: Config): PreviewConfig | null {
   const preview = config.labs.preview;
   if (!preview) return null;
@@ -47,7 +53,8 @@ export function previewConfigOf(config: Config): PreviewConfig | null {
     domain: preview.domain,
     port: preview.port,
     secure: config.env === "production",
-    secret: createHmac("sha256", config.jwtSecret).update("lab-preview").digest("hex"),
+    secret: config.keys.labPreview,
+    hostSecret: config.keys.labPreviewHosts,
     frameAncestors: config.corsOrigins,
     certificates: preview.certificates ?? "wildcard-manual",
     certSocket: preview.certSocket ?? "/run/academy-preview/certs.sock",
@@ -67,28 +74,31 @@ const cookieName = (secure: boolean) => (secure ? "__Host-academy_preview" : "ac
 
 function signed(
   kind: "ticket" | "cookie",
-  secret: string,
+  secret: PurposeKey,
   sessionId: string,
   seconds: number,
   now = Date.now(),
 ): string {
   const exp = Math.floor(now / 1000) + seconds;
-  return `${exp}.${mac(secret, `${kind}:${sessionId}:${exp}`)}`;
+  return `${exp}.${mac(secret.key, `${kind}:${sessionId}:${exp}`)}`;
 }
 
 /** True when the value was made for this session with this kind and is still valid. */
 export function checkSigned(
   kind: "ticket" | "cookie",
-  secret: string,
+  secret: PurposeKey,
   value: string | undefined,
   sessionId: string,
   now = Date.now(),
 ): boolean {
   const [exp, given] = (value ?? "").split(".");
   if (!exp || !given || Number(exp) * 1000 < now) return false;
-  const expected = Buffer.from(mac(secret, `${kind}:${sessionId}:${exp}`));
   const got = Buffer.from(given);
-  return expected.length === got.length && timingSafeEqual(expected, got);
+  // The preview key, and the old one while the switch's overlap lasts (ADR 0619).
+  return secret.accepted(now).some((key) => {
+    const expected = Buffer.from(mac(key, `${kind}:${sessionId}:${exp}`));
+    return expected.length === got.length && timingSafeEqual(expected, got);
+  });
 }
 
 /** The address the lab opens: the session's own host, with a ticket for a minute. */

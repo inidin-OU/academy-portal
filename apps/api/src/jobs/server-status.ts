@@ -1,5 +1,7 @@
+// This process's own checks for the console: its service check and its TLS handshakes' key exchange (ADR 0468, 0628).
 import { hostname } from "node:os";
 import { reportServices, SERVICE_CHECK_EVERY_MS } from "../ops/server-status.js";
+import { startHandshakeFlush } from "../ops/tls-handshakes.js";
 import type { JobContext } from "./context.js";
 
 /** This process's own service check: first after 30 seconds, then every SERVICE_CHECK_EVERY_MS. */
@@ -15,5 +17,7 @@ export function startServiceCheck({ services, log, config }: JobContext) {
   const sampleTimer = setInterval(sample, SERVICE_CHECK_EVERY_MS);
   sampleFirst.unref();
   sampleTimer.unref();
-  return { sampleFirst, sampleTimer };
+  // Its outgoing handshakes' key exchange, for the console's post-quantum overview (ADR 0628).
+  const handshakeTimer = startHandshakeFlush(services.sql, log);
+  return { sampleFirst, sampleTimer, handshakeTimer };
 }

@@ -24,6 +24,7 @@ import { forbidden, HttpError, notFound, parseBody } from "../../errors.js";
 import { attendanceActor, attendanceSheet, bookSessionLesson, confirmAttendance, sessionLesson } from "./attendance.js";
 import { canSee } from "./access.js";
 import * as repo from "./repo.js";
+import { LIVEKIT_WEBHOOK_ALGORITHMS } from "../../auth/jwt-algorithms.js";
 
 /** The CSV's headings and labels per language; IDs, numbers and times stay as they are. */
 const csvWords: Record<
@@ -333,7 +334,7 @@ export async function attendanceWebhookRoutes(app: FastifyInstance, { sql, rtc }
       const lk = rtc.byApiKey(String(decodeJwt(token).iss ?? ""));
       if (!lk) throw new Error("issuer");
       const { payload } = await jwtVerify(token, new TextEncoder().encode(lk.apiSecret), {
-        algorithms: ["HS256"],
+        algorithms: LIVEKIT_WEBHOOK_ALGORITHMS,
         issuer: lk.apiKey,
       });
       if (typeof payload.exp !== "number" || payload.sha256 !== createHash("sha256").update(raw).digest("base64"))

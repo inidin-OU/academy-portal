@@ -119,6 +119,8 @@ type ScormContext = {
   appOrigin: string;
   onContentHost: (req: FastifyRequest) => boolean;
   capabilityOf: (attemptId: string) => string;
+  /** Whether a capability is the attempt's: the current key's, or the old one's during the switch's overlap (ADR 0619). */
+  capabilityHolds: (attemptId: string, given: string) => boolean;
   available: () => void;
 };
 
@@ -137,8 +139,16 @@ export async function scormRoutes(
   const appOrigin = new URL(config.webUrl).origin;
   const onContentHost = (req: FastifyRequest) =>
     !!content && (req.headers.host ?? "").toLowerCase() === content.host.toLowerCase();
-  const capabilityOf = (attemptId: string) =>
-    createHmac("sha256", config.jwtSecret).update(`scorm-attempt:${attemptId}`).digest("base64url");
+  const capabilityUnder = (key: string, attemptId: string) =>
+    createHmac("sha256", key).update(`scorm-attempt:${attemptId}`).digest("base64url");
+  const capabilityOf = (attemptId: string) => capabilityUnder(config.keys.scormAttempt.key, attemptId);
+  const capabilityHolds = (attemptId: string, capability: string) => {
+    const given = Buffer.from(capability);
+    return config.keys.scormAttempt.accepted().some((key) => {
+      const expected = Buffer.from(capabilityUnder(key, attemptId));
+      return given.length === expected.length && timingSafeEqual(given, expected);
+    });
+  };
   const available = () => {
     if (!content) throw new HttpError(409, "scorm_unavailable", "SCORM packages are not set up on this platform yet");
   };
@@ -153,6 +163,7 @@ export async function scormRoutes(
     appOrigin,
     onContentHost,
     capabilityOf,
+    capabilityHolds,
     available,
   };
 
@@ -298,7 +309,7 @@ function registerLaunch(
         returning *
       `;
       const a = attempt!;
-      const token = signMediaToken(config.jwtSecret, pkg.id, user.tid, 4 * 3600, "scorm");
+      const token = signMediaToken(config.keys.media, pkg.id, user.tid, 4 * 3600, "scorm");
       const cmi: Record<string, string> = {
         "cmi._version": "3.4",
         "cmi.core.student_id": user.sub,
@@ -335,14 +346,12 @@ function registerLaunch(
 }
 
 /** What the package reports, and the attempts the player shows. */
-function registerCommits(app: FastifyInstance, { sql, authed, capabilityOf }: ScormContext) {
+function registerCommits(app: FastifyInstance, { sql, authed, capabilityHolds }: ScormContext) {
   /** What the package reported (LMSCommit / LMSFinish), relayed by the learning player. */
   app.put("/v1/scorm/attempts/:id", authed, async (req) => {
     const { id } = IdParams.parse(req.params);
     const body = parseBody(Commit, req.body);
-    const given = Buffer.from(body.capability);
-    const expected = Buffer.from(capabilityOf(id));
-    if (given.length !== expected.length || !timingSafeEqual(given, expected))
+    if (!capabilityHolds(id, body.capability))
       throw new HttpError(403, "forbidden", "this attempt belongs to another launch");
     const user = req.user;
     const attempt = await withTenant(sql, { tenantId: user.tid }, async (tx) => {

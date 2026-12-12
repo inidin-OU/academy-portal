@@ -1,7 +1,7 @@
 name: CI
 
 # The checks of the public repository on GitHub (ADR 0180): every pull request and every push to main
-# is formatted, linted, typechecked, built and tested (PostgreSQL 17 with pgvector, Redis), with the
+# is formatted, linted, typechecked, built and tested (PostgreSQL 18 with pgvector, Redis), with the
 # portal's smoke test, and its dependencies' licences and known vulnerabilities checked. It needs no
 # secret, no variable and no runner of its own: GitHub's hosted runner and public images only.
 # The maintainers' CI (.gitea/workflows/ci.yml) runs the same checks and some more: the choice of test
@@ -57,13 +57,13 @@ jobs:
       # The test setup drops and rebuilds the whole schema in one transaction, and the API tests run
       # in several workers, each with its own copy of the database (ADR 0360): more locks and
       # connections than the defaults. A database thrown away after the job needs no flush to disk.
-      - name: Start PostgreSQL 17 and Redis
+      - name: Start PostgreSQL 18 and Redis
         timeout-minutes: 5
         run: |
           docker run -d --name academy-redis -p 127.0.0.1:6379:6379 redis:7@sha256:2e3eb11462c4e3759e6972678dd051d150ff54b1e60714b3c33b701260172a90
           docker run -d --name academy-pg -p 127.0.0.1:5432:5432 \
             -e POSTGRES_USER=academy -e POSTGRES_PASSWORD=academy -e POSTGRES_DB=academy_test \
-            --shm-size=1g pgvector/pgvector:0.8.7-pg17@sha256:b513c48566e4777cd3370451400000c78eda6a08131d68f4c31d4a76f27bd8fd \
+            --shm-size=1g pgvector/pgvector:0.8.7-pg18-trixie@sha256:ab49524d18df7200b74ac9a475e1db6297fc1eb57da4c214c63d10ecc4b754fa \
             postgres -c max_locks_per_transaction=1024 -c max_connections=300 -c shared_buffers=256MB -c fsync=off -c synchronous_commit=off -c full_page_writes=off
           for i in $(seq 1 60); do
             # Over TCP: while the image initialises the database, its server listens on the socket only.
@@ -172,6 +172,16 @@ jobs:
         env:
           API_TEST_WORKERS: "4"
         run: pnpm test
+
+      # The runner's Ubuntu 24.04 has OpenSSL 3.0: the cases with an ML-DSA lab CA skip there. Here they run, with
+      # Debian 13's OpenSSL 3.5 (the image of .nvmrc's Node).
+      - name: Test the lab CA with OpenSSL 3.5
+        timeout-minutes: 10
+        run: |
+          docker run --rm --network host --user "$(id -u):$(id -g)" -e HOME=/tmp -e CI=true -e TEST_NEEDS_MLDSA=1 \
+            -e TEST_DATABASE_URL -e TEST_REDIS_URL -v "$PWD:$PWD" -w "$PWD/apps/api" \
+            node:26.14.0-trixie@sha256:7cac8c49096be811e6fd4b965ace0998580f863837b09ad882cc236c461ac48a \
+            node_modules/.bin/vitest run test/lab-ca-rotation.test.ts
 
       - name: Stop PostgreSQL and Redis
         if: always()

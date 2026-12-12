@@ -14,7 +14,7 @@
  *   RPO: writes the API had acknowledged that the promoted standby lacks.
  * The API is not restarted or reconfigured: it reconnects on its own.
  *
- * Needs root (it runs PostgreSQL as the postgres user) and the PostgreSQL 17
+ * Needs root (it runs PostgreSQL as the postgres user) and the PostgreSQL 18
  * server binaries. Uses ports 5442/5443/4100 and Redis DB 14.
  */
 import { spawn, execFileSync, type ChildProcess } from "node:child_process";
@@ -24,7 +24,8 @@ import { fileURLToPath } from "node:url";
 import postgres from "postgres";
 import { migrate } from "../src/db/migrate.js";
 
-const BIN = "/usr/lib/postgresql/17/bin";
+// The image's own major (root-tests.Dockerfile, PG_MAJOR), 18 where it says none.
+const BIN = `/usr/lib/postgresql/${process.env.PG_MAJOR || "18"}/bin`;
 const ROOT = "/tmp/academy-drill";
 const PRIMARY = { dir: join(ROOT, "primary"), port: 5442 };
 const STANDBY = { dir: join(ROOT, "standby"), port: 5443 };

@@ -1,3 +1,5 @@
+// First: TLS 1.3 and the post-quantum hybrid for every outgoing connection (ADR 0610).
+import "../commons/pq-tls-boot.js";
 import { loadConfig } from "../config.js";
 import { createSql } from "../db/client.js";
 import { describeRekey, rekeyConsoleSecrets } from "./console-keys.js";
@@ -18,7 +20,11 @@ try {
   console.log(
     describeRekey(
       direction,
-      await rekeyConsoleSecrets(sql, { masterKey: config.kmsMasterKey, consoleKey: config.consoleKmsKey }, direction),
+      await rekeyConsoleSecrets(
+        sql,
+        { masterKey: config.kmsMasterKey, consoleKey: config.consoleKmsKey, tenantOkms: config.tenantKeys.okms },
+        direction,
+      ),
     ),
   );
 } finally {

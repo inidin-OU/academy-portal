@@ -7,7 +7,7 @@
 # path once more with nothing new to deploy. One job per call:
 #
 #   native <system>  one machine (system: debian12, debian13, ubuntu2404, rocky9 or alma10) with the database
-#                    server on it (infra/ci/local-db.sh: PostgreSQL 17 with pgvector and Redis over TLS, as
+#                    server on it (infra/ci/local-db.sh: PostgreSQL 18 with pgvector and Redis over TLS, as
 #                    docs/operate/planning.md asks of it), the console first, then the portal (relay and lab,
 #                    LAB_NODES=internal), the console's --db-setup and --portal-settings; a lab node on a second
 #                    machine of the same system, paired in the private network through the portal's door, the
@@ -115,7 +115,7 @@ clone_public() { # machine, url, ref, folder
 }
 
 # SQL on the database on the portal's machine (its socket, as postgres; PGDG's tools on RHEL-like systems).
-psql_db() { docker exec -i -e PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/pgsql-17/bin "$portal" runuser -u postgres -- psql -d academy -XqtA -v ON_ERROR_STOP=1; }
+psql_db() { docker exec -i -e PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/pgsql-18/bin "$portal" runuser -u postgres -- psql -d academy -XqtA -v ON_ERROR_STOP=1; }
 q() { echo "$1" | psql_db 2>&1 || true; }
 
 # The installers' warnings (e2e-lib.sh warnings): listed, or with E2E_STRICT_WARNINGS=1 checked as on the
@@ -143,15 +143,15 @@ database_server() {
   if { cat "$keys/db-admin"; echo; cat "$keys/redis"; echo; } | docker exec -i "${direct[@]}" -e "DB_IP=$portal_ip" "$portal" bash /root/local-db.sh > "$keys/local-db.log" 2>&1; then
     ok "db: $(tail -1 "$keys/local-db.log")"
   else
-    tail -40 "$keys/local-db.log"; bad "db: PostgreSQL 17 and Redis on the portal's machine"; exit 1
+    tail -40 "$keys/local-db.log"; bad "db: PostgreSQL 18 and Redis on the portal's machine"; exit 1
   fi
   docker exec "$portal" cat /root/db-ca.crt > "$keys/db-ca.crt"
   admin_files "$portal"
   local v
   # Before the console there is no database academy yet: asked in postgres.
   v=$(echo "select current_setting('server_version_num')::int / 10000 || ' ' || current_setting('max_locks_per_transaction') || ' ' || (select count(*) from pg_available_extensions where name = 'vector')" |
-    docker exec -i -e PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/pgsql-17/bin "$portal" runuser -u postgres -- psql -d postgres -XqtA 2>&1 || true)
-  [ "$v" = "17 1024 1" ] && ok "db: PostgreSQL 17, max_locks_per_transaction 1024, pgvector there" || bad "db: $v"
+    docker exec -i -e PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin:/usr/pgsql-18/bin "$portal" runuser -u postgres -- psql -d postgres -XqtA 2>&1 || true)
+  [ "$v" = "18 1024 1" ] && ok "db: PostgreSQL 18, max_locks_per_transaction 1024, pgvector there" || bad "db: $v"
 }
 
 console_answers() { # machine; the lab node's address
@@ -166,7 +166,7 @@ DATA_DIR=none
 DB_HOST=$portal_ip
 DB_PORT=5432
 DB_NAME=academy
-DB_SSLMODE=require
+DB_SSLMODE=verify-full
 DB_SSL_CA_FILE=/etc/academy/db-ca.crt
 DB_ADMIN_USER=postgres
 DB_ADMIN_PASSWORD_FILE=/root/db-admin-password
@@ -187,7 +187,7 @@ INSTALL_MODE=native
 DB_HOST=$portal_ip
 DB_PORT=5432
 DB_NAME=academy
-DB_SSLMODE=require
+DB_SSLMODE=verify-full
 DB_CA_FILE=/etc/academy/db-ca.crt
 DB_ADMIN_USER=postgres
 DB_ADMIN_PASSWORD_FILE=/root/db-admin-password
@@ -555,7 +555,7 @@ cleanup() {
     else
       echo "== Logs (portal's machine)"
       docker exec "$portal" journalctl -u Academy-api -u academy-portal -u academy-relay -u academy-admin-api -u academy-admin -u nginx \
-        -u postgresql@17-main -u postgresql-17 -u redis-server -u redis -u valkey --no-pager -n 120 2>&1 | tail -120 || true
+        -u postgresql@18-main -u postgresql-18 -u redis-server -u redis -u valkey --no-pager -n 120 2>&1 | tail -120 || true
       echo "== Logs (lab node's machine)"
       docker exec "$lab" journalctl -u academy-lab-pair -u academy-lab-agent -u docker -u 'wg-quick@*' --no-pager -n 80 2>&1 | tail -80 || true
     fi

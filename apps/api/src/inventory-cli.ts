@@ -1,3 +1,5 @@
+// First: TLS 1.3 and the post-quantum hybrid for every outgoing connection (ADR 0610).
+import "./commons/pq-tls-boot.js";
 import { readFileSync } from "node:fs";
 import { hostname } from "node:os";
 import { fileURLToPath } from "node:url";

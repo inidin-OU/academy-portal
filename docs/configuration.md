@@ -2,9 +2,9 @@
 
 Generated from the settings schema in `apps/api/src/config.ts`; do not edit by hand. Regenerate with `corepack pnpm --filter @academy/api config:doc`.
 
-The API reads 158 settings from its environment (in production `/etc/Academy-api.env`). Annotated examples: [apps/api/.env.example](../apps/api/.env.example) for development, [deploy/api.env.example](../deploy/api.env.example) for a server, [deploy/connectors.env.example](../deploy/connectors.env.example) for the connector host. "↑ as above" marks a setting described together with the one above it.
+The API reads 161 settings from its environment (in production `/etc/Academy-api.env`). Annotated examples: [apps/api/.env.example](../apps/api/.env.example) for development, [deploy/api.env.example](../deploy/api.env.example) for a server, [deploy/connectors.env.example](../deploy/connectors.env.example) for the connector host. "↑ as above" marks a setting described together with the one above it.
 
-In production the API refuses to start without `JWT_SECRET` and `KMS_MASTER_KEY`, and with `AUTH_MODE=dev` or `LAB_ISOLATION=none`.
+In production the API refuses to start without `JWT_SECRET`, `IDENTITY_PEPPER` and `KMS_MASTER_KEY`, and with `AUTH_MODE=dev` or `LAB_ISOLATION=none`.
 
 These are what belongs to one server or deployment. What the platform's team changes (mail, payment providers, AI, the sign-in apps, the organisations' defaults, the lab policy, the source agent, the operator's addresses, the RTC targets …) is set in the admin console and kept in the database; the portal reads it live (ADR 0478; the console's `docs/configuration.md` lists the settings that were environment variables here).
 
@@ -23,7 +23,7 @@ These are what belongs to one server or deployment. What the platform's team cha
 | `PLATFORM_TIME_ZONE` | text | `Europe/Paris` | The platform's time zone, an IANA name (ADR 0535), for its own processes. The API sets it for Node and every database session and refuses to start on another zone, or on one that is no IANA name (src/time/platform-zone.ts, before this is read). Changing it: docs/time-zones.md. |
 | `REDIS_URL` | text | `redis://localhost:6379` | Redis for queues, rate limits and live events. |
 | `REDIS_TLS_CA_FILE` | text | – | The CA for Redis over TLS (rediss://) on a database server of its own (ADR 0428); only the Redis client trusts it. |
-| `JWT_SECRET` | text | a development value (refused in production) | Signs session tokens: at least 32 random characters, e.g. openssl rand -base64 48. Required in production. |
+| `JWT_SECRET` | text | a development value (refused in production) | The root secret: at least 32 random characters, e.g. openssl rand -base64 48. Required in production. The session tokens, signed links and cookies each use a key derived from it for their purpose (ADR 0619). |
 | `JWT_TTL` | text | `8h` | How long a session token lasts, e.g. 8h. |
 
 ## Sign-in and email
@@ -33,7 +33,7 @@ These are what belongs to one server or deployment. What the platform's team cha
 | `AUTH_MODE` | dev / standard | `dev` | dev: also allows password-less dev sign-in (never in production); standard: real sign-in methods only. |
 | `MAIL_SETTINGS_KEY` | text | – | The platform's mail is set in the admin console (Mail, its ADR 0002 and 0003; here ADR 0452 and 0455) and read live: one SMTP server or Microsoft 365, its secrets sealed with this key. The console makes it in /etc/academy/keys/mail-settings-key.env, which the API's unit reads after its settings (ADR 0481): no copy in the API's settings. SMTP_URL and M365_* are no longer read. |
 | `MAIL_FROM` | text | `Academy <no-reply@academy.local>` | Names the platform in texts and calendar invitations; the sender of mails is the console's Mail. |
-| `IDENTITY_PEPPER` | text | – | Secret for hashing emails in the global sign-in directory (defaults to one derived from JWT_SECRET). |
+| `IDENTITY_PEPPER` | text | – | Secret for hashing emails in the global sign-in directory, a key of its own (ADR 0619). Required in production: an older server without one gets the value it used so far written into its settings once by the update. |
 | `OAUTH_ENDPOINTS` | text | `{}` | Endpoint overrides per provider (sovereign clouds, GitHub Enterprise, test doubles): {"github":{"authorize":"…","token":"…","userinfo":"…","emails":"…"}}. |
 
 ## Web addresses and sign-up
@@ -65,6 +65,8 @@ These are what belongs to one server or deployment. What the platform's team cha
 | `FILES_OKMS_CLIENT_CERT` | text | – | ↑ as above |
 | `FILES_OKMS_CLIENT_KEY` | text | – | ↑ as above |
 | `FILES_OKMS_TOKEN_FILE` | text | – | ↑ as above |
+| `TENANT_KEY_SOURCE` | platform / okms | `platform` | What wraps the organisations' data keys (ADR 0618): `platform` (KMS_MASTER_KEY, the default) or `okms`, a service key in OVHcloud's KMS over the connection of FILES_OKMS_ENDPOINT, FILES_OKMS_ID and its sign-in (FILES_OKMS_CLIENT_CERT with FILES_OKMS_CLIENT_KEY, or FILES_OKMS_TOKEN_FILE); the key is TENANT_OKMS_KEY_ID (FILES_OKMS_KEY_ID when unset). The next update (or dist/crypto/tenant-keys-cli.js rewrap) wraps the existing keys anew; setting `platform` again moves them back. |
+| `TENANT_OKMS_KEY_ID` | text | – | ↑ as above |
 | `MAX_UPLOAD_BYTES` | number | `10 * 1024 * 1024 * 1024` | Training videos can be long: 10 GB by default (uploads stream to disk, never into memory). |
 | `ORG_DELETE_AFTER_EXPORT_DAYS` | number | `30` | Target days after the retrieval period for the operator to execute erasure (7–30; contractual maximum 30). |
 | `MEDIA_WORKERS` | number | `1` | Video processing jobs at the same time on this node (0: none). |
@@ -154,6 +156,7 @@ These are what belongs to one server or deployment. What the platform's team cha
 | `PUBLIC_WEB_URL` | text | `http://localhost:3000` | Public URL of the web app (LTI launches and deep linking land there). |
 | `ADMIN_CONSOLE_URL` | URL | – | The admin console's address (ADR 0261), only for the platform team's emails: a ticket in the platform's queue links there. install.sh sets it. Default: admin.<base> for a web app at portal.<base>, as the installers lay the hosts out, else admin.<PUBLIC_WEB_URL's host>. The portal's pages never link to it. |
 | `PASSKEY_RP_ID` | text | – | The passkeys' relying party: a host name, the web app's own or a parent domain of it (default: PUBLIC_WEB_URL's host). Keep it when the web app moves to a subdomain (academy.example.com → portal.academy.example.com), or every passkey made before stops working. |
+| `OIDC_ID_TOKEN_ALGORITHMS` | text | – | Comma-separated asymmetric JOSE algorithms company sign-in id_tokens may use (default RS*, PS*, ES*, EdDSA; ADR 0623). |
 | `PASSKEY_ORIGINS` | text | – | Comma-separated web addresses passkeys may be used from (default: PUBLIC_WEB_URL); each must be on PASSKEY_RP_ID. |
 | `PASSKEY_LEGACY_RP_ID` | text | – | After a move to new host names (ADR 0501): the passkeys' relying party before the move (the old PASSKEY_RP_ID, else the old web app's host). Passkeys made there keep working from PASSKEY_ORIGINS in browsers that know WebAuthn related origins: the old host serves /.well-known/webauthn naming them (deploy/update.sh, ACADEMY_LEGACY_HOSTS). New passkeys are made for PASSKEY_RP_ID. |
 | `LEGACY_API_URL` | URL | – | After a move to new host names (ADR 0501): the API's public address before the move, and the day of the move. A company sign-in made before it keeps sending its old redirect URI (or SAML addresses) to the identity provider until an administrator confirms the new one with a test sign-in, at most three months; the learning app's proofs for the old address count, and so do Teams tokens for it. Both or neither. |

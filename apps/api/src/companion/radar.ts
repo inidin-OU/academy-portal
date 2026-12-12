@@ -9,6 +9,7 @@ import type { CompanionNotice } from "@academy/contracts";
 import type { Sql, Tx } from "../db/client.js";
 import type { PersonKeyring } from "../crypto/person-keys.js";
 import type { Mailer } from "../mail/mailer.js";
+import type { UnsubscribeKeys } from "../crypto/purpose-keys.js";
 import { renderMail } from "../mail/templates.js";
 import { mailPortrait, withPortrait } from "../mail/mascot.js";
 import { asPerson, settingsOf, type Person } from "./memory.js";
@@ -294,11 +295,11 @@ export class CompanionRadar {
   }
 }
 
-/** Where the news email's links go: the portal, and the API's unsubscribe link signed with the server's secret. */
+/** Where the news email's links go: the portal, and the API's unsubscribe link signed with the unsubscribe key. */
 export interface NewsLinks {
   webUrl: string;
   apiUrl: string;
-  secret: string;
+  unsubscribe: UnsubscribeKeys;
 }
 
 /**
@@ -333,7 +334,7 @@ export async function mailNews(sql: Sql, mailer: Mailer, links: NewsLinks, p: Pe
       name: u.name,
       organisation: u.organisation,
       link: `${links.webUrl}/mentor`,
-      unsubscribe: unsubscribeLink(links.apiUrl, links.secret, p.userId, "course_recommendations", consentId),
+      unsubscribe: unsubscribeLink(links.apiUrl, links.unsubscribe, p.userId, "course_recommendations", consentId),
     });
     // The companion's face, as the person sees it in the portal (ADR 0373).
     await mailer.send(

@@ -3,7 +3,7 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { AuthResponse } from "@academy/contracts";
-import { nodeKeyPair, pgRelayStore, readTicket, unseal } from "@academy/relay-protocol";
+import { nodeKeyPair, pgRelayStore, publicKeyOf, readTicket, registeredKey, unseal } from "@academy/relay-protocol";
 import { loadConfig } from "../src/config.js";
 import {
   chargeRelaySessions,
@@ -287,14 +287,19 @@ describe("live sessions through our relay (ADR 0334)", () => {
     ).toEqual(expect.any(String));
   });
 
-  it("sends sessions only to an enabled node that beat recently and has room", async () => {
+  it("sends sessions only to an enabled node that beat recently, has room and a post-quantum key", async () => {
     await relayNode(ctx.services.sql);
-    const pub = nodeKeyPair().publicKey;
+    // What a node registers: the compact key (its ML-KEM key is looked up by hash, absent here).
+    const pub = registeredKey(nodeKeyPair().publicKey).compact;
+    // A node still on its X25519 key from before ADR 0610 (plain base64 SPKI).
+    const old = publicKeyOf(Buffer.from(nodeKeyPair().privateKey.split(".")[1]!, "base64url").toString("base64"));
     const made = await ctx.services.sql<{ id: string }[]>`
       insert into relay_nodes (name, region, public_url, capacity, public_key, enabled, active_sessions, last_seen_at) values
         (${`stale-${randomUUID().slice(0, 8)}`}, 'eu-test', 'wss://stale.academy.test', 10000, ${pub}, true, 0, now() - interval '2 minutes'),
         (${`off-${randomUUID().slice(0, 8)}`}, 'eu-test', 'wss://off.academy.test', 10000, ${pub}, false, 0, now()),
-        (${`full-${randomUUID().slice(0, 8)}`}, 'eu-test', 'wss://full.academy.test', 2, ${pub}, true, 2, now())
+        (${`full-${randomUUID().slice(0, 8)}`}, 'eu-test', 'wss://full.academy.test', 2, ${pub}, true, 2, now()),
+        (${`v1-${randomUUID().slice(0, 8)}`}, 'eu-test', 'wss://v1.academy.test', 10000, ${old}, true, 0, now()),
+        (${`nokem-${randomUUID().slice(0, 8)}`}, 'eu-test', 'wss://nokem.academy.test', 10000, ${pub}, true, 0, now())
       returning id`;
     try {
       for (let i = 0; i < 20; i++) {

@@ -56,6 +56,9 @@ declare -F ui_end >/dev/null || . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")
 # The shared keys' files (key_file, keys_take_over, keys_drop_copies …), read before any checkout moves.
 # shellcheck source=deploy/keys.sh
 . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/keys.sh"
+# The loud notice for a backup kept unsealed (unsealed_dump_notice, ADR 0623).
+# shellcheck source=deploy/dump-notice.sh
+. "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/dump-notice.sh"
 
 # The update's functions, in deploy/update/ beside this script, in this order (each part says what it holds).
 # Each is read whole when it is sourced, here, before main runs: a checkout that moves during the deploy
@@ -76,6 +79,8 @@ declare -F ui_end >/dev/null || . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")
 . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/update/sites.sh"
 # shellcheck source=deploy/update/git-health.sh
 . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/update/git-health.sh"
+# shellcheck source=deploy/edge-tls.sh
+. "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/edge-tls.sh"
 
 # Parsed in full before it runs, so a deploy that updates this file can't change it mid-run.
 main "$@"; exit $?

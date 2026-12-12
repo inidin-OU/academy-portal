@@ -13,6 +13,7 @@ import type { Keyring } from "../crypto/keyring.js";
 import type { Config } from "../config.js";
 import { clientCredentialsToken } from "../auth/graph.js";
 import { F_SECRET, directoryOf } from "../modules/sso/repo.js";
+import { MICROSOFT_TOKEN_ALGORITHMS } from "../auth/jwt-algorithms.js";
 import { answer, botHelp, botName, botWord, markdown, type BotPerson } from "../bot/ask.js";
 export { defaultBotFramework, type BotFrameworkEndpoints } from "./bot-endpoints.js";
 
@@ -84,6 +85,7 @@ export async function verifyActivityToken(
       const { payload } = await jwtVerify(token, keysOf(bf.keysUrl), {
         issuer: bf.issuer,
         audience: app.clientId,
+        algorithms: MICROSOFT_TOKEN_ALGORITHMS,
         clockTolerance: 300,
       });
       // The Bot Framework names the connector the activity came from; it must be the one we answer.
@@ -104,6 +106,7 @@ export async function verifyActivityToken(
           `https://sts.windows.net/${directory}/`,
         ],
         audience: app.clientId,
+        algorithms: MICROSOFT_TOKEN_ALGORITHMS,
         clockTolerance: 300,
       });
     }
