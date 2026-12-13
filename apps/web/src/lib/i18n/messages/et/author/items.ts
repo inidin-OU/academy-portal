@@ -3,6 +3,10 @@ import type en from "../../en/author/items";
 import type { Widen } from "../../../types";
 
 export default {
+  courseTitle: {
+    edit: "Muuda pealkirja",
+    hint: "Kehtib kohe kõikjal, kus kursust näidatakse. Juba väljastatud tunnistustele jääb vana pealkiri.",
+  },
   description: {
     title: "Kirjeldus",
     add: "Lisa kirjeldus",

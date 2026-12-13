@@ -3,6 +3,10 @@ import type en from "../../en/author/items";
 import type { Widen } from "../../../types";
 
 export default {
+  courseTitle: {
+    edit: "Titel bearbeiten",
+    hint: "Gilt sofort überall, wo der Kurs erscheint. Bereits ausgestellte Zertifikate behalten den alten Titel.",
+  },
   description: {
     title: "Beschreibung",
     add: "Beschreibung hinzufügen",

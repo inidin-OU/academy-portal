@@ -3,6 +3,10 @@ import type en from "../../en/author/items";
 import type { Widen } from "../../../types";
 
 export default {
+  courseTitle: {
+    edit: "Modifier le titre",
+    hint: "S’applique immédiatement partout où le cours apparaît. Les certificats déjà délivrés gardent l’ancien titre.",
+  },
   description: {
     title: "Description",
     add: "Ajouter une description",

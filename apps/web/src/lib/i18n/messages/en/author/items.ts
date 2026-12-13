@@ -1,6 +1,10 @@
 // Author: the course overview, items, access, topics and quizzes.
 
 export default {
+  courseTitle: {
+    edit: "Edit title",
+    hint: "Shown at once wherever the course appears. Certificates already issued keep the old title.",
+  },
   description: {
     title: "Description",
     add: "Add description",

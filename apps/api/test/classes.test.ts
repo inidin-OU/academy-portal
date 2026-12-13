@@ -129,6 +129,23 @@ describe("course access", () => {
     expect(await shown()).toBe("");
   });
 
+  it("teachers rename a course; its address stays and learners can't", async () => {
+    const owner = await signup(ctx.app);
+    const teacher = await addUser(ctx.app, owner, "trainer");
+    const ana = await addUser(ctx.app, owner, "student");
+    const { course } = await publishedCourse(teacher.token);
+    const url = `/v1/courses/${course.id}/settings`;
+
+    const renamed = (await call("PATCH", url, teacher.token, { title: "  Fire safety at work " })).json().course;
+    expect(renamed).toMatchObject({ title: "Fire safety at work", slug: course.slug, summary: course.summary });
+    expect((await call("GET", `/v1/courses/${course.id}`, ana.token)).json().course.title).toBe("Fire safety at work");
+
+    // Another setting leaves it; a title is never empty.
+    expect((await call("PATCH", url, teacher.token, { summary: "" })).json().course.title).toBe("Fire safety at work");
+    expect((await call("PATCH", url, teacher.token, { title: "   " })).statusCode).toBe(400);
+    expect((await call("PATCH", url, ana.token, { title: "Mine" })).statusCode).toBe(403);
+  });
+
   it("admins set a price and public listing; assigning requires a class or people", async () => {
     const owner = await signup(ctx.app);
     const { course } = await publishedCourse(owner.token);

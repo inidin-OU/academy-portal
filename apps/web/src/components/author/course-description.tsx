@@ -12,7 +12,8 @@ import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { useErrorText } from "@/lib/use-error-text";
 
-const LINK = "font-semibold text-teal-600 hover:underline disabled:opacity-50 dark:text-teal-400";
+/** A text button in the editor's header, for the title and the description. */
+export const HEADER_LINK = "font-semibold text-teal-600 hover:underline disabled:opacity-50 dark:text-teal-400";
 
 /** The description as learners read it, with its buttons. A change is live at once, like the cover. */
 export function CourseDescription({
@@ -66,11 +67,11 @@ export function CourseDescription({
         <MoreText text={course.summary} className="whitespace-pre-line text-slate-600 dark:text-slate-400" />
       )}
       <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-        <button type="button" onClick={open} disabled={busy} className={LINK} data-testid="edit-description">
+        <button type="button" onClick={open} disabled={busy} className={HEADER_LINK} data-testid="edit-description">
           {course.summary ? t("author.description.edit") : t("author.description.add")}
         </button>
         {course.summary && (
-          <button type="button" onClick={() => void remove()} disabled={busy} className={LINK}>
+          <button type="button" onClick={() => void remove()} disabled={busy} className={HEADER_LINK}>
             {t("author.description.delete")}
           </button>
         )}

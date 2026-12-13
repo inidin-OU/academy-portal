@@ -304,9 +304,9 @@ function registerLessons(app: FastifyInstance, { sql, authoring }: CatalogContex
   });
 }
 
-/** A course's settings: its description, who may take it, and whether and for how much it is listed publicly. */
+/** A course's settings: its title and description, who may take it, and whether and for how much it is listed publicly. */
 function registerSettings(app: FastifyInstance, { sql, authoring }: CatalogContext) {
-  /** The description, who may take the course, and whether it is offered on the public catalog (and for how much). */
+  /** The title, the description, who may take the course, and whether it is offered on the public catalog (and for how much). */
   app.patch("/v1/courses/:id/settings", authoring, async (req) => {
     const { id } = IdParams.parse(req.params);
     const body = parseBody(CourseSettingsRequest, req.body);
@@ -326,18 +326,22 @@ function registerSettings(app: FastifyInstance, { sql, authoring }: CatalogConte
         (body.priceCents !== undefined && body.priceCents !== null)
       )
         await refuseUnlessOpen(tx, id);
+      const [before] = await tx<{ title: string }[]>`select title from courses where id = ${id} for update`;
       const c = await repo.updateSettings(tx, id, body);
       if (!c) throw notFound("course");
-      const { summary, ...settings } = body;
+      const { title, summary, ...settings } = body;
       const entry = { tenantId: user.tid, actorId: user.sub, target: `course:${id}` };
       if (Object.keys(settings).length)
         await audit(tx, { ...entry, action: "course.settings_changed", details: settings });
+      if (title !== undefined)
+        await audit(tx, { ...entry, action: "course.renamed", details: { from: before?.title, to: title } });
       if (summary !== undefined) {
         // The log says that the description changed, not its whole text.
         await audit(tx, { ...entry, action: "course.description_changed", details: { removed: summary === "" } });
-        // The AI's index reads the description.
-        await appendEvent(tx, user.tid, "course.updated", { courseId: id }, `courses/${id}`);
       }
+      // The AI's index reads the title and the description.
+      if (title !== undefined || summary !== undefined)
+        await appendEvent(tx, user.tid, "course.updated", { courseId: id }, `courses/${id}`);
       return c;
     });
     return { course };

@@ -368,6 +368,7 @@ export default {
       course_registered: "Si è iscritto a un corso",
       course_settings_changed: "Ha cambiato chi può seguire un corso",
       course_description_changed: "Ha cambiato la descrizione di un corso",
+      course_renamed: "Ha rinominato un corso",
       integration_connected: "Ha collegato un servizio",
       integration_disconnected: "Ha scollegato un servizio",
       live_tutor_updated: "Ha modificato il tutor dal vivo di un corso",
