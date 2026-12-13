@@ -6,16 +6,20 @@ import { type QuestionType, type QuizQuestion } from "@academy/contracts";
 import { Button, Field, Input, Textarea } from "../ui";
 import { useI18n } from "@/lib/i18n";
 import { newId } from "./topics";
+import { OptionPicture } from "./question-media-editor";
 
 /** The options of a choice, true/false, order, match or listening question. */
 export function OptionFields({
   value,
   set,
   type,
+  courseId,
 }: {
   value: QuizQuestion;
   set: (patch: Partial<QuizQuestion>) => void;
   type: QuestionType;
+  /** With the course, choice answers may get a picture (ADR 0594). */
+  courseId?: string | undefined;
 }) {
   const { t } = useI18n();
   return (
@@ -56,6 +60,20 @@ export function OptionFields({
               set({ options: value.options.map((x) => (x.id === o.id ? { ...x, text: e.target.value } : x)) })
             }
           />
+          {courseId && (type === "choice" || type === "truefalse" || type === "listen") && (
+            <OptionPicture
+              courseId={courseId}
+              n={i + 1}
+              picture={o.picture}
+              onChange={(picture) =>
+                set({
+                  options: value.options.map((x) =>
+                    x.id === o.id ? { id: x.id, text: x.text, ...(picture ? { picture } : {}) } : x,
+                  ),
+                })
+              }
+            />
+          )}
           {type === "match" && (
             <Input
               value={o.match ?? ""}

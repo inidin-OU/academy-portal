@@ -1,5 +1,6 @@
 /** Quiz question schemas, learner-safe views and scoring for written and spoken answers. */
 import { z } from "zod";
+import { QuestionMedia, QuestionPicture } from "./question-media";
 
 /**
  * Kinds of questions (ADR 0050). Questions without a kind are multiple choice. All kinds keep
@@ -65,13 +66,18 @@ export const QuizQuestion = z
   .object({
     id: z.string().min(1).max(64),
     type: QuestionType.optional(),
+    /** The question's words; **bold**, *italic* and `code` are shown as such (ADR 0594). */
     prompt: z.string().min(1).max(1000),
+    /** A picture, code example or diagram shown with the question (ADR 0594). */
+    media: QuestionMedia.optional(),
     options: z
       .array(
         z.object({
           id: z.string().min(1).max(64),
           text: z.string().min(1).max(500),
           match: z.string().min(1).max(500).optional(),
+          /** An answer's picture: the answers are then shown as picture tiles (ADR 0594). */
+          picture: QuestionPicture.optional(),
         }),
       )
       .max(8),
@@ -144,8 +150,10 @@ export interface PublicQuestion {
   id: string;
   type?: QuestionType;
   prompt: string;
-  /** For order questions in a shuffled order; for match questions the left sides. */
-  options: { id: string; text: string }[];
+  /** A picture, code example or diagram shown with the question (ADR 0594). */
+  media?: QuestionMedia;
+  /** For order questions in a shuffled order; for match questions the left sides. An answer may have a picture. */
+  options: { id: string; text: string; picture?: QuestionPicture }[];
   multiple: boolean;
   /** Match questions: the right sides, shuffled. */
   matches?: string[];
@@ -169,7 +177,7 @@ export function shuffled<T>(list: T[]): T[] {
 /** Builds the learner-facing view without exposing answer keys or unreleased feedback. */
 export function toPublicQuestion(q: QuizQuestion): PublicQuestion {
   const type = q.type ?? "choice";
-  const options = q.options.map((o) => ({ id: o.id, text: o.text }));
+  const options = q.options.map((o) => ({ id: o.id, text: o.text, ...(o.picture ? { picture: o.picture } : {}) }));
   const base: PublicQuestion = {
     id: q.id,
     prompt: q.prompt,
@@ -177,6 +185,7 @@ export function toPublicQuestion(q: QuizQuestion): PublicQuestion {
     multiple: type === "choice" && q.correctOptionIds.length > 1,
   };
   if (q.type) base.type = q.type;
+  if (q.media) base.media = q.media;
   // The given order would be the answer.
   if (type === "order") base.options = shuffled(options);
   if (type === "match") base.matches = shuffled(q.options.map((o) => o.match ?? ""));

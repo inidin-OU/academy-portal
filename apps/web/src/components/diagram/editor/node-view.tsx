@@ -2,11 +2,12 @@
 
 /** A node on the canvas: its shape in its colour, icon and text, and the chips of its info card. */
 
-import { useContext, type ReactNode } from "react";
+import { useContext, type ContextType, type ReactNode } from "react";
 import { Handle, NodeResizer, Position, type NodeProps } from "@xyflow/react";
 import { type DiagramShape } from "@academy/contracts";
 import { useI18n } from "@/lib/i18n";
-import { Icon, PALETTE, isIcon } from "../look";
+import { Icon, isIcon } from "../look";
+import { DiagramPalette } from "../palette";
 import { BACKDROP, PRIO } from "../model";
 import { Chip, DONE, PRIO_STYLE } from "../panels";
 import { ShapeNode, Live } from "./flow-model";
@@ -26,11 +27,17 @@ export const soft = (hex: string, alpha: string) => (hex.startsWith("#") && hex.
 const useLive = () => useContext(Live);
 
 /** What a node shows besides its shape: its state by the SmartRules, its figure, and its frame's colour. */
-function lookOf(id: string, data: ShapeNode["data"], selected: boolean, live: ReturnType<typeof useLive>) {
+function lookOf(
+  id: string,
+  data: ShapeNode["data"],
+  selected: boolean,
+  live: ReturnType<typeof useLive>,
+  palette: ContextType<typeof DiagramPalette>,
+) {
   const { values, rules } = live;
   const back = BACKDROP.has(data.shape);
   const done = !back && rules.done && data.status === "done" && data.color !== "navy" && data.color !== "teal";
-  const p = done ? DONE : PALETTE[data.color];
+  const p = done ? DONE : palette[data.color];
   const result = values.get(id);
   const counted = Boolean(data.formula?.trim()) || data.cost != null;
   const value = result?.value ?? null;
@@ -256,7 +263,8 @@ function NodeBox({
 export function ShapeNodeView({ id, data, selected }: NodeProps<ShapeNode>) {
   const live = useLive();
   const { readOnly } = live;
-  const look = lookOf(id, data, selected, live);
+  // In a course, the course design's colours (ADR 0598).
+  const look = lookOf(id, data, selected, live, useContext(DiagramPalette));
   const { back, p } = look;
   const chips = hasChips(data, look);
   const resizer = (

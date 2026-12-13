@@ -262,6 +262,10 @@ export class CourseTranslationRunner {
       summary: heads[1]!.slice(0, 2000),
       createdBy: job.createdBy,
     });
+    // The translation looks like its source: the same design (ADR 0590).
+    await tx`
+      update courses c set design_id = s.design_id, design = s.design
+      from courses s where c.id = ${created.id} and s.id = ${job.sourceCourseId}`;
     await appendEvent(
       tx,
       job.tenantId,

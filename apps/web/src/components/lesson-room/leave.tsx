@@ -17,7 +17,7 @@ export function LeaveButton({ cmi5, courseId }: { cmi5: ReturnType<typeof useCmi
       onClick={() => void cmi5.exit()}
       disabled={cmi5.busy}
       title={t("launch.fromLms")}
-      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-teal-500 px-3 text-sm font-medium text-[#06211f] hover:bg-teal-600 hover:text-white disabled:opacity-60"
+      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-teal-500 px-3 text-sm font-medium text-course-on-accent hover:bg-teal-600 hover:text-white disabled:opacity-60"
     >
       <Icon name="leave" className="size-4" />
       <span className="max-sm:sr-only">{cmi5.busy ? t("launch.exiting") : t("launch.exit")}</span>
@@ -26,7 +26,7 @@ export function LeaveButton({ cmi5, courseId }: { cmi5: ReturnType<typeof useCmi
     <Link
       href={`/courses/${courseId}`}
       aria-label={t("learn.room.leave")}
-      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-[#eef3fa] px-3 text-sm font-medium hover:bg-[#dbe5f3]"
+      className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-course-soft px-3 text-sm font-medium hover:bg-course-soft-hover"
     >
       <Icon name="leave" className="size-4" />
       <span className="max-sm:sr-only">{t("learn.room.leave")}</span>

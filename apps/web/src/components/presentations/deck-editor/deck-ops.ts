@@ -1,13 +1,12 @@
 // Pure operations of the deck editor: new items and slides, where they go, and arranging, deleting and
 // copying what is on the canvas. Each takes a deck (or an item) and returns a new one; nothing else changes.
 import {
-  applyDesign,
+  deckWithDesign,
   richText,
   type CanvasDeck,
   type DeckFrame,
   type DeckItem,
   type RichNode,
-  type SlideDesign,
 } from "@academy/contracts";
 import {
   PASTELS,
@@ -178,19 +177,8 @@ export function withoutDesign(base: CanvasDeck): CanvasDeck {
   return { ...base, design: undefined, items };
 }
 
-/** The deck under a design: slides of the path without a role become the title slide (the first) and content slides. */
-export function withDesign(base: CanvasDeck, design: SlideDesign): CanvasDeck {
-  const first = base.path[0];
-  const roled: CanvasDeck = {
-    ...base,
-    items: base.items.map((i) =>
-      i.type === "frame" && !i.role && i.shape === "rect" && base.path.includes(i.id)
-        ? { ...i, role: i.id === first ? "title" : "content" }
-        : i,
-    ),
-  };
-  return applyDesign(roled, design);
-}
+/** The deck under a design (in the contracts, so the server puts a course's decks under its design too, ADR 0595). */
+export const withDesign = deckWithDesign;
 
 /** A new frame, text box or shape in the middle of the view. */
 export function newItem(

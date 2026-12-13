@@ -1,9 +1,11 @@
 "use client";
+// Assignments: the learner's panel in the lesson room (on the course's card, ADR 0598), a graded answer, the editor.
 
 import { AiFileBadge, AiUploadCheck } from "@/components/ai-upload";
 import { useCallback, useEffect, useState } from "react";
 import type { AssignmentContent, SubmissionView } from "@academy/contracts";
-import { Badge, Button, Card, ErrorText, Field, Input, Textarea } from "@/components/ui";
+import { Badge, Button, ErrorText, Field, Input, Textarea } from "@/components/ui";
+import { CourseCard } from "@/components/course-look";
 import { MarkdownEditor } from "@/components/markdown-editor";
 import { Markdown } from "@/components/markdown";
 import { api, apiUrl } from "@/lib/api";
@@ -106,7 +108,7 @@ export function AssignmentPanel({
   }
 
   return (
-    <Card className="space-y-4">
+    <CourseCard className="space-y-4">
       {content.instructions && (
         <Markdown mascot className="min-w-0 break-words">
           {content.instructions}
@@ -115,7 +117,7 @@ export function AssignmentPanel({
       {content.rubric.length > 0 && (
         <div className="text-sm">
           <p className="font-medium">{t("learn.assignment.rubric")}</p>
-          <ul className="list-disc pl-5 text-slate-600 dark:text-slate-400">
+          <ul className="list-disc pl-5 text-course-text-soft">
             {content.rubric.map((c) => (
               <li key={c.id}>
                 {c.criterion} ({t("learn.assignment.max", { n: c.maxPoints })})
@@ -142,12 +144,12 @@ export function AssignmentPanel({
           </Button>
         </div>
       )}
-      {latest?.status === "submitted" && <p className="text-sm text-slate-500">{t("learn.assignment.waiting")}</p>}
+      {latest?.status === "submitted" && <p className="text-sm text-course-muted">{t("learn.assignment.waiting")}</p>}
       {submissions?.map((s) => (
         <SubmissionResult key={s.id} s={s} rubric={content.rubric} />
       ))}
       <ErrorText error={error} />
-    </Card>
+    </CourseCard>
   );
 }
 

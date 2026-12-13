@@ -8,7 +8,8 @@ import { useTopic } from "@/lib/realtime";
 import { useI18n } from "@/lib/i18n";
 import { useErrorText } from "@/lib/use-error-text";
 import { CodeEditor } from "./collab/text-editor";
-import { Badge, Button, Card, ErrorText, Field, Textarea } from "./ui";
+import { Badge, Button, ErrorText, Field, Textarea } from "./ui";
+import { CourseCard } from "./course-look";
 import { Markdown } from "./markdown";
 
 /** Output of one sandbox run: tests (for submissions), stdout and stderr. */
@@ -207,17 +208,17 @@ export function LabRunner({
   return (
     <div className="space-y-4">
       {lab.instructions && (
-        <Card>
-          <Markdown mascot className="min-w-0 break-words text-slate-700 dark:text-slate-300">
+        <CourseCard>
+          <Markdown mascot className="min-w-0 break-words">
             {lab.instructions}
           </Markdown>
-          <p className="mt-3 text-xs text-slate-500">
+          <p className="mt-3 text-xs text-course-muted">
             {labLanguageNames[lab.language]} · {t("learn.lab.hiddenChecks", { count: lab.testCount })} ·{" "}
             {t("learn.lab.timeLimit", { seconds: lab.timeoutMs / 1000 })}
           </p>
-        </Card>
+        </CourseCard>
       )}
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+      <div className="overflow-hidden rounded-course border border-course-card-line bg-course-surface">
         <CodeEditor
           language={lab.language}
           initial={initial}
@@ -234,7 +235,7 @@ export function LabRunner({
         />
       </div>
       <details className="text-sm">
-        <summary className="cursor-pointer text-slate-600 dark:text-slate-400">{t("learn.lab.stdin")}</summary>
+        <summary className="cursor-pointer text-course-text-soft">{t("learn.lab.stdin")}</summary>
         <div className="mt-2">
           <Field label={t("learn.lab.stdinLabel")} hint={t("learn.lab.stdinHint")}>
             <Textarea

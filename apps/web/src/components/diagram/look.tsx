@@ -1,6 +1,6 @@
 /** Defines diagram drawing styles, tools and the set of available starter documents. */
 import type { ReactNode } from "react";
-import type { DiagramColor, DiagramDocInput, DiagramEdgeKind, DiagramType } from "@academy/contracts";
+import type { DiagramDocInput, DiagramEdgeKind, DiagramType } from "@academy/contracts";
 import {
   kanbanStarter,
   fishboneStarter,
@@ -20,20 +20,7 @@ import {
 } from "./starters/starters-b";
 import type { T } from "./starters/common";
 export { SIZE } from "./shape-size";
-
-/** Fill, border and text of each node colour: the Academy's navy and teal, plus soft tints. */
-export const PALETTE: Record<DiagramColor, { fill: string; stroke: string; text: string }> = {
-  white: { fill: "#ffffff", stroke: "#cdd7e4", text: "#1b2a44" },
-  navy: { fill: "#1a3865", stroke: "#1a3865", text: "#ffffff" },
-  teal: { fill: "#0e8c88", stroke: "#0e8c88", text: "#ffffff" },
-  navySoft: { fill: "#eef3fa", stroke: "#9db5d9", text: "#1b2a44" },
-  tealSoft: { fill: "#e6f7f6", stroke: "#86d1cc", text: "#0b4f4d" },
-  amber: { fill: "#fdf3e1", stroke: "#e7c387", text: "#5c3d0a" },
-  rose: { fill: "#fcebea", stroke: "#ebb1ac", text: "#6b1f1a" },
-  violet: { fill: "#f1edfb", stroke: "#c6b6ee", text: "#3b2a73" },
-  slate: { fill: "#eef2f7", stroke: "#b8c4d4", text: "#34425a" },
-  sticky: { fill: "#fff4b8", stroke: "#e5cf5f", text: "#4a3f06" },
-};
+export { PALETTE } from "./palette";
 
 /** How lines run in each kind of diagram. */
 export const PATH: Record<DiagramType, "bezier" | "step" | "straight"> = {

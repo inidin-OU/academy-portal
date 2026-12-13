@@ -1,9 +1,11 @@
 "use client";
+// The lesson form's parts by type: the editors of each kind of lesson, the video's Studio choice and the actions.
 
 import { AssignmentEditor } from "@/components/assignments";
 import { PolicyEditor } from "@/components/policies";
 import { ScormImport } from "@/components/scorm-player";
 import { ExternalLearningEditor } from "@/components/external-learning";
+import { ReadingPictureField } from "@/components/author/reading-picture";
 import { MarkdownEditor } from "@/components/markdown-editor";
 import { SessionContentPicker } from "@/components/live-attendance";
 import { authorableLearningObjectTypes, type LearningObjectType } from "@academy/contracts";
@@ -65,7 +67,7 @@ export function TypeTitleFields({ v }: { v: View }) {
 
 /** The editors of an assignment, a policy, SCORM, an external tool, and a reading. */
 export function TypeEditors({ v }: { v: View }) {
-  const { module, item, type, body, setBody, assignment, setAssignment, policy, setPolicy, t } = v;
+  const { module, item, type, body, setBody, picture, setPicture, assignment, setAssignment, policy, setPolicy, t } = v;
   return (
     <>
       {type === "assignment" && <AssignmentEditor value={assignment} onChange={setAssignment} />}
@@ -83,9 +85,19 @@ export function TypeEditors({ v }: { v: View }) {
           <p>{t("standards.saveFirst")}</p>
         ))}
       {type === "reading" && (
-        <Field label={t("author.item.text")} hint={t("author.format.hint")}>
-          <MarkdownEditor rows={14} maxLength={100_000} value={body} onChange={setBody} course={module.courseId} />
-        </Field>
+        <>
+          <ReadingPictureField courseId={module.courseId} value={picture} onChange={setPicture} />
+          <Field label={t("author.item.text")} hint={t("author.format.hint")}>
+            <MarkdownEditor
+              rows={14}
+              maxLength={100_000}
+              value={body}
+              onChange={setBody}
+              course={module.courseId}
+              stagePicture={picture}
+            />
+          </Field>
+        </>
       )}
     </>
   );

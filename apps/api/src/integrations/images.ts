@@ -21,12 +21,15 @@ export function decodeProviderPicture(provider: string, value: unknown, maxBytes
 
 /**
  * The trainer's words, framed for a realistic course cover. No text in the picture: models still
- * misspell it, and the course title is shown next to the cover anyway.
+ * misspell it, and the course title is shown next to the cover anyway. `colours`: the course design's main and
+ * accent colour, so the picture suits the course's look (ADR 0599).
  */
-export const coverPrompt = (description: string) =>
+export const coverPrompt = (description: string, colours: string[] = []) =>
   `Realistic, high-quality photograph for the cover of an online training course: ${description}. ` +
   "Authentic people of diverse backgrounds where people appear, natural light, modern and friendly learning or work setting, " +
-  "sharp focus, wide 16:9 composition. No text, no letters, no logos, no watermarks.";
+  "sharp focus, wide 16:9 composition. " +
+  (colours.length ? `Subtle colour accents that go with ${colours.join(" and ")}. ` : "") +
+  "No text, no letters, no logos, no watermarks.";
 
 /** Downloads a picture from a provider's address, at most MAX_PICTURE_BYTES. */
 export async function downloadPicture(provider: string, url: string): Promise<Buffer> {

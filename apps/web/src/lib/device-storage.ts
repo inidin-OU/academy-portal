@@ -1,5 +1,5 @@
 "use client";
-
+// What the portal keeps on this device: choices for the browser session, remembered longer per group when asked.
 import { useEffect, useState } from "react";
 
 /**
@@ -25,7 +25,7 @@ const GROUP_KEYS: Record<DeviceGroup, readonly string[]> = {
   // The language one reads the captions in, and whether they show over the stage.
   captions: ["academy.live.captionLanguage", "academy.live.captionsShown"],
   // The portal's language, the lesson's side panel and its tab.
-  display: ["academy.locale", "academy.lesson.panel", "academy.lesson.tab"],
+  display: ["academy.locale", "academy.lesson.panel", "academy.lesson.tab", "academy.lesson.simple"],
 };
 /** Keys with an id in them: the canvas opened last in a creative room. */
 const GROUP_PREFIXES: Partial<Record<DeviceGroup, readonly string[]>> = {

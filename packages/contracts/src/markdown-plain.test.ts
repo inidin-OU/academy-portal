@@ -75,4 +75,9 @@ describe("Markdown as plain text", () => {
     expect(markdownWords("## Title\n\n- **one** two\n\n| a | b |\n| --- | --- |")).toBe(5);
     expect(markdownWords("")).toBe(0);
   });
+
+  it("drops a callout's marker but keeps its words (ADR 0592)", () => {
+    expect(markdownToPlain("> [!TIP]\n> Four words.")).toBe("Four words.");
+    expect(markdownToPlain("> [!WARNING] Back up first.")).toBe("Back up first.");
+  });
 });

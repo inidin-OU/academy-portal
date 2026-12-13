@@ -27,6 +27,7 @@ import { RoomFooter } from "./lesson-room/footer";
 import { RoomHeader } from "./lesson-room/header";
 import { LeaveButton } from "./lesson-room/leave";
 import { LessonStage } from "./lesson-room/stage";
+import { courseShown, roomLookStyle, useSimpleView } from "./course-look";
 import { sideTabsOf, tabContentOf } from "./lesson-room/tabs";
 
 /** Where a lesson starts: ?t= (from search results) wins over the saved resume position; ?slide= counts from 1. */
@@ -50,14 +51,14 @@ interface Waiting {
 function waitingElement(t: I18n["t"], { shellRef, leave, error, found }: Waiting) {
   return (
     <RoomShell shellRef={shellRef}>
-      <header className="flex h-16 shrink-0 items-center gap-3 border-b border-[#e1e8f3] bg-white px-3 sm:px-5">
+      <header className="flex h-16 shrink-0 items-center gap-3 border-b border-course-line bg-course-surface px-3 sm:px-5">
         <div className="flex-1" />
         {leave}
       </header>
       <div className="grid flex-1 place-items-center p-4">
         <p
           role={error || found ? "alert" : "status"}
-          className={`rounded-xl bg-white px-5 py-3 text-sm shadow ${error || found ? "text-red-700" : "text-[#5b6b84]"}`}
+          className={`rounded-xl bg-course-surface px-5 py-3 text-sm shadow ${error || found ? "text-red-700" : "text-course-muted"}`}
         >
           {error ?? (found ? t("learn.notInCourse") : t("common.loading"))}
         </p>
@@ -91,7 +92,7 @@ function cmi5Banner(error: string | null) {
       <div className="pointer-events-none absolute inset-x-0 top-20 z-20 flex justify-center px-3">
         <p
           role="alert"
-          className="pointer-events-auto max-w-xl rounded-xl border border-[#e1e8f3] bg-white px-4 py-2.5 text-sm text-red-700 shadow-[0_8px_30px_rgba(26,56,101,0.15)]"
+          className="pointer-events-auto max-w-xl rounded-xl border border-course-line bg-course-surface px-4 py-2.5 text-sm text-red-700 shadow-course-float"
         >
           {error}
         </p>
@@ -149,6 +150,7 @@ export function LessonRoom({ base = "/learn", guest = false }: { base?: "/learn"
   const [monitorFull, toggleMonitor] = useMonitorFullscreen(shellRef);
   const [tab, setTab] = useStoredState<string>("academy.lesson.tab", "course");
   const [sidebar, setSidebarState] = useState(true);
+  const [simple, setSimple] = useSimpleView();
   // Kept on wide screens (this session, on this device only when asked: ADR 0314); on phones and
   // small tablets the panel starts closed, over the stage.
   useEffect(() => {
@@ -283,7 +285,8 @@ export function LessonRoom({ base = "/learn", guest = false }: { base?: "/learn"
   const stage = (
     <LessonStage
       lo={lo}
-      course={course}
+      // In the simple view diagrams keep the Academy's colours too (ADR 0600).
+      course={courseShown(course, simple)}
       guest={guest}
       video={video}
       startMs={startMs}
@@ -300,7 +303,7 @@ export function LessonRoom({ base = "/learn", guest = false }: { base?: "/learn"
   );
 
   return (
-    <RoomShell shellRef={shellRef}>
+    <RoomShell shellRef={shellRef} look={roomLookStyle(course.design, simple)}>
       <RoomHeader
         lo={lo}
         course={course}
@@ -318,6 +321,8 @@ export function LessonRoom({ base = "/learn", guest = false }: { base?: "/learn"
         toggleMonitor={toggleMonitor}
         sidebar={sidebar}
         setSidebar={setSidebar}
+        simple={simple}
+        setSimple={setSimple}
         leave={leave}
       />
 
@@ -335,7 +340,7 @@ export function LessonRoom({ base = "/learn", guest = false }: { base?: "/learn"
           id="learn-side"
           aria-label={t("learn.layout.panel")}
           hidden={!sidebar}
-          className="absolute inset-y-3 right-3 z-20 flex w-[min(380px,calc(100%-1.5rem))] flex-col overflow-hidden rounded-2xl border border-[#e1e8f3] bg-white shadow-[0_4px_24px_rgba(26,56,101,0.12)] lg:static lg:z-auto lg:w-[380px] lg:shrink-0"
+          className="absolute inset-y-3 right-3 z-20 flex w-[min(380px,calc(100%-1.5rem))] flex-col overflow-hidden rounded-course border border-course-card-line bg-course-surface shadow-course-panel lg:static lg:z-auto lg:w-[380px] lg:shrink-0"
         >
           <SideTabs tabs={sideTabs} value={sideTab} onChange={setTab} label={t("learn.layout.panel")} />
           <div id="live-side-panel" role="tabpanel" aria-labelledby={`live-tab-${sideTab}`} className="min-h-0 flex-1">

@@ -1,3 +1,4 @@
+// The system prompts of the Academy's AI features: what each model is told to do, and the rules they share.
 import { redact } from "./gateway.js";
 import { MOOD_RULE } from "./mood.js";
 
@@ -270,8 +271,9 @@ export function conflictBlock(
     .join("\n\n");
 }
 
+/** The AI lesson writer's brief: one lesson from the organisation's documents, in the course design's Markdown. */
 export const COURSE_LESSON_SYSTEM = `You write one lesson of an internal training course from the organisation's own documents, given as numbered search results. You get the course, the lesson's title and learning objective, and the audience.
 
 ${RULES.data("The search results")} ${RULES.evidence}
 
-Write the lesson's text in Markdown: a short introduction, then sections with ## headings (### inside a section), lists for steps, and a short summary at the end. Use only what the lesson view shows: ## and ### headings, **bold**, *italic*, lists, > quotes, \`code\`, code blocks and tables; no # heading and no HTML. Do not repeat the lesson's title as a heading. Every statement of fact, rule, amount, deadline or step must come from the material and carry its source as [n], the number of the search result (several as [1][3]). Leave out what the material does not say; never fill gaps from general knowledge, and say plainly when the material leaves something open. Write for the audience, in plain language, in the requested language. When questions are asked for, write that many multiple-choice questions that check the learning objective, each answerable from the lesson, with two to five options, the correct ones by their index from 0, and a short explanation; otherwise return no questions.`;
+Write the lesson's text in Markdown: a short introduction, then sections with ## headings (### inside a section), lists for steps, and a short summary at the end. Use only what the lesson view shows: ## and ### headings, **bold**, *italic*, lists, > quotes, \`code\`, code blocks and tables; no # heading and no HTML. Name the language after the opening fence of every code block (\`\`\`python). Where the material gives a tip, a warning or something to remember, you may set it apart as a callout: a > quote whose first line is only [!TIP], [!WARNING], [!NOTE], [!IMPORTANT] or [!CAUTION]; use them sparingly, at most one per section. A question about code may hold that code as a code block in its words. Do not repeat the lesson's title as a heading. Every statement of fact, rule, amount, deadline or step must come from the material and carry its source as [n], the number of the search result (several as [1][3]). Leave out what the material does not say; never fill gaps from general knowledge, and say plainly when the material leaves something open. Write for the audience, in plain language, in the requested language. When questions are asked for, write that many multiple-choice questions that check the learning objective, each answerable from the lesson, with two to five options, the correct ones by their index from 0, and a short explanation; otherwise return no questions.`;
