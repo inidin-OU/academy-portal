@@ -143,6 +143,36 @@ export default {
         unknown: "sconosciuto",
       },
     },
+    securityBuild: {
+      title: "Stato di sicurezza",
+      build: "Crea stato di sicurezza",
+      hint: "Una nuova versione con la ricetta della più recente, con ogni base fissata nel Dockerfile portata alla build più recente con lo stesso tag. I vostri nodi che hanno l'immagine la compilano accanto alla versione in esecuzione, senza cache, così la ricetta scarica i pacchetti di oggi. Appena un nodo segnala la build, la sorveglianza di sicurezza della piattaforma la controlla e mostra qui quale rilevamento corregge. Nulla viene adottato da solo.",
+      confirm:
+        "Una nuova versione di {key} sulle build più recenti delle sue basi. I vostri nodi la compilano accanto alla versione in esecuzione; i nuovi corsi mantengono la versione attuale finché non la adottate su tutti i nodi.",
+      version: "v{number} da v{from}, richiesta {at}",
+      bases: "Basi aggiornate: {bases}",
+      noBases:
+        "Nessuna base aggiornata (nessuna fissata o nessuna build più recente); compilata senza cache scarica comunque i pacchetti di oggi.",
+      states: {
+        waiting: "attende la compilazione",
+        building: "in compilazione",
+        built: "compilata, non adottata",
+        failed: "compilazione non riuscita",
+        assigned: "adottata, in compilazione",
+        active: "la esegue",
+      },
+      unchecked: "Non ancora controllata: la piattaforma la controlla appena un nodo segnala la build.",
+      checked: "Controllata {at} su {count, plural, one {# nodo} other {# nodi}}.",
+      checkError: "Il controllo non è riuscito; la piattaforma riprova da sola.",
+      fixed: "corretto",
+      notFixed: "non corretto (ancora {version})",
+      other:
+        "{count, plural, =0 {Nessun altro rilevamento nella nuova versione.} one {# altro rilevamento nella nuova versione.} other {# altri rilevamenti nella nuova versione.}}",
+      noTargets: "L'immagine non aveva rilevamenti aperti al momento della richiesta.",
+      takeAll: "Adotta su tutti i nodi",
+      takeAllConfirm:
+        "Ogni nodo che ha {key} userà v{version} per i nuovi corsi. I corsi in corso mantengono la loro versione.",
+    },
     title: "Immagini del laboratorio",
     subtitle:
       "Le immagini proprie della vostra organizzazione per il laboratorio: create da un'immagine della piattaforma o da un Dockerfile vostro, e scelte per i nodi di laboratorio della vostra organizzazione. Un nodo costruisce la versione scelta, la prova e solo dopo la usa.",

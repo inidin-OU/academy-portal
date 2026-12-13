@@ -45,6 +45,24 @@ with its version and the image's version, and "fixed in …" or "no fixed versio
   finding") once for each image with a new high or critical finding.
 - The findings show what the platform saw last; nothing is changed on your nodes by them.
 
+## Security state
+
+Under each image, **Security state** brings the image up to date when it has a finding (ADR 0602).
+
+- **Build security state** asks first, then makes a new version with the recipe of the image's newest version. Each
+  base its Dockerfile pins by digest (`FROM name:tag@sha256:…`) moves to the newest build under the same tag. The
+  card names the bases moved ("Bases moved: …"), or says none moved.
+- Your nodes that have the image build it **beside** the version they run and **without cache**, so the recipe's
+  `apt-get` and `pip` steps fetch today's packages. Per node the card shows **waits to build**, **building**,
+  **built, not taken on**, **build failed**, **taken on, building** or **runs it**.
+- As soon as a node reports the build, the platform's security watch checks it (not at the next daily check): per
+  finding the image had open, **fixed** or "not fixed (still …)", and how many other findings the new version has.
+- **Take on all nodes** asks first, then chooses the new version on every node that has the image, as choosing it in
+  the node's list does. From then on new courses start on it; running courses keep their version.
+- Nothing happens by itself: building, checking and taking on follow only your clicks. A second **Build security
+  state** of the same image waits five minutes. If the registry of a base doesn't answer, no version is made: try
+  again later.
+
 ## Archive
 
 **Archive** an image you no longer want: it gets no new versions and goes on no node. Take it off its nodes first. **Take out of the archive** brings it back as it was.

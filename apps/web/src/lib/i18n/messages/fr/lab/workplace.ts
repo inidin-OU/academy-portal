@@ -143,6 +143,36 @@ export default {
         unknown: "inconnu",
       },
     },
+    securityBuild: {
+      title: "État de sécurité",
+      build: "Construire l'état de sécurité",
+      hint: "Une nouvelle version avec la recette de la plus récente, chaque base épinglée dans le Dockerfile passée au build le plus récent sous la même étiquette. Vos nœuds qui ont l'image la construisent à côté de la version qu'ils exécutent, sans cache, afin que la recette récupère les paquets d'aujourd'hui. Dès qu'un nœud signale le build, la veille de sécurité de la plateforme le vérifie et indique ici quelle découverte il corrige. Rien n'est adopté de lui-même.",
+      confirm:
+        "Une nouvelle version de {key} sur les builds les plus récents de ses bases. Vos nœuds la construisent à côté de la version qu'ils exécutent ; les nouveaux cours gardent la version actuelle jusqu'à ce que vous l'adoptiez sur tous les nœuds.",
+      version: "v{number} à partir de v{from}, demandée {at}",
+      bases: "Bases mises à jour : {bases}",
+      noBases:
+        "Aucune base mise à jour (aucune épinglée ou pas de build plus récent) ; construite sans cache, elle récupère tout de même les paquets d'aujourd'hui.",
+      states: {
+        waiting: "attend la construction",
+        building: "en construction",
+        built: "construite, non adoptée",
+        failed: "échec de la construction",
+        assigned: "adoptée, en construction",
+        active: "l'exécute",
+      },
+      unchecked: "Pas encore vérifiée : la plateforme la vérifie dès qu'un nœud signale le build.",
+      checked: "Vérifiée {at} sur {count, plural, one {# nœud} other {# nœuds}}.",
+      checkError: "La vérification a échoué ; la plateforme réessaie d'elle-même.",
+      fixed: "corrigé",
+      notFixed: "non corrigé (encore {version})",
+      other:
+        "{count, plural, =0 {Aucune autre découverte dans la nouvelle version.} one {# autre découverte dans la nouvelle version.} other {# autres découvertes dans la nouvelle version.}}",
+      noTargets: "L'image n'avait aucune découverte ouverte lors de la demande.",
+      takeAll: "Adopter sur tous les nœuds",
+      takeAllConfirm:
+        "Chaque nœud qui a {key} utilisera v{version} pour les nouveaux cours. Les cours en cours gardent leur version.",
+    },
     title: "Images du lab",
     subtitle:
       "Les images propres à votre organisation pour le lab : faites à partir d'une image de la plateforme ou d'un Dockerfile à vous, et choisies pour les nœuds de lab de votre organisation. Un nœud construit la version choisie, la teste et ne l'utilise qu'ensuite.",

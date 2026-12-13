@@ -142,6 +142,36 @@ export default {
         unknown: "teadmata",
       },
     },
+    securityBuild: {
+      title: "Turvaseis",
+      build: "Ehita turvaseis",
+      hint: "Uus versioon uusima versiooni retseptiga, kus iga Dockerfile'is kinnitatud baas on viidud sama sildi uusimale ehitusele. Teie sõlmed, millel see tõmmis on, ehitavad selle töötava versiooni kõrvale ja ilma vahemäluta, et retsept tooks tänased paketid. Kui sõlm ehitusest teatab, kontrollib platvormi turvavalve seda ja näitab siin, millise leiu see parandab. Midagi ei võeta kasutusele iseenesest.",
+      confirm:
+        "Uus versioon tõmmisest {key} tema baaside uusimatel ehitustel. Teie sõlmed ehitavad selle töötava versiooni kõrvale; uued kursused jäävad praegusele versioonile, kuni võtate selle kõigis sõlmedes kasutusele.",
+      version: "v{number} versioonist v{from}, tellitud {at}",
+      bases: "Uuendatud baasid: {bases}",
+      noBases:
+        "Ühtegi baasi ei uuendatud (ühtegi pole kinnitatud või uuemat ehitust pole); ilma vahemäluta ehitatuna toob see siiski tänased paketid.",
+      states: {
+        waiting: "ootab ehitamist",
+        building: "ehitatakse",
+        built: "ehitatud, pole kasutusele võetud",
+        failed: "ehitamine ebaõnnestus",
+        assigned: "kasutusele võetud, ehitatakse",
+        active: "töötab",
+      },
+      unchecked: "Veel kontrollimata: platvorm kontrollib, kui sõlm ehitusest teatab.",
+      checked: "Kontrollitud {at}, {count, plural, one {# sõlmes} other {# sõlmes}}.",
+      checkError: "Kontroll ebaõnnestus; platvorm proovib ise uuesti.",
+      fixed: "parandatud",
+      notFixed: "parandamata (endiselt {version})",
+      other:
+        "{count, plural, =0 {Uues versioonis pole teisi leide.} one {Uues versioonis on # teine leid.} other {Uues versioonis on # teist leidu.}}",
+      noTargets: "Tõmmisel polnud tellimise ajal ühtegi avatud leidu.",
+      takeAll: "Võta kasutusele kõigis sõlmedes",
+      takeAllConfirm:
+        "Iga sõlm, millel on {key}, kasutab uute kursuste jaoks versiooni v{version}. Käimasolevad kursused jäävad oma versioonile.",
+    },
     title: "Labori pildid",
     subtitle:
       "Teie organisatsiooni oma pildid laborile: tehtud platvormi pildist või teie enda Dockerfile'ist ja valitud teie organisatsiooni labori sõlmedele. Sõlm ehitab valitud versiooni, testib seda ja kasutab seda alles pärast seda.",

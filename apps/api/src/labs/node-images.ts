@@ -1,9 +1,3 @@
-import type { z } from "zod";
-import type { Sql } from "../db/client.js";
-import type { BaseRecipe } from "./recipes.js";
-import { BASES_IN_USE } from "./in-use.js";
-import type { ImageBuildJob, ImageBuildOutcome, KeepImages } from "./node-protocol.js";
-
 /**
  * Lab images built on the nodes (ADR 0493). The console's tables (its migration 0032) hold only
  * descriptions: images, their versions (a recipe's files and its smoke test) and which version each
@@ -16,7 +10,17 @@ import type { ImageBuildJob, ImageBuildOutcome, KeepImages } from "./node-protoc
  * Since ADR 0517 a node also keeps the older versions of the platform's images that the environments in
  * use build on (held versions, the console's lab_node_image_holds), and builds them when it lacks them.
  * A version is never built anew by itself: its base's security fixes come with a new version.
+ *
+ * Since ADR 0602 a security build (the console's lab_security_builds, its ADR 0028) is built by every node that has
+ * its image, beside the version the node runs and without docker's cache, before anyone takes it on: the console
+ * checks the packages the node reports. Taking it on is choosing it for the node, as for any version.
  */
+
+import type { z } from "zod";
+import type { Sql } from "../db/client.js";
+import type { BaseRecipe } from "./recipes.js";
+import { BASES_IN_USE } from "./in-use.js";
+import type { ImageBuildJob, ImageBuildOutcome, KeepImages } from "./node-protocol.js";
 
 /** A build without an answer for this long counts as lost and is handed out again. */
 export const IMAGE_BUILD_LEASE_MINUTES = 90;
@@ -109,6 +113,7 @@ export async function claimImageBuild(
 }
 
 async function claimWanted(sql: Sql, node: { id: string }, proxy: string | null): Promise<Job | undefined> {
+  const trials = await securityBuildsTable(sql);
   const [row] = await sql<
     {
       imageId: string;
@@ -118,6 +123,7 @@ async function claimWanted(sql: Sql, node: { id: string }, proxy: string | null)
       number: number;
       recipeHash: string;
       recipe: Recipe;
+      noCache: boolean;
     }[]
   >`
     with next as (
@@ -131,7 +137,8 @@ async function claimWanted(sql: Sql, node: { id: string }, proxy: string | null)
       build_ok = null, build_log = null
     from next, lab_image_versions v, lab_images i
     where ni.node_id = next.node_id and ni.image_id = next.image_id and v.id = ni.wanted_version and i.id = ni.image_id
-    returning i.id as image_id, v.id as version_id, i.tenant_id, i.key, v.number, v.recipe_hash, v.recipe`;
+    returning i.id as image_id, v.id as version_id, i.tenant_id, i.key, v.number, v.recipe_hash, v.recipe,
+      ${trials ? sql.unsafe(WANTED_NO_CACHE) : sql`false`} as no_cache`;
   if (!row) return undefined;
   return {
     imageId: row.imageId,
@@ -143,8 +150,36 @@ async function claimWanted(sql: Sql, node: { id: string }, proxy: string | null)
     tag: imageTag(row.tenantId, row.key, row.number, row.recipeHash),
     alias: row.tenantId === null,
     proxy,
+    ...(row.noCache ? { noCache: true } : {}),
   };
 }
+
+/** Whether the console made the table of security builds (its migration 0046); without it there are none. */
+export async function securityBuildsTable(sql: Sql): Promise<boolean> {
+  const [row] = await sql<{ there: boolean }[]>`select to_regclass('lab_security_builds') is not null as there`;
+  return !!row?.there;
+}
+
+/**
+ * A security build chosen for a node is built without cache unless the node built it already beside its version
+ * (ADR 0602): then docker's cache holds exactly the image the console checked.
+ */
+const WANTED_NO_CACHE = `exists (select 1 from lab_security_builds sb where sb.version_id = v.id)
+  and not exists (select 1 from lab_node_image_holds h where h.node_id = ni.node_id and h.version_id = v.id and h.build_ok)`;
+
+/**
+ * The security builds the node is to build beside the version it runs (SQL, one column `version_id`; ADR 0602): of
+ * the images assigned to it, the image's newest version when it is a security build, until the node runs it. Once
+ * chosen for the node, it stays held only if the node built it beside already, so it is not built twice.
+ */
+const trialsFor = (nodeId: string) => `
+  select sb.version_id from lab_security_builds sb
+  join lab_image_versions v on v.id = sb.version_id
+  join lab_node_images ni on ni.image_id = v.image_id and ni.node_id = '${nodeId}'::uuid and ni.wanted_version is not null
+  where sb.version_id is distinct from ni.active_version
+    and v.number = (select max(x.number) from lab_image_versions x where x.image_id = v.image_id)
+    and (sb.version_id is distinct from ni.wanted_version
+      or exists (select 1 from lab_node_image_holds h where h.node_id = ni.node_id and h.version_id = sb.version_id))`;
 
 /** Whether the console made the table of held versions (its migration 0038); without it no node holds any. */
 export async function holdsTable(sql: Sql): Promise<boolean> {
@@ -156,12 +191,17 @@ export async function holdsTable(sql: Sql): Promise<boolean> {
  * The versions this node is to hold (SQL, one column `version_id`): the platform's versions the environments
  * in use build on, of the images assigned to the node, other than the one it runs (ADR 0517).
  */
-const heldFor = (nodeId: string) => `
+const heldFor = (nodeId: string, trials = false) => `
   select b.version_id from (${BASES_IN_USE}) b
   join lab_image_versions v on v.id = b.version_id
   join lab_images i on i.id = v.image_id and i.tenant_id is null
   join lab_node_images ni on ni.image_id = v.image_id and ni.node_id = '${nodeId}'::uuid and ni.wanted_version is not null
-  where b.version_id is distinct from ni.active_version`;
+  where b.version_id is distinct from ni.active_version${
+    trials
+      ? `
+  union ${trialsFor(nodeId)}`
+      : ""
+  }`;
 
 /**
  * A held version the node lacks: one it never built, or whose build went unanswered past the lease. A failed
@@ -169,11 +209,21 @@ const heldFor = (nodeId: string) => `
  */
 async function claimHeld(sql: Sql, node: { id: string }, proxy: string | null): Promise<Job | undefined> {
   if (!(await holdsTable(sql))) return undefined;
+  const trials = await securityBuildsTable(sql);
   const [row] = await sql<
-    { imageId: string; versionId: string; key: string; number: number; recipeHash: string; recipe: Recipe }[]
+    {
+      imageId: string;
+      versionId: string;
+      tenantId: string | null;
+      key: string;
+      number: number;
+      recipeHash: string;
+      recipe: Recipe;
+      noCache: boolean;
+    }[]
   >`
     with next as (
-      select held.version_id from (${sql.unsafe(heldFor(node.id))}) held
+      select held.version_id from (${sql.unsafe(heldFor(node.id, trials))}) held
       left join lab_node_image_holds h on h.node_id = ${node.id} and h.version_id = held.version_id
       where h.version_id is null
         or (h.build_finished_at is null and h.build_started_at < now() - make_interval(mins => ${IMAGE_BUILD_LEASE_MINUTES}))
@@ -185,7 +235,8 @@ async function claimHeld(sql: Sql, node: { id: string }, proxy: string | null): 
         build_log = null
       returning version_id
     )
-    select i.id as image_id, v.id as version_id, i.key, v.number, v.recipe_hash, v.recipe
+    select i.id as image_id, v.id as version_id, i.tenant_id, i.key, v.number, v.recipe_hash, v.recipe,
+      ${trials ? sql`exists (select 1 from lab_security_builds sb where sb.version_id = v.id)` : sql`false`} as no_cache
     from taken join lab_image_versions v on v.id = taken.version_id join lab_images i on i.id = v.image_id`;
   if (!row) return undefined;
   return {
@@ -195,10 +246,12 @@ async function claimHeld(sql: Sql, node: { id: string }, proxy: string | null): 
     hash: row.recipeHash,
     files: row.recipe.files,
     smoke: row.recipe.smoke ?? null,
-    tag: imageTag(null, row.key, row.number, row.recipeHash),
+    // An organisation's image comes here only as a security build (ADR 0602); held versions are the platform's.
+    tag: imageTag(row.tenantId, row.key, row.number, row.recipeHash),
     // A held version is never the one `academy-lab/<key>:latest` names: that stays the version the node runs.
     alias: false,
     proxy,
+    ...(row.noCache ? { noCache: true } : {}),
   };
 }
 
@@ -278,14 +331,16 @@ export async function keepImages(sql: Sql, node: { id: string }, holds = false):
 async function heldTags(sql: Sql, nodeId: string): Promise<Map<string, string[]>> {
   await sql`
     delete from lab_node_image_holds h where h.node_id = ${nodeId}
-      and h.version_id not in (${sql.unsafe(heldFor(nodeId))})`;
-  const rows = await sql<{ imageId: string; key: string; number: number; recipeHash: string }[]>`
-    select i.id as image_id, i.key, v.number, v.recipe_hash
+      and h.version_id not in (${sql.unsafe(heldFor(nodeId, await securityBuildsTable(sql)))})`;
+  const rows = await sql<
+    { imageId: string; tenantId: string | null; key: string; number: number; recipeHash: string }[]
+  >`
+    select i.id as image_id, i.tenant_id, i.key, v.number, v.recipe_hash
     from lab_node_image_holds h join lab_image_versions v on v.id = h.version_id join lab_images i on i.id = v.image_id
     where h.node_id = ${nodeId} and h.build_ok is not false
     order by v.number desc`;
   const out = new Map<string, string[]>();
   for (const r of rows)
-    out.set(r.imageId, [...(out.get(r.imageId) ?? []), imageTag(null, r.key, r.number, r.recipeHash)]);
+    out.set(r.imageId, [...(out.get(r.imageId) ?? []), imageTag(r.tenantId, r.key, r.number, r.recipeHash)]);
   return out;
 }
