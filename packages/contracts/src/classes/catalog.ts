@@ -16,6 +16,8 @@ export const currencies = ["eur", "chf", "usd", "gbp"] as const;
 /** Changes to a course's access, its public listing and its price. */
 export const CourseSettingsRequest = z.object({
   access: CourseAccess.optional(),
+  /** The course's title; its address (slug) stays. */
+  title: z.string().trim().min(2).max(200).optional(),
   /** The course's description; an empty one removes it. */
   summary: z.string().trim().max(2000).optional(),
   listedPublicly: z.boolean().optional(),

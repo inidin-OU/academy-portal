@@ -7,13 +7,14 @@ import { PolicyAcknowledgements } from "@/components/policies";
 import { CourseVersions } from "@/components/course-versions";
 import { PublishButton } from "@/components/author/publish-button";
 import Link from "next/link";
-import { type CourseDetail } from "@academy/contracts";
+import { type CourseDetail, type CourseSummary } from "@academy/contracts";
 import { CourseFilesEditor } from "@/components/course-files";
 import { SkillGraphEditor } from "@/components/skill-graph";
 import { CourseOverview } from "@/components/course-overview";
 import { PillTabs } from "@/components/tabs";
 import { CourseStructure } from "@/components/author/course-structure";
 import { CourseDescription } from "@/components/author/course-description";
+import { CourseTitleButton } from "@/components/author/course-title";
 import { FormDialog } from "@/components/form-dialog";
 import { Fold, Folds } from "@/components/fold";
 import { Badge, Button, buttonClass, ErrorText } from "@/components/ui";
@@ -30,6 +31,7 @@ import { LearningObjectForm } from "../_learning-object/form";
 export function EditorHeader({ e, d }: { e: CourseEditorState; d: Derived }) {
   const { setCourse, setError, session, t, freshness } = e;
   const { loCount, course } = d;
+  const merge = (c: CourseSummary) => setCourse((prev) => (prev ? { ...prev, ...c } : prev));
   return (
     <>
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -42,14 +44,9 @@ export function EditorHeader({ e, d }: { e: CourseEditorState; d: Derived }) {
               {t(`common.status.${course.status}` as MessageKey)}
             </Badge>
             {course.aiGenerated && <Badge tone="amber">{t("common.aiDrafted")}</Badge>}
+            {session && <CourseTitleButton token={session.token} course={course} onChange={merge} />}
           </div>
-          {session && (
-            <CourseDescription
-              token={session.token}
-              course={course}
-              onChange={(c) => setCourse((prev) => (prev ? { ...prev, ...c } : prev))}
-            />
-          )}
+          {session && <CourseDescription token={session.token} course={course} onChange={merge} />}
           {/* An AI draft's three notes folded into one line (the header stays short). */}
           {course.aiGenerated && (
             <div className="mt-3 max-w-2xl">

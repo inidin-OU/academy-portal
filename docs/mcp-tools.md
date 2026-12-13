@@ -568,7 +568,7 @@ Teaching: courses, lessons, classes, programmes, exams, presentations, videos, l
 | `unassign_course_from_person` | Take a course away from a person | teach | `mcp` |
 | `update_branch_point` | Change a deep dive or a choice | teach | `mcp` |
 | `update_class` | Rename a class | teach | `mcp` |
-| `update_course_settings` | Course description, access, catalog and price | teach | `mcp` |
+| `update_course_settings` | Course title, description, access, catalog and price | teach | `mcp` |
 | `update_diagram` | Update a diagram | teach | `mcp` |
 | `update_lab_task` | Change a lab task | teach | `mcp` |
 | `update_lesson` | Update a lesson | teach | `mcp` |

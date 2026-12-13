@@ -345,9 +345,9 @@ export const coreTools2: ToolSpec[] = [
   },
   {
     name: "update_course_settings",
-    title: "Course description, access, catalog and price",
+    title: "Course title, description, access, catalog and price",
     description:
-      "summary: the course description (up to 2000 characters; an empty text removes it). access: organisation (every member) or restricted (only assigned classes/people and buyers). Admins only: listedPublicly (show in the public catalog), priceCents (null = free, minimum 50) and currency (eur, chf, usd, gbp).",
+      "title: the course title (2 to 200 characters). summary: the course description (up to 2000 characters; an empty text removes it). access: organisation (every member) or restricted (only assigned classes/people and buyers). Admins only: listedPublicly (show in the public catalog), priceCents (null = free, minimum 50) and currency (eur, chf, usd, gbp).",
     method: "PATCH",
     path: "/v1/courses/{courseId}/settings",
     permission: "teach",
