@@ -9,6 +9,7 @@ import {
   claimExec,
   finishBuild,
   finishExec,
+  forgetMissingBuilds,
   nodeByToken,
   provisioningSchema,
   recordHeartbeat,
@@ -208,6 +209,12 @@ function registerNodeMembership(
     // Its sandbox only once the console made the column for it (ADR 0451).
     const { columns } = await currentSchema();
     await recordHeartbeat(sql, me, columns ? beat : { ...beat, sandbox: undefined });
+    // A ready build whose image the node no longer has is built again (lab_sessions_full otherwise).
+    if (!other && beat.capacity.hosts) {
+      const forgotten = await forgetMissingBuilds(sql, me, beat.images);
+      if (forgotten)
+        req.log.warn({ node: me.name, builds: forgotten }, "environment images missing on the node: built again");
+    }
     // Its handshakes' key exchange for the console's post-quantum overview (ADR 0628): never fails the beat.
     await storeNodeHandshakes(sql, me, beat.tls, req.log);
     return {

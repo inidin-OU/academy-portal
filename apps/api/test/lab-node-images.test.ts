@@ -5,7 +5,14 @@ import { createTestApp, type TestContext } from "./helpers.js";
 import { loadConfig } from "../src/config.js";
 import { hashNodeToken } from "../src/labs/dispatch-ticket.js";
 import { joinNode } from "../src/labs/joins.js";
-import { claimBuild, finishBuild, registerNode, setNodeStatus, type LabNodeRow } from "../src/labs/nodes.js";
+import {
+  claimBuild,
+  finishBuild,
+  forgetMissingBuilds,
+  registerNode,
+  setNodeStatus,
+  type LabNodeRow,
+} from "../src/labs/nodes.js";
 import { shellText } from "./shell-text.js";
 
 /**
@@ -91,6 +98,28 @@ describe("images per node", () => {
     expect(await status()).toEqual({ status: "ready", error: null });
     expect(await finishBuild(sql, one, first!.hash, { ok: true, log: "again" })).toBe(false);
     for (const n of [one, two]) await setNodeStatus(sql, n.name, "removed");
+  });
+
+  it("builds a ready image again once its node no longer has it", async () => {
+    const sql = ctx.services.sql;
+    const node = (await registerNode(sql, { name: unique("heal"), address: "https://10.10.30.9:7071" })).node;
+    const goNode = { ...node, languages: ["go"] as LabNodeRow["languages"] };
+    const image = await envImage("go", "ready");
+    const hash = image.slice("academy-env/".length, -":latest".length);
+    // Every other image counts as built here (no finish time); this one was built ten minutes ago.
+    await sql`
+      insert into lab_node_environment_images (node_id, hash, status, finished_at)
+      select ${node.id}, e.hash, 'ready', case when e.hash = ${hash} then now() - interval '10 minutes' end
+      from lab_environment_images e`;
+    expect(await claimBuild(sql, goNode)).toBeUndefined();
+    // Still listed: kept. Missing: forgotten, and handed out to the node again.
+    expect(await forgetMissingBuilds(sql, node, [image])).toBe(0);
+    expect(await forgetMissingBuilds(sql, node, [])).toBe(1);
+    expect((await claimBuild(sql, goNode))?.image).toBe(image);
+    // A build that just finished waits out a beat sent before it was done.
+    expect(await finishBuild(sql, node, hash, { ok: true, log: "ok" })).toBe(true);
+    expect(await forgetMissingBuilds(sql, node, [])).toBe(0);
+    await setNodeStatus(sql, node.name, "removed");
   });
 
   it("hands a join's choice on to the node, and keeps it when it joins again without one", async () => {
