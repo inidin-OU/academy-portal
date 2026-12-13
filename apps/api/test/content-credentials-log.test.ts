@@ -153,7 +153,9 @@ describe.skipIf(!loads)("the log, with signing", () => {
     });
     resetContentCredentials();
     await markAiMedia({ contentCredentials: file }, ours.data, { generator: "HeyGen", kind: "avatarVideo" });
-    const [first, second, third] = await lines(3);
+    // The log is written beside the answer, over several connections: the lines' order isn't the calls'.
+    const kept = await lines(3);
+    const [first, second, third] = ["lessonAudio", "slide", "avatarVideo"].map((k) => kept.find((l) => l.kind === k));
     expect(first).toMatchObject({
       generator: "OpenAI gpt-4o-mini-tts (coral)",
       kind: "lessonAudio",

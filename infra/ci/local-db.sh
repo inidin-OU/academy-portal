@@ -58,9 +58,13 @@ install -o postgres -g postgres -m 644 "$t/server.crt" "$pg_dir/academy-ci.crt"
 printf "%s\n" "listen_addresses = '*'" "ssl = on" "ssl_cert_file = '$pg_dir/academy-ci.crt'" "ssl_key_file = '$pg_dir/academy-ci.key'" \
   "max_locks_per_transaction = 1024" "password_encryption = scram-sha-256" "ssl_min_protocol_version = 'TLSv1.3'" >> "$pg_conf"
 # The post-quantum hybrid as the only key exchange (ADR 0615), where the system's OpenSSL has ML-KEM (3.5 on:
-# Debian 13, EL 10); an older one keeps its default groups, and the API's client logs the classic fallback.
+# Debian 13, EL 10); an older one keeps its default groups, and the API's client logs the classic fallback. EL 9 has
+# OpenSSL 3.5, but its DEFAULT crypto policy keeps the hybrid from psql: X25519 after it there (docs/operate/database.md).
 if openssl list -kem-algorithms 2>/dev/null | grep -qi 'ML-KEM-768'; then
-  echo "ssl_groups = 'X25519MLKEM768'" >> "$pg_conf"
+  groups=X25519MLKEM768
+  policy=/etc/crypto-policies/back-ends/opensslcnf.config
+  if grep -q '^Groups' "$policy" 2>/dev/null && ! grep -qi '^Groups.*MLKEM768' "$policy"; then groups=$groups:X25519; fi
+  echo "ssl_groups = '$groups'" >> "$pg_conf"
 fi
 # First, before the system's own lines for the loopback (ident on RHEL-like systems).
 sed -i '1i hostssl all all 0.0.0.0/0 scram-sha-256' "$pg_hba"

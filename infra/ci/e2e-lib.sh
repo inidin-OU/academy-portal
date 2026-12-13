@@ -202,7 +202,7 @@ warnings() {
     bad "$what: a companion failed (the lines before it in the log say which)"
   fi
   if [ "${E2E_WARNINGS:-}" = list ]; then
-    grep -E '^[[:space:]]*!! ' "$log" | sed "s/^[[:space:]]*/      $what said: /" || true
+    grep -E '^[[:space:]]*!! ' "$log" | sed "s|^[[:space:]]*|      $what said: |" || true
     return 0
   fi
   others=$(grep -E '^[[:space:]]*!! ' "$log" | grep -vE "$expected" || true)
@@ -265,7 +265,13 @@ lab_pair() {
     echo "Environment=no_proxy=$noproxy"
   } | docker exec -i "$lab" sh -c 'install -d /etc/systemd/system/academy-lab-pair.service.d && cat > /etc/systemd/system/academy-lab-pair.service.d/ci-proxy.conf && systemctl daemon-reload && systemctl restart academy-lab-pair'
   active "$lab" academy-lab-pair
-  seen=$(docker exec "${direct[@]}" "$portal" sh -c "openssl s_client -connect $p_addr:$p_port -servername $p_addr </dev/null 2>/dev/null | openssl x509 -noout -fingerprint -sha256" | sed 's/^.*=//; s/://g' | tr 'A-F' 'a-f' || true)
+  docker cp infra/ci/pair-console.mjs "$portal:/root/pair-console.mjs" >/dev/null
+  # Right after its restart the service may not listen yet.
+  for _ in 1 2 3 4 5; do
+    seen=$(docker exec "${direct[@]}" "$portal" node /root/pair-console.mjs "$p_addr" "$p_port" fingerprint || true)
+    [ -z "$seen" ] || break
+    sleep 2
+  done
   [ "$seen" = "$p_fp" ] && ok "the node's certificate is the one in the code" || bad "the node's certificate: $seen, the code: $p_fp"
   token="lj_$(head -c 32 /dev/urandom | base64 -w0 | tr '+/' '-_' | tr -d '=')"
   token_hash=$(printf '%s' "$token" | sha256sum | cut -d' ' -f1)
@@ -273,7 +279,7 @@ lab_pair() {
   # A PEM has no quotes or backslashes: its line ends alone become \n for JSON.
   body=$(printf '{"secret":"%s","token":"%s","doorUrl":"%s","ca":"%s"}' "$p_secret" "$token" "$door" "$(sed ':a;N;$!ba;s/\n/\\n/g' "$keys/lab-ca.crt")")
   token="" p_secret=""
-  code=$(printf '%s' "$body" | docker exec -i "${direct[@]}" "$portal" curl -sk -o /dev/null -w '%{http_code}' --max-time 15 -H 'content-type: application/json' --data-binary @- "https://$p_addr:$p_port/v1/pair" || true)
+  code=$(printf '%s' "$body" | docker exec -i "${direct[@]}" "$portal" node /root/pair-console.mjs "$p_addr" "$p_port" pair || true)
   body=""
   [ "$code" = 202 ] && ok "the pairing taken (202): the node joins" || bad "the pairing answered $code"
   for _ in $(seq 1 120); do
