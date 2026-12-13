@@ -125,9 +125,11 @@ q() { echo "$1" | psql_db 2>&1 || true; }
 run_logged() { # log name, what, machine, folder, command…: the command on the machine, its log kept
   local log=$keys/$1.log what=$2 m=$3 dir=$4
   shift 4
-  if docker exec "${inst[@]}" -w "$dir" "$m" "$@" > "$log" 2>&1; then
+  # An installation takes some minutes; one that hangs ends here with its last lines, not with the job and none.
+  if timeout 45m docker exec "${inst[@]}" -w "$dir" "$m" "$@" > "$log" 2>&1; then
     ok "$what"
   else
+    [ $? -ne 124 ] || { echo "still running after 45 minutes:"; docker exec "$m" ps -eo pid,etime,args --sort=etime | head -40; }
     tail -60 "$log"; bad "$what"
   fi
 }

@@ -202,7 +202,7 @@ warnings() {
     bad "$what: a companion failed (the lines before it in the log say which)"
   fi
   if [ "${E2E_WARNINGS:-}" = list ]; then
-    grep -E '^[[:space:]]*!! ' "$log" | sed "s/^[[:space:]]*/      $what said: /" || true
+    grep -E '^[[:space:]]*!! ' "$log" | sed "s|^[[:space:]]*|      $what said: |" || true
     return 0
   fi
   others=$(grep -E '^[[:space:]]*!! ' "$log" | grep -vE "$expected" || true)
