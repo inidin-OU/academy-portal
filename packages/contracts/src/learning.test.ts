@@ -29,6 +29,32 @@ describe("toPublicQuestion", () => {
     expect(pub).not.toHaveProperty("explanation");
     expect(pub.multiple).toBe(true);
   });
+
+  it("passes on what a question shows and its answers' pictures, nothing about the right answer (ADR 0594)", () => {
+    const url = `/v1/lesson-pictures/${"1".repeat(8)}-1111-1111-1111-${"1".repeat(12)}/${"2".repeat(8)}-2222-2222-2222-${"2".repeat(12)}/abcdefghijklmnop.png`;
+    const shown = QuizContent.parse({
+      questions: [
+        {
+          ...q,
+          media: { kind: "code", language: "python", code: "print(1)" },
+          options: [
+            { id: "a", text: "1", picture: { url, alt: "A one" } },
+            { id: "b", text: "2" },
+          ],
+          correctOptionIds: ["a"],
+        },
+      ],
+    }).questions[0]!;
+    const pub = toPublicQuestion(shown);
+    expect(pub.media).toEqual({ kind: "code", language: "python", code: "print(1)" });
+    expect(pub.options[0]).toEqual({ id: "a", text: "1", picture: { url, alt: "A one" } });
+    expect(pub.options[1]).not.toHaveProperty("picture");
+    expect(() =>
+      QuizContent.parse({
+        questions: [{ ...q, media: { kind: "picture", url: "https://elsewhere.test/x.png", alt: "" } }],
+      }),
+    ).toThrow();
+  });
 });
 
 describe("QuizContent", () => {

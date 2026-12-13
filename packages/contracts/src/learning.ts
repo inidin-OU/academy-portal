@@ -4,6 +4,7 @@ import { RichDoc, type RichNode } from "./presentations";
 import { LIVE_FILE_TYPES } from "./live";
 import type { CourseNextStep, CourseSummary } from "./api";
 import { QuizQuestion, type PublicQuestion } from "./quiz-questions";
+import { StagePicture } from "./lesson-pictures";
 export {
   questionTypes,
   QuestionType,
@@ -79,14 +80,19 @@ export const VideoContent = z.object({
 });
 export type VideoContent = z.infer<typeof VideoContent>;
 
+/** A reading's content: its Markdown text and its own picture (ADR 0556, 0592). */
 export const ReadingContent = z.object({
   body: z
     .string()
     .max(100_000)
     .default("")
     .describe(
-      "The lesson's text in Markdown (ADR 0556): ## and ### headings, **bold**, *italic*, lists, > quotes, `code`, code blocks, tables and [links](https://…). HTML is shown as text; links other than https, http and mailto are dropped.",
+      "The lesson's text in Markdown (ADR 0556): ## and ### headings, **bold**, *italic*, lists, > quotes, `code`, code blocks with their language (```python), tables and [links](https://…). A quote whose first line is [!NOTE], [!TIP], [!IMPORTANT], [!WARNING] or [!CAUTION] is a callout box (ADR 0592). HTML is shown as text; links other than https, http and mailto are dropped.",
     ),
+  /** The reading's own picture above or beside its text (ADR 0592). */
+  picture: StagePicture.optional().describe(
+    "A picture of the course's lesson pictures shown above the text (top) or beside it (side), with its description.",
+  ),
 });
 export type ReadingContent = z.infer<typeof ReadingContent>;
 

@@ -31,6 +31,8 @@ export function RoomHeader({
   toggleMonitor,
   sidebar,
   setSidebar,
+  simple,
+  setSimple,
   leave,
 }: {
   lo: LearningObject;
@@ -49,22 +51,27 @@ export function RoomHeader({
   toggleMonitor: ReturnType<typeof useMonitorFullscreen>[1];
   sidebar: boolean;
   setSidebar: (open: boolean) => void;
+  /** The learner's simple view, without the course's look (ADR 0600). */
+  simple: boolean;
+  setSimple: (on: boolean) => void;
   leave: ReactNode;
 }) {
   const { t, maybe } = useI18n();
   return (
-    <header className="flex h-16 shrink-0 items-center gap-3 border-b border-[#e1e8f3] bg-white px-3 sm:px-5">
+    <header className="flex h-16 shrink-0 items-center gap-3 border-b border-course-head-line bg-course-head px-3 text-course-head-fg sm:px-5">
       <Link
         href={`/courses/${courseId}`}
         aria-label={t("learn.room.toCourse")}
         title={t("learn.room.toCourse")}
-        className="grid size-9 shrink-0 place-items-center rounded-lg bg-teal-500 text-sm font-bold text-[#06211f]"
+        className="grid size-9 shrink-0 place-items-center rounded-lg bg-teal-500 text-sm font-bold text-course-on-accent"
       >
         A
       </Link>
       <div className="flex min-w-0 flex-col leading-tight">
         <h1 className="truncate text-sm font-semibold">{lo.title}</h1>
-        <span className="truncate text-xs text-[#5b6b84]">{t("learn.room.course", { course: course.title })}</span>
+        <span className="truncate text-xs text-course-head-muted">
+          {t("learn.room.course", { course: course.title })}
+        </span>
       </div>
       {/* Report what is shown (ADR 0332): the video or the presentation of the lesson, else the lesson. */}
       {guest ? null : video ? (
@@ -72,21 +79,21 @@ export function RoomHeader({
           kind="video"
           id={video}
           label={lo.title}
-          className="shrink-0 text-xs text-[#5b6b84] hover:underline"
+          className="shrink-0 text-xs text-course-head-muted hover:underline"
         />
       ) : lo.type === "presentation" && typeof lo.content.presentationId === "string" ? (
         <ReportButton
           kind="presentation"
           id={lo.content.presentationId}
           label={lo.title}
-          className="shrink-0 text-xs text-[#5b6b84] hover:underline"
+          className="shrink-0 text-xs text-course-head-muted hover:underline"
         />
       ) : (
         <ReportButton
           kind="lesson"
           id={lo.id}
           label={lo.title}
-          className="shrink-0 text-xs text-[#5b6b84] hover:underline"
+          className="shrink-0 text-xs text-course-head-muted hover:underline"
         />
       )}
       <div className="hidden items-center gap-2 lg:flex">
@@ -128,6 +135,12 @@ export function RoomHeader({
           active={monitorFull}
         />
       )}
+      <BarButton
+        icon="sliders"
+        label={t(simple ? "courseDesign.simple.off" : "courseDesign.simple.on")}
+        onClick={() => setSimple(!simple)}
+        active={simple}
+      />
       <BarButton
         icon="sidebar"
         label={t("learn.room.sidebar")}

@@ -7,6 +7,7 @@ import { z } from "zod";
 import {
   GenerateCoverRequest,
   imageGenerators,
+  pageOf,
   PreviewVideoRequest,
   StockCoverRequest,
   StockSearchQuery,
@@ -29,6 +30,7 @@ import { markAiMedia } from "../../media/provenance.js";
 import type { Keyring } from "../../crypto/keyring.js";
 import { DECLINED_CODES, ProviderError } from "../../integrations/http.js";
 import { coverPrompt, OpenAiImages } from "../../integrations/images.js";
+import { courseDesignOf } from "../presentations/course-designs.js";
 import type { AiGateway } from "../../ai/gateway.js";
 import { assertMediaText, providerFlagged } from "../../policy/media-safety.js";
 import {
@@ -320,7 +322,10 @@ function registerAiPictures(
     // The Academy's own filter first, then the provider's (ADR 0288).
     await assertMediaText(gateway, { tenantId, userId: req.user.sub }, [body.prompt]);
     const client = body.provider === "bfl" ? fluxClient(config, apiKey) : openaiImagesClient(config, apiKey);
-    const bytes = await client.generate(coverPrompt(body.prompt)).catch(providerFailure);
+    // The picture suits the course's look: its design's main and accent colour (ADR 0599).
+    const page = await withTenant(sql, { tenantId }, (tx) => courseDesignOf(tx, id)).then((v) => v && pageOf(v.design));
+    const colours = page ? [page.primary, page.accent] : [];
+    const bytes = await client.generate(coverPrompt(body.prompt, colours)).catch(providerFailure);
     // A picture the provider's moderation flags is neither stored nor shown.
     if (client instanceof OpenAiImages && (await client.moderate(bytes, body.prompt)) === true)
       throw providerFlagged("OpenAI");

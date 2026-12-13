@@ -15,6 +15,7 @@ import { Button, Field, Input, Select } from "../ui";
 import { useI18n } from "@/lib/i18n";
 import { newId } from "./topics";
 import { OptionFields, NumberFields, SpokenFields, RoleplayFields } from "./quiz-fields";
+import { QuestionMediaEditor } from "./question-media-editor";
 
 export const emptyQuestion = (): QuizQuestion => ({
   id: newId(),
@@ -44,8 +45,13 @@ export const spokenComplete = (q: QuizQuestion) => {
   }
 };
 
+/** What a question shows is there: code written, a diagram chosen (ADR 0594). */
+const mediaComplete = ({ media }: QuizQuestion) =>
+  media?.kind === "code" ? media.code.trim() !== "" : media?.kind === "diagram" ? media.diagramId !== "" : true;
+
+/** Whether a question has all it needs to be saved: its words, what it shows, and its kind's answers. */
 export const questionComplete = (q: QuizQuestion) => {
-  if (q.prompt.trim() === "") return false;
+  if (q.prompt.trim() === "" || !mediaComplete(q)) return false;
   switch (q.type ?? "choice") {
     case "number":
       return !!q.number && Number.isFinite(q.number.value);
@@ -69,10 +75,10 @@ export const questionComplete = (q: QuizQuestion) => {
 
 /** A question changed to another kind keeps its prompt and options where they still make sense. */
 export function retype(q: QuizQuestion, type: QuestionType, labels: { yes: string; no: string }): QuizQuestion {
-  const base = { id: q.id, prompt: q.prompt, explanation: q.explanation, type };
+  const base = { id: q.id, prompt: q.prompt, explanation: q.explanation, type, ...(q.media ? { media: q.media } : {}) };
   const options =
     q.options.length >= 2
-      ? q.options.map(({ id, text }) => ({ id, text }))
+      ? q.options.map(({ id, text, picture }) => ({ id, text, ...(picture ? { picture } : {}) }))
       : [
           { id: newId(), text: "" },
           { id: newId(), text: "" },
@@ -120,10 +126,13 @@ export function QuestionEditor({
   value,
   onChange,
   onRemove,
+  courseId,
 }: {
   value: QuizQuestion;
   onChange: (q: QuizQuestion) => void;
   onRemove?: () => void;
+  /** The course the quiz is in: pictures may be uploaded into it (ADR 0594). */
+  courseId?: string | undefined;
 }) {
   const { t } = useI18n();
   const type = value.type ?? "choice";
@@ -139,7 +148,7 @@ export function QuestionEditor({
   return (
     <div className="space-y-3 rounded-lg border border-slate-200 p-3 dark:border-slate-700">
       <div className="grid gap-3 sm:grid-cols-[1fr_12rem]">
-        <Field label={t("author.quiz.question")}>
+        <Field label={t("author.quiz.question")} hint={t("courseDesign.quizEditor.promptHint")}>
           <Input
             value={value.prompt}
             onChange={(e) => set({ prompt: e.target.value })}
@@ -166,7 +175,8 @@ export function QuestionEditor({
           </Select>
         </Field>
       </div>
-      {withOptions && <OptionFields value={value} set={set} type={type} />}
+      <QuestionMediaEditor value={value} set={set} courseId={courseId} />
+      {withOptions && <OptionFields value={value} set={set} type={type} courseId={courseId} />}
       {type === "number" && <NumberFields value={value} set={set} />}
       {type === "text" && (
         <Field label={t("author.quiz.accepted")} hint={t("author.quiz.acceptedHint")}>
@@ -292,12 +302,16 @@ export function QuizRulesEditor({
   );
 }
 
+/** The questions of a quiz or a question bank, each in its editor, with a button to add one. */
 export function QuizBuilder({
   questions,
   onChange,
+  courseId,
 }: {
   questions: QuizQuestion[];
   onChange: (qs: QuizQuestion[]) => void;
+  /** The course the quiz is in: its questions and answers may get pictures (ADR 0594). */
+  courseId?: string | undefined;
 }) {
   const { t } = useI18n();
   return (
@@ -305,6 +319,7 @@ export function QuizBuilder({
       {questions.map((q, i) => (
         <QuestionEditor
           key={q.id}
+          courseId={courseId}
           value={q}
           onChange={(nq) => onChange(questions.map((x, j) => (j === i ? nq : x)))}
           onRemove={questions.length > 1 ? () => onChange(questions.filter((_, j) => j !== i)) : undefined}

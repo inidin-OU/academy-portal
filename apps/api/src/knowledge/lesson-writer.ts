@@ -2,6 +2,7 @@
 
 import { z } from "zod";
 import {
+  codeBesideQuestion,
   QuizContent,
   textLocale,
   type KnowledgeSearchHit,
@@ -196,9 +197,12 @@ function normaliseQuestions(raw: z.infer<typeof CourseLesson>["questions"]): Qui
     const options = q.options
       .slice(0, 8)
       .map((text, j) => ({ id: String.fromCharCode(97 + j), text: text.slice(0, 500) }));
+    // Code in the question's words is shown beside it, highlighted (ADR 0599).
+    const written = codeBesideQuestion(q.prompt);
     const candidate = {
       id: `q${i + 1}`,
-      prompt: q.prompt.slice(0, 1000),
+      prompt: written.prompt.slice(0, 1000),
+      ...(written.media ? { media: written.media } : {}),
       options,
       correctOptionIds: [...new Set(q.correctOptionIndexes.filter((x) => x >= 0 && x < options.length))].map(
         (x) => options[x]!.id,

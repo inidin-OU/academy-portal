@@ -11,6 +11,7 @@ import { Button, ErrorText, Field, Input } from "@/components/ui";
 import { api } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { templateDeck, type Template } from "@/lib/deck";
+import { deckLabels } from "@/components/presentations/deck-labels";
 import { useI18n } from "@/lib/i18n";
 import { pdfPages } from "@/lib/pdf";
 import { pptxToDeck } from "@/lib/pptx";
@@ -72,18 +73,7 @@ export function Presentations() {
     try {
       const deck = templateDeck(
         template,
-        {
-          topic: title.trim(),
-          branch: (n) => t("studio.presentations.create.branch", { n }),
-          slide: (n) => t("studio.presentations.path.untitled", { n }),
-          layout: {
-            title: title.trim(),
-            subtitle: t("studio.presentations.layouts.subtitlePlaceholder"),
-            text: t("studio.presentations.layouts.textPlaceholder"),
-            caption: t("studio.presentations.layouts.captionPlaceholder"),
-            quote: t("studio.presentations.layouts.quotePlaceholder"),
-          },
-        },
+        deckLabels(t, title.trim()),
         choices?.designs.find((d) => d.id === design),
       );
       const { presentation } = await api.createPresentation(session.token, {

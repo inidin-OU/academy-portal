@@ -10,6 +10,7 @@ import {
   type LearningObject,
   type LearningObjectType,
   type QuizQuestion,
+  type StagePicture,
   authorableLearningObjectTypes,
 } from "@academy/contracts";
 import { questionComplete, type QuizRules } from "@/components/authoring";
@@ -20,6 +21,8 @@ export type FormState = {
   item?: LearningObject | undefined;
   sessionContent: { sessionIds: string[]; seriesId: string | null };
   body: string;
+  /** A reading's own picture (ADR 0592). */
+  picture?: StagePicture | undefined;
   questions: QuizQuestion[];
   passPct: string;
   rules: QuizRules;
@@ -42,6 +45,7 @@ export function contentOf({
   item,
   sessionContent,
   body,
+  picture,
   questions,
   passPct,
   rules,
@@ -60,7 +64,7 @@ export function contentOf({
   return type === "session"
     ? sessionContent
     : type === "reading"
-      ? { ...item?.content, body }
+      ? { ...item?.content, body, picture }
       : type === "quiz"
         ? {
             ...item?.content,

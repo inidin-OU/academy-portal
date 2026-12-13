@@ -11,6 +11,7 @@ import evaluations from "./evaluations";
 import retention from "./retention";
 import trash from "./trash";
 import courseLifecycle from "./course-lifecycle";
+import courseDesign from "./course-design";
 import saml from "./saml";
 import automation from "./automation";
 import common from "./common";
@@ -90,6 +91,7 @@ export default {
   retention,
   trash,
   courseLifecycle,
+  courseDesign,
   evaluations,
   creative,
   community,

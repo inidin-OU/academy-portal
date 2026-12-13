@@ -1,13 +1,22 @@
 "use client";
+// The design builder: an organisation's own design, its slides and its course pages, with live previews.
 
 import { useMemo, useRef, useState, type FormEvent } from "react";
-import type { DesignMaster, SlideDesign, SlideDesignChoices } from "@academy/contracts";
+import {
+  pageOf,
+  type DesignMaster,
+  type PageStyle,
+  type SlideDesign,
+  type SlideDesignChoices,
+} from "@academy/contracts";
 import { DesignPreview } from "@/components/presentations/design-preview";
 import { Button, Card, ErrorText, Field, Input } from "@/components/ui";
 import { api, apiUrl } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { useErrorText } from "@/lib/use-error-text";
+import { usePortal } from "@/lib/portal";
+import { PageStyleEditor, usePageProblems } from "./page-style-editor";
 
 /** Every colour a design uses, the most used first. */
 function paletteOf(d: SlideDesign): string[] {
@@ -47,7 +56,13 @@ function recolour(d: SlideDesign, from: string, to: string): SlideDesign {
             : { ...s, color: c(s.color) },
     ),
   });
-  return { ...d, accent: c(d.accent), title: master(d.title), content: master(d.content) };
+  // The page part's colours follow too, where they are the same colour (ADR 0590).
+  const page =
+    d.page &&
+    (Object.fromEntries(
+      Object.entries(d.page).map(([k, v]) => [k, typeof v === "string" && v.startsWith("#") ? c(v) : v]),
+    ) as PageStyle);
+  return { ...d, accent: c(d.accent), title: master(d.title), content: master(d.content), ...(page ? { page } : {}) };
 }
 
 /**
@@ -69,7 +84,10 @@ export function DesignBuilder({
   const { session } = useAuth();
   const { t } = useI18n();
   const errorText = useErrorText();
-  const [design, setDesign] = useState(start);
+  // The page part is always there while building: the design's own, or the one derived from its slides.
+  const [design, setDesign] = useState<SlideDesign>(() => ({ ...start, page: pageOf(start) }));
+  /** Slides or the course's lesson pages (ADR 0590). */
+  const [part, setPart] = useState<"slides" | "pages">("slides");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const logoInput = useRef<HTMLInputElement>(null);
@@ -79,6 +97,8 @@ export function DesignBuilder({
       .slice(0, 12)
       .map((c) => ({ was: c, now: c })),
   );
+  const problems = usePageProblems(design.page!);
+  const { brand } = usePortal();
   const sample = useMemo(() => design.name || t("studio.presentations.designs.builder.sample"), [design.name, t]);
 
   if (!session) return null;
@@ -88,6 +108,27 @@ export function DesignBuilder({
     const at = colours[n]!;
     setDesign((d) => recolour(d, at.now.toLowerCase(), to));
     setColours((cs) => cs.map((c, i) => (i === n ? { ...c, now: to } : c)));
+  }
+
+  /**
+   * The organisation's own colours (its portal branding) into the design (ADR 0599): its main colour for the design's
+   * most used one, its accent for the design's accent, on slides and course pages alike. The contrast check still
+   * holds the design back until every text reads well.
+   */
+  function takeBrand() {
+    if (!brand?.enabled) return;
+    const main = colours.findIndex((c) => c.now.toLowerCase() !== "#ffffff");
+    if (main >= 0) changeColour(main, brand.primaryColor);
+    const accent = brand.accentColor;
+    if (accent) {
+      const at = colours.findIndex((c, n) => n !== main && c.now.toLowerCase() === design.accent.toLowerCase());
+      if (at >= 0) changeColour(at, accent);
+    }
+    setDesign((d) => ({
+      ...d,
+      ...(accent ? { accent } : {}),
+      page: { ...pageOf(d), primary: brand.primaryColor, ...(accent ? { accent } : {}) },
+    }));
   }
 
   async function uploadLogo(file: File | undefined) {
@@ -128,7 +169,32 @@ export function DesignBuilder({
         <h3 className="font-semibold">
           {t(id ? "studio.presentations.designs.builder.editTitle" : "studio.presentations.designs.builder.newTitle")}
         </h3>
-        <div className="grid gap-4 lg:grid-cols-2">
+        <div
+          role="tablist"
+          aria-label={t("courseDesign.builder.parts")}
+          className="flex gap-1 border-b border-slate-200"
+        >
+          {(["slides", "pages"] as const).map((p) => (
+            <button
+              key={p}
+              type="button"
+              role="tab"
+              aria-selected={part === p}
+              onClick={() => setPart(p)}
+              className={`-mb-px border-b-2 px-3 py-1.5 text-sm ${part === p ? "border-teal-500 font-medium" : "border-transparent text-slate-500 hover:text-slate-800"}`}
+            >
+              {t(`courseDesign.builder.part.${p}`)}
+            </button>
+          ))}
+        </div>
+        {part === "pages" && (
+          <PageStyleEditor
+            page={design.page!}
+            sample={sample}
+            onChange={(page) => setDesign((d) => ({ ...d, page }))}
+          />
+        )}
+        <div className={`grid gap-4 lg:grid-cols-2 ${part === "slides" ? "" : "hidden"}`}>
           <div className="space-y-4">
             <Field label={t("studio.presentations.designs.builder.name")}>
               <Input
@@ -143,6 +209,11 @@ export function DesignBuilder({
                 {t("studio.presentations.designs.builder.colours")}
               </legend>
               <p className="text-xs text-slate-500">{t("studio.presentations.designs.builder.coloursHint")}</p>
+              {brand?.enabled && (
+                <Button type="button" variant="secondary" className="px-3 py-1.5 text-xs" onClick={takeBrand}>
+                  {t("courseDesign.builder.takeBrand")}
+                </Button>
+              )}
               <div className="flex flex-wrap gap-2">
                 {colours.map((c, n) => (
                   <input
@@ -237,7 +308,7 @@ export function DesignBuilder({
         </div>
         <ErrorText error={error} />
         <div className="flex gap-2">
-          <Button type="submit" disabled={busy || !design.name.trim()}>
+          <Button type="submit" disabled={busy || !design.name.trim() || problems.length > 0}>
             {t("studio.presentations.designs.builder.save")}
           </Button>
           <Button type="button" variant="ghost" onClick={onCancel}>

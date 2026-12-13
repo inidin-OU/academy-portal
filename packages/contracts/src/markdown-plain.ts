@@ -1,8 +1,9 @@
+// Lesson texts as plain words, for search, the AI and read aloud (ADR 0556).
 /**
  * A lesson text's words without its Markdown signs (ADR 0556): for the search index and the AI's
  * passages, word counts and anything else that reads the text rather than shows it. Paragraphs stay
  * apart (an empty line), headings, list items, quotes and table rows become lines of their own; code
- * keeps its text, links and pictures their words, HTML tags and the mascot's codes go.
+ * keeps its text, links and pictures their words, HTML tags, the mascot's codes and callout markers go.
  */
 export function markdownToPlain(markdown: string): string {
   const out: string[] = [];
@@ -28,6 +29,8 @@ export function markdownToPlain(markdown: string): string {
     let text = line
       .replace(/^\s{0,3}#{1,6}\s+/, "")
       .replace(/\s+#+\s*$/, "")
+      // A callout's marker (`> [!TIP]`, ADR 0592) is no word of the text.
+      .replace(/^\s*(>\s?)+\[![A-Za-zÄÖÜäöü]+\][ \t]*/, "")
       .replace(/^\s*(>\s?)+/, "")
       .replace(/^\s*([-*+]|\d+[.)])\s+(\[[ xX]\]\s+)?/, "");
     const next = lines[i + 1] ?? "";

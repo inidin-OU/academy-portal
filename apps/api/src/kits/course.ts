@@ -1,4 +1,13 @@
-import { QuizContent, textLocale, type KitBlockBody, type QuizQuestion, type TextLocale } from "@academy/contracts";
+// A draft course made from a kit topic: its approved blocks become lessons with their as-of day and the points
+// where sources disagree, module quizzes from their questions, and proposed deep dives for optional blocks.
+import {
+  codeBesideQuestion,
+  QuizContent,
+  textLocale,
+  type KitBlockBody,
+  type QuizQuestion,
+  type TextLocale,
+} from "@academy/contracts";
 import type { Keyring } from "../crypto/keyring.js";
 import { lessonPictures } from "../knowledge/own-pictures.js";
 import type { ObjectStore } from "../storage/store.js";
@@ -101,7 +110,14 @@ const block = (code: string, lang = "") => {
 const fence = (name: string, code: string) =>
   `**${name}**\n\n${block(code, name.includes(".") ? (name.split(".").pop() ?? "") : "")}`;
 
-/** A block's lesson: objectives, the explanation, its examples with their output, and the mistakes. */
+/** Text as a callout box of the course design (ADR 0592): a quote whose first line names its kind. */
+const callout = (kind: "WARNING" | "TIP" | "NOTE", text: string) =>
+  `> [!${kind}]\n${text
+    .split("\n")
+    .map((l) => (l ? `> ${l}` : ">"))
+    .join("\n")}`;
+
+/** A block's lesson: objectives, the explanation, its examples with their output, and the mistakes as warnings. */
 export function lessonBody(body: KitBlockBody, w: (typeof WORDS)[TextLocale]): string {
   const parts = [`**${w.objectives}:**\n\n${body.objectives.map((o) => `- ${o}`).join("\n")}`, body.explanation.trim()];
   if (body.examples.length) {
@@ -119,7 +135,9 @@ export function lessonBody(body: KitBlockBody, w: (typeof WORDS)[TextLocale]): s
   }
   if (body.mistakes.length)
     parts.push(
-      `## ${w.mistakes}\n\n${body.mistakes.map((m) => `**${m.title}**\n\n${m.symptom}\n\n${m.fix}`).join("\n\n")}`,
+      `## ${w.mistakes}\n\n${body.mistakes
+        .map((m) => callout("WARNING", `**${m.title}**\n\n${m.symptom}\n\n${m.fix}`))
+        .join("\n\n")}`,
     );
   return parts.join("\n\n");
 }
@@ -136,11 +154,17 @@ function exerciseBody(x: KitBlockBody["exercises"][number], w: (typeof WORDS)[Te
   ].join("\n\n");
 }
 
-/** The questions of a module's blocks as a quiz's. */
+/** A question's words and, when they hold a code block, the code beside them (ADR 0599). */
+function withCode(written: string): Pick<QuizQuestion, "prompt" | "media"> {
+  const { prompt, media } = codeBesideQuestion(written);
+  return { prompt: prompt.slice(0, 1000), ...(media ? { media } : {}) };
+}
+
+/** The questions of a module's blocks as a quiz's; code in a question's words is shown beside it. */
 export function quizQuestions(questions: KitBlockBody["questions"]): QuizQuestion[] {
   return questions.slice(0, 50).map((q, i) => ({
     id: `q${i + 1}`,
-    prompt: q.prompt.slice(0, 1000),
+    ...withCode(q.prompt),
     options: q.options.map((text, o) => ({ id: `o${o + 1}`, text: text.slice(0, 500) })),
     correctOptionIds: q.correct.filter((c) => c < q.options.length).map((c) => `o${c + 1}`),
     explanation: q.why.slice(0, 2000),

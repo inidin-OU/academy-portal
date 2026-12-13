@@ -149,6 +149,9 @@ describe("cmi5", () => {
       expect(hash.next).toBe(`/lms/${course.id}/${quiz.id}`);
       const me = (await call(hash.token!, "GET", "/v1/me")).json().user;
       expect(me).toMatchObject({ name: "Lars LMS", roles: ["student"] });
+      // The AU shows the course in its design, as Academy itself does (ADR 0600).
+      const shown = (await call(hash.token!, "GET", `/v1/courses/${course.id}`)).json().course;
+      expect(shown.design.page.primary).toBe(shown.design.design.page.primary);
 
       expect(lms.statements.map((s) => s.verb.display["en-US"])).toEqual(["initialized"]);
       const init = lms.statements[0]!;

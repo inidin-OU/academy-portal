@@ -7,7 +7,8 @@ import { useAuth } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
 import { useErrorText } from "@/lib/use-error-text";
 import { answered, QuestionFields } from "./question";
-import { Button, Card, ErrorText } from "./ui";
+import { Button, ErrorText } from "./ui";
+import { CourseCard } from "./course-look";
 import { MascotStill } from "./mascot";
 
 /**
@@ -101,13 +102,10 @@ export function QuizRunner({
   const rules = rulesOf(t, quiz);
 
   return (
-    <Card className="space-y-6">
-      {rules.length > 0 && <p className="text-sm text-slate-500">{rules.join(" · ")}</p>}
+    <CourseCard className="space-y-6">
+      {rules.length > 0 && <p className="text-sm text-course-muted">{rules.join(" · ")}</p>}
       {queued && (
-        <div
-          role="status"
-          className="rounded-lg bg-slate-100 px-4 py-3 text-sm text-slate-700 dark:bg-slate-800 dark:text-slate-300"
-        >
+        <div role="status" className="rounded-lg bg-course-soft px-4 py-3 text-sm text-course-text-soft">
           {t("learn.quiz.offline")}
         </div>
       )}
@@ -138,7 +136,7 @@ export function QuizRunner({
           onSubmit={() => void submit()}
         />
       </div>
-    </Card>
+    </CourseCard>
   );
 }
 
@@ -210,7 +208,7 @@ function QuizClock({ started, left }: { started: QuizStart; left: number | null 
     );
   return (
     <p
-      className={`sticky top-0 z-10 -mx-2 rounded-lg px-3 py-2 text-sm font-medium shadow-sm backdrop-blur ${left !== null && left < 60 ? "bg-amber-50/95 text-amber-800 dark:bg-amber-950/95 dark:text-amber-200" : "bg-white/95 dark:bg-slate-900/95"}`}
+      className={`sticky top-0 z-10 -mx-2 rounded-lg px-3 py-2 text-sm font-medium shadow-sm backdrop-blur ${left !== null && left < 60 ? "bg-amber-50/95 text-amber-800 dark:bg-amber-950/95 dark:text-amber-200" : "bg-course-surface/95 text-course-text"}`}
       role="timer"
     >
       {[

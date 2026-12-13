@@ -1,4 +1,6 @@
-import type { CourseDetail } from "@academy/contracts";
+// The parts of a course's settings in the side list: their order, names and the line under each.
+import type { CourseDetail, SlideDesign } from "@academy/contracts";
+import { courseDesignMeta } from "@/components/author/course-design-card";
 import { audienceOf } from "@/components/course-access";
 import type { CourseSettingsState } from "@/components/author/settings-state";
 import type { useI18n } from "@/lib/i18n";
@@ -6,6 +8,8 @@ import type { useI18n } from "@/lib/i18n";
 /** The course settings' parts, in the order of the side list (#settings/access …). */
 export const COURSE_SETTINGS = [
   "access",
+  // The design all lessons show (ADR 0590).
+  "design",
   "language",
   "material",
   "certificate",
@@ -18,6 +22,9 @@ export const COURSE_SETTINGS = [
 export type CourseSetting = (typeof COURSE_SETTINGS)[number];
 
 type I18n = Pick<ReturnType<typeof useI18n>, "t" | "number">;
+
+/** A design's name as the side list shows it (the Academy's translated, an organisation's as it was named). */
+type DesignName = (d: SlideDesign) => string;
 
 /**
  * The line under a part read from its own settings (`useCourseSettingsState`), absent while it
@@ -79,7 +86,12 @@ export const lifecycleState = (course: Pick<CourseDetail, "status" | "deactivate
  * take it and the price, the language taught, the kit, the certificate, the translations, the live
  * tutor, the exports); while a part's state is not known, what the part holds.
  */
-export function courseSettingsItems(course: CourseDetail, { t, number }: I18n, state: CourseSettingsState = {}) {
+export function courseSettingsItems(
+  course: CourseDetail,
+  { t, number }: I18n,
+  state: CourseSettingsState = {},
+  designName: DesignName = (d) => d.name,
+) {
   const price =
     course.priceCents === null
       ? t("author.access.free")
@@ -87,6 +99,7 @@ export function courseSettingsItems(course: CourseDetail, { t, number }: I18n, s
   const known = stateLines(state, { t });
   const meta: Record<CourseSetting, string> = {
     access: `${t(`author.access.audience.${audienceOf(course)}`)} · ${price}`,
+    design: courseDesignMeta(course.design, t, course.design ? designName(course.design.design) : ""),
     language: course.language
       ? t("author.editor.settingsMeta.languageIs", {
           target: course.language.target.toUpperCase(),
@@ -102,7 +115,12 @@ export function courseSettingsItems(course: CourseDetail, { t, number }: I18n, s
   };
   return COURSE_SETTINGS.map((id) => ({
     id,
-    label: id === "status" ? t("courseLifecycle.part") : t(`author.editor.settings.${id}`),
+    label:
+      id === "status"
+        ? t("courseLifecycle.part")
+        : id === "design"
+          ? t("courseDesign.part")
+          : t(`author.editor.settings.${id}`),
     meta: meta[id],
   }));
 }

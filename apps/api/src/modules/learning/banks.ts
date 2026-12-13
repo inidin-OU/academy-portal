@@ -1,3 +1,4 @@
+// Question banks: an organisation's questions that quizzes draw from (ADR 0050); code only beside them (ADR 0594).
 import type { FastifyInstance } from "fastify";
 import { trashInOrganisation } from "../../trash/trash.js";
 import type postgres from "postgres";
@@ -59,6 +60,14 @@ export async function questionBankRoutes(app: FastifyInstance, { sql }: { sql: S
   async function write(tx: Tx, tenantId: string, id: string, questions: QuizQuestion[]) {
     if (new Set(questions.map((q) => q.id)).size !== questions.length)
       throw new HttpError(400, "validation_failed", "questions: ids must be unique");
+    // A bank belongs to no course: its questions may show code, but no course picture or diagram, which the learners
+    // of another course could not open (ADR 0594).
+    if (questions.some((q) => (q.media && q.media.kind !== "code") || q.options.some((o) => o.picture)))
+      throw new HttpError(
+        400,
+        "validation_failed",
+        "questions: a bank's questions show code only, no picture or diagram",
+      );
     await tx`delete from bank_questions where bank_id = ${id}`;
     for (const [i, q] of questions.entries()) {
       await tx`insert into bank_questions (tenant_id, bank_id, position, question) values (${tenantId}, ${id}, ${i}, ${tx.json(q as unknown as postgres.JSONValue)})`;

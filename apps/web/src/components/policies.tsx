@@ -1,8 +1,10 @@
 "use client";
+// Policies: learners confirm one in the lesson room (on the course's card, ADR 0598); trainers write them, see who did.
 
 import { useCallback, useEffect, useState } from "react";
 import type { PolicyAcknowledgementView, PolicyContent, PolicyOverview } from "@academy/contracts";
-import { Badge, Button, Card, ErrorText, Field, Input } from "@/components/ui";
+import { Badge, Button, ErrorText, Field, Input } from "@/components/ui";
+import { CourseCard } from "@/components/course-look";
 import { Fold } from "@/components/fold";
 import { Markdown } from "@/components/markdown";
 import { MarkdownEditor } from "@/components/markdown-editor";
@@ -57,7 +59,7 @@ export function PolicyPanel({
   }
 
   return (
-    <Card className="space-y-4">
+    <CourseCard className="space-y-4">
       <Markdown className="min-w-0 break-words">{content.text}</Markdown>
       {current ? (
         <p role="status" className="flex flex-wrap items-center gap-2 text-sm">
@@ -65,7 +67,7 @@ export function PolicyPanel({
           {t("learn.policy.confirmedAt", { date: dateTime(current.acknowledgedAt) })}
         </p>
       ) : (
-        <div className="space-y-3 border-t border-slate-200 pt-4 dark:border-slate-800">
+        <div className="space-y-3 border-t border-course-line pt-4">
           {history && history.length > 0 && (
             <p className="text-sm text-amber-700 dark:text-amber-300">{t("learn.policy.changed")}</p>
           )}
@@ -79,7 +81,7 @@ export function PolicyPanel({
         </div>
       )}
       {history && history.length > 0 && (
-        <ul className="text-xs text-slate-500">
+        <ul className="text-xs text-course-muted">
           {history.map((a) => (
             <li key={a.id}>
               {t("learn.policy.entry", { version: a.version ?? "–", date: dateTime(a.acknowledgedAt) })}
@@ -88,7 +90,7 @@ export function PolicyPanel({
         </ul>
       )}
       <ErrorText error={error} />
-    </Card>
+    </CourseCard>
   );
 }
 
