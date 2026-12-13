@@ -52,6 +52,7 @@ Each entry names who did what, when, and through what (the web app, an access to
 | Downloaded a course package | A course was exported as a package (cmi5) |
 | Withdrew a badge | A badge was taken back from someone |
 | Changed a course's live tutor | The live AI tutor of a course was set up or changed |
+| Changed a course description | A course's description was written, changed or deleted; the entry doesn't keep the text |
 | Connected a service / Disconnected a service | An integration (AI provider, DeepL, HeyGen, …) was connected or removed |
 | Connected a learning platform / Removed a learning platform | An LTI platform was added or removed |
 | Created an AI assistant token / Revoked an AI assistant token | An access token for an AI assistant (MCP) was made or revoked |

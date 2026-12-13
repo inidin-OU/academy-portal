@@ -13,7 +13,7 @@ import { SkillGraphEditor } from "@/components/skill-graph";
 import { CourseOverview } from "@/components/course-overview";
 import { PillTabs } from "@/components/tabs";
 import { CourseStructure } from "@/components/author/course-structure";
-import { MoreText } from "@/components/more-text";
+import { CourseDescription } from "@/components/author/course-description";
 import { FormDialog } from "@/components/form-dialog";
 import { Fold, Folds } from "@/components/fold";
 import { Badge, Button, buttonClass, ErrorText } from "@/components/ui";
@@ -43,10 +43,11 @@ export function EditorHeader({ e, d }: { e: CourseEditorState; d: Derived }) {
             </Badge>
             {course.aiGenerated && <Badge tone="amber">{t("common.aiDrafted")}</Badge>}
           </div>
-          {course.summary && (
-            <MoreText
-              text={course.summary}
-              className="mt-1 max-w-2xl whitespace-pre-line text-slate-600 dark:text-slate-400"
+          {session && (
+            <CourseDescription
+              token={session.token}
+              course={course}
+              onChange={(c) => setCourse((prev) => (prev ? { ...prev, ...c } : prev))}
             />
           )}
           {/* An AI draft's three notes folded into one line (the header stays short). */}

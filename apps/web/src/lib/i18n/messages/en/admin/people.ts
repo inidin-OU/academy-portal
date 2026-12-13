@@ -332,6 +332,7 @@ export default {
       course_unassigned: "Withdrew a course assignment",
       course_registered: "Registered for a course",
       course_settings_changed: "Changed who can take a course",
+      course_description_changed: "Changed a course description",
       integration_connected: "Connected a service",
       integration_disconnected: "Disconnected a service",
       live_tutor_updated: "Changed a course's live tutor",

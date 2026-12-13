@@ -361,6 +361,7 @@ export default {
       course_unassigned: "Tühistas kursuse määramise",
       course_registered: "Registreerus kursusele",
       course_settings_changed: "Muutis seda, kes võib kursust läbida",
+      course_description_changed: "Muutis kursuse kirjeldust",
       integration_connected: "Ühendas teenuse",
       integration_disconnected: "Ühendas teenuse lahti",
       live_tutor_updated: "Muutis kursuse reaalajas juhendajat",

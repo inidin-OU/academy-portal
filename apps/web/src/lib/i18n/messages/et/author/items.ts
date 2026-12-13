@@ -3,6 +3,16 @@ import type en from "../../en/author/items";
 import type { Widen } from "../../../types";
 
 export default {
+  description: {
+    title: "Kirjeldus",
+    add: "Lisa kirjeldus",
+    edit: "Muuda kirjeldust",
+    delete: "Kustuta kirjeldus",
+    hint: "Näidatakse kursuste nimekirjades, kursuse lehel ja avalikus kataloogis olevate kursuste puhul ka kataloogis.",
+    limit: "Kuni 2000 tähemärki.",
+    deleteConfirm:
+      "Kas kustutada kursuse kirjeldus? Õppijatele ja kataloogis seda enam ei näidata. Kursus ise jääb alles.",
+  },
   overview: {
     mediaTitle: "Kaanepilt ja eelvaade",
     mediaHint: "Näidatakse kursuste nimekirjades, õppija kursuse lehel ja avalikus kataloogis.",

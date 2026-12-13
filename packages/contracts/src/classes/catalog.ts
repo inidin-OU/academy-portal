@@ -16,6 +16,8 @@ export const currencies = ["eur", "chf", "usd", "gbp"] as const;
 /** Changes to a course's access, its public listing and its price. */
 export const CourseSettingsRequest = z.object({
   access: CourseAccess.optional(),
+  /** The course's description; an empty one removes it. */
+  summary: z.string().trim().max(2000).optional(),
   listedPublicly: z.boolean().optional(),
   /** null: free. Smallest unit (cents); Stripe's minimum is 50. */
   priceCents: z.number().int().min(50).max(10_000_000).nullable().optional(),

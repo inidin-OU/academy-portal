@@ -1,3 +1,5 @@
+// The course catalog's queries: courses, modules and lessons as the routes read and change them.
+
 import { randomBytes } from "node:crypto";
 import type postgres from "postgres";
 import type {
@@ -464,11 +466,14 @@ export async function learningObjectContext(
   return userId && !row.accessible ? ((await throughLink(tx, id, userId)) ?? direct) : direct;
 }
 
+/** Changes the settings given (description, access, listing, price) and leaves the others; undefined when the course is unknown. */
 export async function updateSettings(
   tx: Tx,
   id: string,
   s: {
     access?: "organisation" | "restricted";
+    /** The description; empty removes it. */
+    summary?: string;
     listedPublicly?: boolean;
     priceCents?: number | null;
     currency?: string;
@@ -477,6 +482,7 @@ export async function updateSettings(
   const [row] = await tx<CourseRow[]>`
     update courses set
       access = coalesce(${s.access ?? null}, access),
+      summary = coalesce(${s.summary ?? null}, summary),
       listed_publicly = coalesce(${s.listedPublicly ?? null}, listed_publicly),
       price_cents = ${s.priceCents === undefined ? tx`price_cents` : s.priceCents},
       currency = coalesce(${s.currency ?? null}, currency),
