@@ -103,6 +103,32 @@ describe("course access", () => {
     ).toBe(403);
   });
 
+  it("teachers change and remove a course's description after creating it; learners can't", async () => {
+    const owner = await signup(ctx.app);
+    const teacher = await addUser(ctx.app, owner, "trainer");
+    const ana = await addUser(ctx.app, owner, "student");
+    const { course } = await publishedCourse(teacher.token);
+    const url = `/v1/courses/${course.id}/settings`;
+    const shown = async () => (await call("GET", `/v1/courses/${course.id}`, ana.token)).json().course.summary;
+
+    const set = await call("PATCH", url, teacher.token, { summary: "  What to do when it burns.\nFor everyone.  " });
+    expect(set.json().course).toMatchObject({
+      title: course.title,
+      summary: "What to do when it burns.\nFor everyone.",
+    });
+    expect(await shown()).toBe("What to do when it burns.\nFor everyone.");
+
+    // Another setting leaves it as it is.
+    await call("PATCH", url, teacher.token, { access: "organisation" });
+    expect(await shown()).toBe("What to do when it burns.\nFor everyone.");
+
+    expect((await call("PATCH", url, teacher.token, { summary: "x".repeat(2001) })).statusCode).toBe(400);
+    expect((await call("PATCH", url, ana.token, { summary: "Mine" })).statusCode).toBe(403);
+
+    expect((await call("PATCH", url, teacher.token, { summary: "" })).json().course.summary).toBe("");
+    expect(await shown()).toBe("");
+  });
+
   it("admins set a price and public listing; assigning requires a class or people", async () => {
     const owner = await signup(ctx.app);
     const { course } = await publishedCourse(owner.token);

@@ -1,6 +1,16 @@
 // Author: the course overview, items, access, topics and quizzes.
 
 export default {
+  description: {
+    title: "Description",
+    add: "Add description",
+    edit: "Edit description",
+    delete: "Delete description",
+    hint: "Shown in course lists, on the course page and, for listed courses, in the public catalog.",
+    limit: "Up to 2,000 characters.",
+    deleteConfirm:
+      "Delete the course description? Learners and the catalog no longer show it. The course itself stays.",
+  },
   overview: {
     mediaTitle: "Cover and preview",
     mediaHint: "Shown in course lists, on the learner's course page and in the public catalog.",

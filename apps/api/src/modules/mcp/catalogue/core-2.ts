@@ -27,6 +27,7 @@ import {
 import type { ToolSpec } from "../tools.js";
 import { id, confirm, empty } from "./core-fields.js";
 
+/** Core tools, second part: teams and employment, people and invitations, courses with their lessons and settings. */
 export const coreTools2: ToolSpec[] = [
   {
     name: "remind_team_person",
@@ -344,9 +345,9 @@ export const coreTools2: ToolSpec[] = [
   },
   {
     name: "update_course_settings",
-    title: "Course access, catalog and price",
+    title: "Course description, access, catalog and price",
     description:
-      "access: organisation (every member) or restricted (only assigned classes/people and buyers). Admins only: listedPublicly (show in the public catalog), priceCents (null = free, minimum 50) and currency (eur, chf, usd, gbp).",
+      "summary: the course description (up to 2000 characters; an empty text removes it). access: organisation (every member) or restricted (only assigned classes/people and buyers). Admins only: listedPublicly (show in the public catalog), priceCents (null = free, minimum 50) and currency (eur, chf, usd, gbp).",
     method: "PATCH",
     path: "/v1/courses/{courseId}/settings",
     permission: "teach",

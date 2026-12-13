@@ -3,6 +3,16 @@ import type en from "../../en/author/items";
 import type { Widen } from "../../../types";
 
 export default {
+  description: {
+    title: "Beschreibung",
+    add: "Beschreibung hinzufügen",
+    edit: "Beschreibung bearbeiten",
+    delete: "Beschreibung löschen",
+    hint: "Erscheint in Kurslisten, auf der Kursseite und bei gelisteten Kursen im öffentlichen Katalog.",
+    limit: "Bis zu 2.000 Zeichen.",
+    deleteConfirm:
+      "Kursbeschreibung löschen? Lernende und der Katalog zeigen sie dann nicht mehr. Der Kurs selbst bleibt.",
+  },
   overview: {
     mediaTitle: "Titelbild und Vorschau",
     mediaHint: "Erscheint in Kurslisten, auf der Kursseite für Lernende und im öffentlichen Katalog.",

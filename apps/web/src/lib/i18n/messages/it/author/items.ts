@@ -3,6 +3,16 @@ import type en from "../../en/author/items";
 import type { Widen } from "../../../types";
 
 export default {
+  description: {
+    title: "Descrizione",
+    add: "Aggiungi descrizione",
+    edit: "Modifica descrizione",
+    delete: "Elimina descrizione",
+    hint: "Compare negli elenchi dei corsi, nella pagina del corso e, per i corsi in elenco, nel catalogo pubblico.",
+    limit: "Fino a 2000 caratteri.",
+    deleteConfirm:
+      "Eliminare la descrizione del corso? Non sarà più visibile agli studenti né nel catalogo. Il corso resta.",
+  },
   overview: {
     mediaTitle: "Copertina e anteprima",
     mediaHint:
