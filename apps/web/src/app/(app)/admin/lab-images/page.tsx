@@ -1,5 +1,7 @@
 "use client";
 
+// Verwalten → Lab-Images: an organisation's own lab images, their versions, nodes, findings and security builds.
+
 import { useCallback, useEffect, useState } from "react";
 import { useAuth, can } from "@/lib/auth";
 import { useI18n } from "@/lib/i18n";
@@ -9,6 +11,7 @@ import { useErrorText } from "@/lib/use-error-text";
 import { Button, Card, ErrorText, Field, Input, Select, Textarea } from "@/components/ui";
 import { FormDialog, useDialog } from "@/components/form-dialog";
 import { ImageFindings } from "./findings";
+import { SecurityBuild } from "./security-build";
 
 type View = Extract<OrgLabImagesView, { allowed: true }>;
 type Image = View["images"][number];
@@ -102,6 +105,15 @@ export default function LabImagesPage() {
                       choose={(node, v) => act(() => lab.choose(i.id, node, v))}
                       rebuild={(node) => act(() => lab.rebuild(i.id, node))}
                       archive={() => act(() => lab.archive(i.id, !i.archivedAt))}
+                      securityBuild={() => act(() => lab.securityBuild(i.id))}
+                      takeOn={(ids, v) =>
+                        act(async () => {
+                          // Each node as choosing the version for it does (ADR 0602: a click of its own).
+                          let last: OrgLabImagesView | null = null;
+                          for (const id of ids) last = await lab.choose(i.id, id, v);
+                          return last ?? lab.view();
+                        })
+                      }
                     />
                   )}
                 </li>
@@ -141,6 +153,8 @@ function ImageDetail({
   choose,
   rebuild,
   archive,
+  securityBuild,
+  takeOn,
 }: {
   image: Image;
   nodes: View["nodes"];
@@ -148,6 +162,8 @@ function ImageDetail({
   choose: (nodeId: string, version: number | null) => void;
   rebuild: (nodeId: string) => void;
   archive: () => void;
+  securityBuild: () => void;
+  takeOn: (nodeIds: string[], version: number) => void;
 }) {
   const { t } = useI18n();
   return (
@@ -203,6 +219,12 @@ function ImageDetail({
         })}
       </ul>
       <ImageFindings findings={i.findings} />
+      <SecurityBuild
+        image={i}
+        nodeName={(id) => nodes.find((n) => n.id === id)?.name ?? id.slice(0, 8)}
+        build={securityBuild}
+        takeOn={takeOn}
+      />
     </div>
   );
 }

@@ -71,6 +71,26 @@ export interface OrgLabImageFinding {
   fixed: string[];
 }
 
+/** A node's state for a security build: built beside its version, taken on, or running it (ADR 0602). */
+export type SecurityBuildState = "waiting" | "building" | "built" | "failed" | "assigned" | "active";
+/** A security build of an organisation's own image, with the console's check per finding (ADR 0602). */
+export interface OrgSecurityBuild {
+  versionId: string;
+  number: number;
+  fromNumber: number;
+  bases: { from: string; to: string }[];
+  requestedAt: string;
+  checkedAt: string | null;
+  checkError: string | null;
+  result: {
+    findings: { advisory: string; package: string; severity: string; fixed: boolean; now: string | null }[];
+    other: number;
+    nodes: number;
+  } | null;
+  nodes: { nodeId: string; wanted: number | null; state: SecurityBuildState }[];
+}
+
+/** What an organisation's administrators see of its own lab images, or that the platform does not allow them. */
 export type OrgLabImagesView =
   | { allowed: false }
   | {
@@ -84,6 +104,8 @@ export type OrgLabImagesView =
         archivedAt: string | null;
         /** The security watch's open findings for the image (ADR 0528), worst first. */
         findings: OrgLabImageFinding[];
+        /** Its security builds, newest first (ADR 0602). */
+        securityBuilds: OrgSecurityBuild[];
         versions: { number: number; recipeHash: string; sizeBytes: number; createdAt: string }[];
         nodes: {
           nodeId: string;
@@ -98,6 +120,7 @@ export type OrgLabImagesView =
       }[];
     };
 
+/** The code lab's calls by token: lesson runs, projects, sessions, git, environments, class tasks and their checks. */
 export const labApi = {
   runLab: (token: string, loId: string, code: string, mode: "run" | "submit", stdin?: string) =>
     post<{ run: LabRun }>(`/v1/learning-objects/${loId}/lab-runs`, { code, mode, stdin }, token),
@@ -235,6 +258,8 @@ export const labApi = {
       post<OrgLabImagesView>(`/v1/admin/lab-images/${id}/nodes/${nodeId}/rebuild`, {}, token),
     archive: (id: string, archived: boolean) =>
       post<OrgLabImagesView>(`/v1/admin/lab-images/${id}/archive`, { archived }, token),
+    securityBuild: (id: string) =>
+      post<OrgLabImagesView & { number: number }>(`/v1/admin/lab-images/${id}/security-build`, {}, token),
   }),
   /** The organisation's lab environments for its trainers (ADR 0198), and what its administrators allow. */
   orgLabEnvironments: (token: string) => ({

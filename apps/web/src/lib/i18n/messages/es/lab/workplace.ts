@@ -143,6 +143,36 @@ export default {
         unknown: "desconocido",
       },
     },
+    securityBuild: {
+      title: "Estado de seguridad",
+      build: "Crear estado de seguridad",
+      hint: "Una nueva versión con la receta de la más reciente, con cada base fijada en el Dockerfile actualizada a la compilación más reciente con la misma etiqueta. Sus nodos que tienen la imagen la compilan junto a la versión que ejecutan, sin caché, para que la receta obtenga los paquetes de hoy. En cuanto un nodo informa de la compilación, la vigilancia de seguridad de la plataforma la comprueba y muestra aquí qué hallazgo corrige. Nada se adopta por sí solo.",
+      confirm:
+        "Una nueva versión de {key} sobre las compilaciones más recientes de sus bases. Sus nodos la compilan junto a la versión que ejecutan; los cursos nuevos mantienen la versión actual hasta que la adopte en todos los nodos.",
+      version: "v{number} a partir de v{from}, solicitada {at}",
+      bases: "Bases actualizadas: {bases}",
+      noBases:
+        "Ninguna base actualizada (ninguna fijada o sin compilación más reciente); compilada sin caché obtiene igualmente los paquetes de hoy.",
+      states: {
+        waiting: "espera la compilación",
+        building: "compilando",
+        built: "compilada, no adoptada",
+        failed: "compilación fallida",
+        assigned: "adoptada, compilando",
+        active: "la ejecuta",
+      },
+      unchecked: "Aún no comprobada: la plataforma la comprueba en cuanto un nodo informa de la compilación.",
+      checked: "Comprobada {at} en {count, plural, one {# nodo} other {# nodos}}.",
+      checkError: "La comprobación falló; la plataforma lo vuelve a intentar por sí sola.",
+      fixed: "corregido",
+      notFixed: "no corregido (aún {version})",
+      other:
+        "{count, plural, =0 {Ningún otro hallazgo en la nueva versión.} one {# hallazgo más en la nueva versión.} other {# hallazgos más en la nueva versión.}}",
+      noTargets: "La imagen no tenía ningún hallazgo abierto cuando se solicitó la compilación.",
+      takeAll: "Adoptar en todos los nodos",
+      takeAllConfirm:
+        "Cada nodo que tiene {key} usará v{version} para los cursos nuevos. Los cursos en marcha mantienen su versión.",
+    },
     title: "Imágenes del laboratorio",
     subtitle:
       "Las imágenes propias de su organización para el laboratorio: creadas a partir de una imagen de la plataforma o de un Dockerfile propio, y elegidas para los nodos de laboratorio de su organización. Un nodo construye la versión elegida, la prueba y solo después la usa.",

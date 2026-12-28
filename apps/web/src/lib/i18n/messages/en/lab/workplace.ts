@@ -134,6 +134,35 @@ export default {
       noFix: "no fixed version named yet",
       severity: { critical: "critical", high: "high", medium: "medium", low: "low", unknown: "unknown" },
     },
+    securityBuild: {
+      title: "Security state",
+      build: "Build security state",
+      hint: "A new version with the recipe of the newest one, each base its Dockerfile pins moved to the newest build under the same tag. Your nodes that have the image build it beside the version they run, without cache, so the recipe fetches today's packages. As soon as a node reports the build, the platform's security watch checks it and shows here which finding it fixes. Nothing is taken on by itself.",
+      confirm:
+        "A new version of {key} on its bases' newest builds. Your nodes build it beside the version they run; new courses keep the current version until you take it on all nodes.",
+      version: "v{number} from v{from}, asked {at}",
+      bases: "Bases moved: {bases}",
+      noBases: "No base moved (none pinned, or no newer build); built without cache it still fetches today's packages.",
+      states: {
+        waiting: "waits to build",
+        building: "building",
+        built: "built, not taken on",
+        failed: "build failed",
+        assigned: "taken on, building",
+        active: "runs it",
+      },
+      unchecked: "Not checked yet: the platform checks it once a node reports the build.",
+      checked: "Checked {at} on {count, plural, one {# node} other {# nodes}}.",
+      checkError: "The check failed; the platform tries again by itself.",
+      fixed: "fixed",
+      notFixed: "not fixed (still {version})",
+      other:
+        "{count, plural, =0 {No other finding in the new version.} one {# other finding in the new version.} other {# other findings in the new version.}}",
+      noTargets: "The image had no open finding when the build was asked for.",
+      takeAll: "Take on all nodes",
+      takeAllConfirm:
+        "Every node that has {key} is to run v{version} for new courses. Running courses keep their version.",
+    },
     title: "Lab images",
     subtitle:
       "Your organisation's own images for the lab: made from one of the platform's or from a Dockerfile of your own, and chosen for your organisation's lab nodes. A node builds the version you choose, tests it and runs it once that passed.",

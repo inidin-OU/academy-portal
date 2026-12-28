@@ -144,6 +144,36 @@ export default {
         unknown: "unbekannt",
       },
     },
+    securityBuild: {
+      title: "Sicherheitsstand",
+      build: "Sicherheitsstand bauen",
+      hint: "Eine neue Version mit dem Rezept der neuesten, jede im Dockerfile fest angegebene Basis auf den neuesten Build unter demselben Tag gehoben. Ihre Knoten, die das Image haben, bauen sie neben der laufenden Version und ohne Cache, damit das Rezept die heutigen Pakete holt. Sobald ein Knoten den Bau meldet, prüft die Sicherheitswache der Plattform ihn und zeigt hier, welchen Fund er behebt. Nichts wird von selbst übernommen.",
+      confirm:
+        "Eine neue Version von {key} auf den neuesten Builds ihrer Basen. Ihre Knoten bauen sie neben der laufenden Version; neue Kurse behalten die aktuelle Version, bis Sie sie auf allen Knoten übernehmen.",
+      version: "v{number} aus v{from}, angefordert {at}",
+      bases: "Basen angehoben: {bases}",
+      noBases:
+        "Keine Basis angehoben (keine fest angegeben oder kein neuerer Build); ohne Cache gebaut holt sie trotzdem die heutigen Pakete.",
+      states: {
+        waiting: "wartet auf den Bau",
+        building: "wird gebaut",
+        built: "gebaut, nicht übernommen",
+        failed: "Bau fehlgeschlagen",
+        assigned: "übernommen, wird gebaut",
+        active: "läuft",
+      },
+      unchecked: "Noch nicht geprüft: Die Plattform prüft, sobald ein Knoten den Bau meldet.",
+      checked: "Geprüft {at} auf {count, plural, one {# Knoten} other {# Knoten}}.",
+      checkError: "Die Prüfung ist fehlgeschlagen; die Plattform versucht es von selbst erneut.",
+      fixed: "behoben",
+      notFixed: "nicht behoben (noch {version})",
+      other:
+        "{count, plural, =0 {Kein weiterer Fund in der neuen Version.} one {# weiterer Fund in der neuen Version.} other {# weitere Funde in der neuen Version.}}",
+      noTargets: "Das Image hatte bei der Anforderung keinen offenen Fund.",
+      takeAll: "Auf allen Knoten übernehmen",
+      takeAllConfirm:
+        "Jeder Knoten mit {key} soll v{version} für neue Kurse verwenden. Laufende Kurse behalten ihre Version.",
+    },
     title: "Lab-Images",
     subtitle:
       "Eigene Images Ihrer Organisation für das Lab: aus einem Image der Plattform oder einem eigenen Dockerfile, gewählt für die Lab-Knoten Ihrer Organisation. Ein Knoten baut die gewählte Version, testet sie und nutzt sie erst danach.",

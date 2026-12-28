@@ -1,3 +1,12 @@
+/**
+ * An organisation's own lab images (ADR 0493 K5): where the platform allows it (the console's switch,
+ * tenants.lab_images_allowed), the organisation's administrators make images from the platform's
+ * (as a copy) or from a Dockerfile of their own, save versions, and choose the version each of the
+ * organisation's OWN lab nodes is to have (plan E7: never a node of the shared pool). The node builds it
+ * and runs it once its smoke test passed under gVisor, as for the platform's images. The tables are the
+ * console's (its migration 0032); a version is only text (at most 1 MB), never a built image.
+ */
+
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { withTenant, type Sql } from "../../db/client.js";
@@ -7,15 +16,7 @@ import { audit } from "../../compliance/audit.js";
 import { recipeHash } from "../../labs/recipes.js";
 import { IMAGE_BUILD_LEASE_MINUTES, nodeImagesTables } from "../../labs/node-images.js";
 import { findingsByImage } from "./org-image-findings.js";
-
-/**
- * An organisation's own lab images (ADR 0493 K5): where the platform allows it (the console's switch,
- * tenants.lab_images_allowed), the organisation's administrators make images from the platform's
- * (as a copy) or from a Dockerfile of their own, save versions, and choose the version each of the
- * organisation's OWN lab nodes is to have (plan E7: never a node of the shared pool). The node builds it
- * and runs it once its smoke test passed under gVisor, as for the platform's images. The tables are the
- * console's (its migration 0032); a version is only text (at most 1 MB), never a built image.
- */
+import { orgImageSecurityRoutes, securityBuildsByImage } from "./org-image-security.js";
 
 const KEY = /^[a-z0-9][a-z0-9-]{0,39}$/;
 const PATH = /^[A-Za-z0-9_][A-Za-z0-9._-]*(\/[A-Za-z0-9_][A-Za-z0-9._-]*)*$/;
@@ -127,6 +128,7 @@ async function view(sql: Sql, tenantId: string) {
         where ni.image_id = any(${ids}::uuid[])`
     : [];
   const findings = await findingsByImage(sql, tenantId);
+  const builds = await securityBuildsByImage(sql, tenantId);
   return {
     allowed: true,
     nodes,
@@ -140,6 +142,8 @@ async function view(sql: Sql, tenantId: string) {
         archivedAt: i.archivedAt?.toISOString() ?? null,
         // The security watch's open findings for it (ADR 0528).
         findings: findings.get(i.key) ?? [],
+        // Its security builds, newest first, with the console's check per finding (ADR 0602).
+        securityBuilds: builds.get(i.id) ?? [],
         versions: mine.map((v) => ({
           number: v.number,
           recipeHash: v.recipeHash,
@@ -163,6 +167,7 @@ async function view(sql: Sql, tenantId: string) {
   };
 }
 
+/** Registers the routes of an organisation's own lab images under Verwalten → Lab-Images, for its administrators. */
 export async function orgImageRoutes(app: FastifyInstance, { sql }: { sql: Sql }) {
   const admins = { preHandler: [app.authenticate, requirePermission("manageOrg")] };
   const record = (claims: Claims, action: string, target: string, details: Record<string, unknown> = {}) =>
@@ -257,6 +262,7 @@ export async function orgImageRoutes(app: FastifyInstance, { sql }: { sql: Sql }
   });
 
   await orgImageNodeRoutes(app, { sql, need, own, record });
+  await orgImageSecurityRoutes(app, { sql, need, own, record, view: (tenantId) => view(sql, tenantId) });
 }
 
 type Helpers = {
