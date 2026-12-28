@@ -101,14 +101,7 @@ mkdirSync(join(dist, "vendor/models"), { recursive: true });
 const sha256 = (file) => createHash("sha256").update(readFileSync(file)).digest("hex");
 for (const m of assets.models) {
   const cached = join(models, m.file);
-  if (!existsSync(cached) || sha256(cached) !== m.sha256) {
-    const res = await fetch(m.url);
-    if (!res.ok) throw new Error(`[editor] ${m.file}: ${m.url} answered ${res.status}`);
-    writeFileSync(`${cached}.part`, Buffer.from(await res.arrayBuffer()));
-    const got = sha256(`${cached}.part`);
-    if (got !== m.sha256) throw new Error(`[editor] ${m.file}: SHA-256 ${got}, expected ${m.sha256}`);
-    renameSync(`${cached}.part`, cached);
-  }
+  if (!existsSync(cached) || sha256(cached) !== m.sha256) await fetchModel(m, cached);
   cpSync(cached, join(dist, "vendor/models", m.file));
 }
 // The small person model is the Studio's own (public/mediapipe), the same file.
@@ -196,4 +189,30 @@ function checkBundle(dir) {
   walk(dir);
   if (found.length) throw new Error(`[editor] the built editor contains what it must not: ${found.join(", ")}`);
   console.log("[editor] bundle check: no GSAP, no Paper shaders, nothing of img.ly");
+}
+
+/**
+ * Fetches one model into the cache: from its address, else from its mirrors in order (Google's
+ * storage refuses some models in some locations, "not available in your location"). Whatever
+ * answers must match the SHA-256 in editor/assets.json, so a mirror can't change the file.
+ */
+async function fetchModel(m, cached) {
+  const failures = [];
+  for (const url of [m.url, ...(m.mirrors ?? [])]) {
+    const res = await fetch(url).catch((err) => ({ ok: false, status: String(err.cause ?? err) }));
+    if (!res.ok) {
+      failures.push(`${url} answered ${res.status}`);
+      continue;
+    }
+    writeFileSync(`${cached}.part`, Buffer.from(await res.arrayBuffer()));
+    const got = sha256(`${cached}.part`);
+    if (got !== m.sha256) {
+      failures.push(`${url}: SHA-256 ${got}, expected ${m.sha256}`);
+      rmSync(`${cached}.part`, { force: true });
+      continue;
+    }
+    renameSync(`${cached}.part`, cached);
+    return;
+  }
+  throw new Error(`[editor] ${m.file}: ${failures.join("; ")}`);
 }

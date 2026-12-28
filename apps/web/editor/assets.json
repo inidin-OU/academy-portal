@@ -1,5 +1,5 @@
 {
-  "//": "Models the video editor loads at run time, fetched once at build time (scripts/build-editor.mjs), checked against their SHA-256 and served from /editor/vendor/models/. Pinned versions, never 'latest'.",
+  "//": "Models the video editor loads at run time, fetched once at build time (scripts/build-editor.mjs), checked against their SHA-256 and served from /editor/vendor/models/. Pinned versions, never 'latest'. 'mirrors' are tried in order when the address refuses (Google's storage refuses some models in some locations); every source must give the same SHA-256.",
   "models": [
     {
       "file": "face_landmarker.task",
@@ -10,6 +10,9 @@
     {
       "file": "selfie_multiclass_256x256.tflite",
       "url": "https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/1/selfie_multiclass_256x256.tflite",
+      "mirrors": [
+        "https://huggingface.co/litert-community/MediaPipe-ImageSegmenter-Selfie-Multiclass/resolve/c7b7e9e0f1e73c10a12114379077b5257e60c25c/selfie_multiclass_256x256.tflite"
+      ],
       "sha256": "c6748b1253a99067ef71f7e26ca71096cd449baefa8f101900ea23016507e0e0",
       "licence": "Apache-2.0 (MediaPipe)"
     },

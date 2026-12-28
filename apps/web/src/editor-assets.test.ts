@@ -9,7 +9,7 @@ const web = fileURLToPath(new URL("..", import.meta.url));
 const patch = readFileSync(join(web, "editor/academy.patch"), "utf8");
 const build = readFileSync(join(web, "scripts/build-editor.mjs"), "utf8");
 const assets = JSON.parse(readFileSync(join(web, "editor/assets.json"), "utf8")) as {
-  models: { file: string; url: string; sha256: string }[];
+  models: { file: string; url: string; mirrors?: string[]; sha256: string }[];
 };
 const added = patch
   .split("\n")
@@ -55,8 +55,11 @@ describe("the video editor's own files", () => {
     for (const m of assets.models) {
       expect(m.sha256, m.file).toMatch(/^[0-9a-f]{64}$/);
       // Pinned versions only: a "latest" address could change under the checksum.
-      expect(m.url, m.file).not.toContain("latest");
-      expect(m.url, m.file).toMatch(/^https:\/\//);
+      for (const url of [m.url, ...(m.mirrors ?? [])]) {
+        expect(url, m.file).not.toContain("latest");
+        expect(url, m.file).not.toContain("/resolve/main/");
+        expect(url, m.file).toMatch(/^https:\/\//);
+      }
       expect(added, m.file).toContain(m.file);
     }
   });
