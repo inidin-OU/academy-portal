@@ -1,6 +1,7 @@
 /** The teach tools, part 5 of 5, in the catalogue's order. */
 import { z } from "zod";
 import {
+  ApplyCourseDesignRequest,
   BreakoutTimerRequest,
   BroadcastRequest,
   MoveToRoomsRequest,
@@ -8,6 +9,8 @@ import {
   RenameRoomRequest,
   ReviewDraftRequest,
   RoomBoardRequest,
+  SetCourseDesignRequest,
+  SetOrganisationCourseDesignRequest,
   SpeakRequest,
   StageRequest,
   WhiteboardScene,
@@ -15,7 +18,69 @@ import {
 import { id, confirm, learn, teach, host, room, PresentInput, PresentingUpdateInput } from "./teach-fields.js";
 import type { ToolSpec } from "../tools.js";
 
+/** The fifth part of the teach tools, course designs among them. */
 export const teachTools5: ToolSpec[] = [
+  // ── Course designs (ADR 0590) ────────────────────────────────────────────────
+  {
+    name: "get_course_design",
+    title: "A course's design",
+    permission: teach,
+    method: "GET",
+    path: "/v1/courses/{id}/design",
+    input: z.object({ id: id("Course") }),
+    description:
+      "The design a course's lessons show (slides, reading texts, quizzes): the course's own choice, the organisation's default, or the built-in one, and whether the organisation set one design for all courses.",
+  },
+  {
+    name: "set_course_design",
+    title: "Choose a course's design",
+    permission: teach,
+    method: "PUT",
+    path: "/v1/courses/{id}/design",
+    input: SetCourseDesignRequest.extend({ id: id("Course") }),
+    description:
+      "Give a course a design (an id from slide_designs; null follows the organisation's default). The course keeps a copy; choosing the same design again takes its newest state.",
+  },
+  {
+    name: "get_organisation_course_design",
+    title: "The organisation's course design",
+    permission: teach,
+    method: "GET",
+    path: "/v1/organisation/course-design",
+    input: z.object({}),
+    description: "The organisation's default design for courses, and whether every course must use it.",
+  },
+  {
+    name: "set_organisation_course_design",
+    title: "Choose the organisation's course design",
+    permission: "manageOrg",
+    method: "PUT",
+    path: "/v1/organisation/course-design",
+    input: SetOrganisationCourseDesignRequest,
+    description:
+      "Set the design courses get when they choose none (null: the built-in one); locked makes every course use it.",
+  },
+  {
+    name: "course_presentations_design",
+    title: "A course's presentations against its design",
+    permission: teach,
+    method: "GET",
+    path: "/v1/courses/{id}/presentations/design",
+    input: z.object({ id: id("Course") }),
+    description:
+      "The canvas presentations a course's lessons show (ADR 0595): whether each shows the course's design as it is now, and how many other courses show it too.",
+  },
+  {
+    name: "apply_course_design_to_presentations",
+    title: "Put presentations under a course's design",
+    permission: teach,
+    method: "POST",
+    path: "/v1/courses/{id}/presentations/design",
+    input: ApplyCourseDesignRequest.extend({ id: id("Course") }),
+    description:
+      "Put chosen presentations of the course (ids from course_presentations_design) under its design: colours, fonts and masters change, content stays. A presentation other courses show changes there too: name those to the user and ask before including them.",
+  },
+
   {
     name: "live_stage_content",
     title: "What is on the stage",

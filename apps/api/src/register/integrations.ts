@@ -20,11 +20,14 @@ import { mediaProxyRoutes } from "../modules/media/proxy-routes.js";
 import { mediaRoutes } from "../modules/media/routes.js";
 import { slideAssistantRoutes } from "../modules/presentations/assistant.js";
 import { slideDesignRoutes } from "../modules/presentations/designs.js";
+import { courseDesignRoutes } from "../modules/presentations/course-designs.js";
+import { courseDeckRoutes } from "../modules/presentations/course-decks.js";
 import { presentationRoutes } from "../modules/presentations/routes.js";
 import { webhookRoutes } from "../modules/webhooks/routes.js";
 import { realtimeRoutes } from "../realtime/gateway.js";
 import type { AppContext } from "./context.js";
 
+/** Registers the routes that connect tools and other systems (access tokens, MCP, webhooks, realtime) and those of presentations and their designs. */
 export async function registerIntegrations(app: FastifyInstance, c: AppContext) {
   const { config, services, siteName, twoStep, passkeys } = c;
   await app.register(accessTokenRoutes, { sql: services.sql, config, redis: services.redis, twoStep, passkeys });
@@ -86,6 +89,8 @@ export async function registerIntegrations(app: FastifyInstance, c: AppContext) 
     gateway: services.ai,
   });
   await app.register(slideDesignRoutes, { sql: services.sql, store: services.store });
+  await app.register(courseDesignRoutes, { sql: services.sql });
+  await app.register(courseDeckRoutes, { sql: services.sql });
   await app.register(integrationRoutes, {
     sql: services.sql,
     keyring: services.keyring,

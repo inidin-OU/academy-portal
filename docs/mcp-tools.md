@@ -2,7 +2,7 @@
 
 Generated from `apps/api/src/modules/mcp/tools*.ts` (ADR 0175); do not edit by hand. Regenerate with `corepack pnpm --filter @academy/api mcp:tools-doc`.
 
-1056 tools. `tools/list` shows the toolsets of the person's roles; `search_tools` and `call_tool` reach the rest; tokens that may write also get `create_upload_link` and `finish_upload` for files over about 4 MB (ADR 0504). ✱ = asks for `confirm` (cannot be undone, or costs money or AI budget). Scope: what an agent signed in with OAuth must have been allowed (ADR 0341; `mcp` allows every tool). ★ = stable: kept to the v1 promise (ADR 0347, [contract](integrations/mcp-stable-v1.json)).
+1062 tools. `tools/list` shows the toolsets of the person's roles; `search_tools` and `call_tool` reach the rest; tokens that may write also get `create_upload_link` and `finish_upload` for files over about 4 MB (ADR 0504). ✱ = asks for `confirm` (cannot be undone, or costs money or AI budget). Scope: what an agent signed in with OAuth must have been allowed (ADR 0341; `mcp` allows every tool). ★ = stable: kept to the v1 promise (ADR 0347, [contract](integrations/mcp-stable-v1.json)).
 
 ## learn (314)
 
@@ -325,7 +325,7 @@ Learning: my courses, plan, companion, Pro, lab, progress, certificates.
 | `whoami` ★ | Who am I | learn | `learn:read` |
 | `withdraw_skill_assessment` | Withdraw professional assessment | learn | `learn:write` |
 
-## teach (263)
+## teach (267)
 
 Teaching: courses, lessons, classes, programmes, exams, presentations, videos, live sessions.
 
@@ -346,6 +346,7 @@ Teaching: courses, lessons, classes, programmes, exams, presentations, videos, l
 | `ai_video_voices` | AI video voices | teach | `mcp` |
 | `allow_to_speak` | Allow someone to speak | teach, mentor, manageOrg | `mcp` |
 | `answer_question` | Answer or dismiss a question | teach | `mcp` |
+| `apply_course_design_to_presentations` | Put presentations under a course's design | teach | `mcp` |
 | `apply_lesson_revision` | Apply a drafted lesson revision | teach | `mcp` |
 | `approve_topic_kit_project` ✱ | Approve a project template | teach | `mcp` |
 | `approve_topic_kit_step` ✱ | Release a run's step | teach | `mcp` |
@@ -385,6 +386,7 @@ Teaching: courses, lessons, classes, programmes, exams, presentations, videos, l
 | `course_from_topic_kit` ✱ | Make a draft course from a topic kit | teach | `mcp` |
 | `course_kit_export` | A course's packing or shipping list as CSV | teach | `mcp` |
 | `course_policy_confirmations` | Who confirmed a course's policies | teach | `mcp` |
+| `course_presentations_design` | A course's presentations against its design | teach | `mcp` |
 | `course_ratings` | Ratings of a course | teach, manageOrg | `mcp` |
 | `course_removal` | What deleting a course means | teach, manageOrg | `mcp` |
 | `course_sources` | Where a course's lessons came from | teach | `mcp` |
@@ -439,6 +441,7 @@ Teaching: courses, lessons, classes, programmes, exams, presentations, videos, l
 | `get_ai_video_template` | An AI video template | teach | `mcp` |
 | `get_class` | Get a class | teach | `mcp` |
 | `get_course_assignments` | Who has a course | teach | `mcp` |
+| `get_course_design` | A course's design | teach | `mcp` |
 | `get_course_freshness` | Get a course's outdated lessons | teach | `mcp` |
 | `get_course_knowledge_audience` | Who may take a course drafted from knowledge | teach | `mcp` |
 | `get_course_translations` | Course translations | teach | `mcp` |
@@ -522,6 +525,7 @@ Teaching: courses, lessons, classes, programmes, exams, presentations, videos, l
 | `set_breakout_timer` | Set the breakout time | teach, mentor, manageOrg | `mcp` |
 | `set_class_branch` | Switch a deep dive or way on or off for a class | teach | `mcp` |
 | `set_class_lab_settings` | Set the lab time of a class | teach | `mcp` |
+| `set_course_design` | Choose a course's design | teach | `mcp` |
 | `set_course_downloads` | Allow downloads of a course | teach | `mcp` |
 | `set_course_language` | Make a course a language course | teach | `mcp` |
 | `set_course_material` | Set a course's material kit | teach | `mcp` |
@@ -878,7 +882,7 @@ People: teams, reporting lines, skills, evidence, mandatory trainings and report
 | `update_team` ✱ | Change a team | manageOrg | `mcp` |
 | `update_team_training` | Change a required training | manageHr | `mcp` |
 
-## manage (188)
+## manage (190)
 
 Administration: organisation, sign-in, integrations, knowledge, AI, branding, retention.
 
@@ -929,6 +933,7 @@ Administration: organisation, sign-in, integrations, knowledge, AI, branding, re
 | `disconnect_marketplace_mangopay` ✱ | Forget the Mangopay account | manageFinance | `mcp` |
 | `disconnect_marketplace_mollie` ✱ | Disconnect Mollie | manageFinance | `mcp` |
 | `disconnect_marketplace_viva` ✱ | Forget the Viva account | manageFinance | `mcp` |
+| `get_organisation_course_design` | The organisation's course design | teach | `mcp` |
 | `get_person_knowledge_access` | What a person sees of the knowledge | manageOrg | `mcp` |
 | `get_portal_branding` | Portal branding | manageOrg | `mcp` |
 | `hold_retention` | Hold automatic cleanup | manageOrg | `mcp` |
@@ -1043,6 +1048,7 @@ Administration: organisation, sign-in, integrations, knowledge, AI, branding, re
 | `set_knowledge_for_learners` | Knowledge for learners on or off | manageOrg | `mcp` |
 | `set_knowledge_sources` | Switch knowledge sources on or off | manageOrg | `mcp` |
 | `set_live_recording_period` ✱ | Set how long live session recordings are kept | manageOrg | `mcp` |
+| `set_organisation_course_design` | Choose the organisation's course design | manageOrg | `mcp` |
 | `set_slack_delivery_default` | Default channel (Slack page) | manageOrg | `mcp` |
 | `set_trainer_knowledge_scope` | Set what a trainer may see of the knowledge | manageOrg | `mcp` |
 | `set_voice_minutes` ✱ | Set speaking minutes per person | manageOrg | `mcp` |

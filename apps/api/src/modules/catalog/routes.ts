@@ -31,8 +31,9 @@ import { ensureSkills } from "../../adaptive/mastery.js";
 import { requireWhiteboard } from "../whiteboards/routes.js";
 import { requireBanks } from "../learning/banks.js";
 import { validateSessionContent } from "../live/attendance.js";
-import { requireDiagram } from "../diagrams/routes.js";
+import { requireDiagram, requireQuestionDiagrams } from "../diagrams/routes.js";
 import { seeingTrash } from "../../trash/trash.js";
+import { courseDesignOf } from "../presentations/course-designs.js";
 
 /** Learners see content with quiz answers and explanations removed. */
 function forLearner(course: CourseDetail): CourseDetail {
@@ -159,7 +160,8 @@ async function checkChangedContent(tx: Tx, existing: LearningObject, content: Re
     await validateSessionContent(tx, (await repo.courseIdForModule(tx, existing.moduleId))!, content);
   if (content && existing.type === "presentation") await requirePresentation(tx, content.presentationId);
   if (content && existing.type === "whiteboard") await requireWhiteboard(tx, content.whiteboardId);
-  if (content && existing.type === "quiz") await requireBanks(tx, content);
+  if (content && existing.type === "quiz")
+    await requireBanks(tx, content).then(() => requireQuestionDiagrams(tx, content));
   if (content && existing.type === "diagram") await requireDiagram(tx, content.diagramId);
   if (existing.type === "scorm" && content && content.packageId !== existing.content.packageId) {
     throw new HttpError(400, "scorm_locked", "the package is managed through the SCORM import");
@@ -225,7 +227,9 @@ function registerCourses(app: FastifyInstance, { sql, authed, authoring }: Catal
       // Learners cannot tell drafts or courses not open to them apart from missing ones.
       if (!c || (!staff && !(await repo.canAccess(tx, id, req.user.sub)))) return undefined;
       // Learners see the ways their classes have on, and linked ways only in their sources' audience (ADR 0559).
-      return staff ? c : repo.forPerson(tx, c, req.user.sub);
+      const shown = staff ? c : await repo.forPerson(tx, c, req.user.sub);
+      // The design all its lessons show (ADR 0590).
+      return { ...shown, design: await courseDesignOf(tx, id) };
     });
     if (!course) throw notFound("course");
     return { course: staff ? course : forLearner(course) };
@@ -264,7 +268,8 @@ function registerLessons(app: FastifyInstance, { sql, authoring }: CatalogContex
       if (body.type === "session") await validateSessionContent(tx, courseId, body.content);
       if (body.type === "presentation") await requirePresentation(tx, body.content.presentationId);
       if (body.type === "whiteboard") await requireWhiteboard(tx, body.content.whiteboardId);
-      if (body.type === "quiz") await requireBanks(tx, body.content);
+      if (body.type === "quiz")
+        await requireBanks(tx, body.content).then(() => requireQuestionDiagrams(tx, body.content));
       if (body.type === "diagram") await requireDiagram(tx, body.content.diagramId);
       const lo = await repo.addLearningObject(tx, { tenantId, moduleId: id, ...body });
       await ensureSkills(tx, tenantId, lo.skillTags);

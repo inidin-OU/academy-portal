@@ -50,12 +50,18 @@ async function usesOf(tx: Tx, ids: string[]): Promise<Map<string, DiagramUse[]>>
   return out;
 }
 
-/** Trainers see every diagram; learners only one that an item of a published course they may take shows. */
+/**
+ * Trainers see every diagram; learners only one that a diagram lesson or a quiz question (ADR 0594) of a published course
+ * they may take shows.
+ */
 async function maySee(tx: Tx, user: Claims, id: string): Promise<boolean> {
   if (can(user, "teach")) return true;
   const [ok] = await tx`
     select 1 from learning_objects lo join course_modules m on m.id = lo.module_id join courses c on c.id = m.course_id
-    where lo.type = 'diagram' and lo.content ->> 'diagramId' = ${id}
+    where (lo.type = 'diagram' and lo.content ->> 'diagramId' = ${id}
+           -- A quiz question showing it (ADR 0594).
+           or lo.type = 'quiz'
+              and jsonb_path_exists(lo.content, '$.questions[*].media.diagramId ? (@ == $id)', jsonb_build_object('id', ${id}::text)))
       and c.status = 'published' and course_access(c.id, ${user.sub})
     limit 1
   `;
@@ -296,4 +302,12 @@ export async function requireDiagram(tx: Tx, id: unknown) {
   const parsed = z.uuid().safeParse(id);
   const [d] = parsed.success ? await tx`select id from diagrams where id = ${parsed.data}` : [];
   if (!d) throw new HttpError(400, "unknown_diagram", "choose one of your diagrams");
+}
+
+/** Every diagram a quiz's questions show (ADR 0594) must be one of the organisation's, as a diagram lesson's must. */
+export async function requireQuestionDiagrams(tx: Tx, content: Record<string, unknown>) {
+  const questions = Array.isArray(content.questions)
+    ? (content.questions as { media?: { diagramId?: unknown } }[])
+    : [];
+  for (const q of questions) if (q.media?.diagramId !== undefined) await requireDiagram(tx, q.media.diagramId);
 }

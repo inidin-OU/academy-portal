@@ -1,4 +1,5 @@
 "use client";
+// The slide designs fold in Presentations: the Academy's and the organisation's designs, defaults and the course default.
 
 import { useRef, useState } from "react";
 import { isAcademyDesign, SlideDesign, type SlideDesignChoices } from "@academy/contracts";
@@ -13,6 +14,8 @@ import { useI18n } from "@/lib/i18n";
 import { pptxToDesign } from "@/lib/pptx-design";
 import { useErrorText } from "@/lib/use-error-text";
 import { DesignBuilder } from "./design-builder";
+import { CourseDesignDefault } from "./course-design-default";
+import { DesignPagePreview } from "@/components/course-look";
 
 const SMALL = "px-2 py-1 text-xs";
 
@@ -120,6 +123,7 @@ export function SlideDesigns({
             </>
           )}
         </div>
+        {choices.canManage && <CourseDesignDefault designs={choices.designs} />}
         <FormDialog
           open={!!building}
           onClose={() => setBuilding(null)}
@@ -145,6 +149,8 @@ export function SlideDesigns({
                 className={`space-y-2 rounded-xl border p-2 ${choices.current === d.id ? "border-teal-500 bg-teal-50/60 dark:bg-teal-950/20" : "border-slate-200 dark:border-slate-700"}`}
               >
                 <DesignPreview design={d} title={name(d)} />
+                {/* The lesson pages a course in this design shows (ADR 0590). */}
+                <DesignPagePreview design={d} title={name(d)} />
                 <div className="flex flex-wrap items-center gap-1.5 px-1">
                   <span className="mr-auto text-sm font-medium">{name(d)}</span>
                   {own && <Badge>{t("studio.presentations.designs.ownBadge")}</Badge>}

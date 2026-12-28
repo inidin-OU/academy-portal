@@ -424,4 +424,35 @@ describe("diagrams", () => {
     expect(kept.statusCode).toBe(409);
     expect(kept.json().error).toBe("in_course_version");
   });
+
+  it("shows a diagram a quiz question shows to the course's learners, and only the organisation's (ADR 0594)", async () => {
+    const owner = await signup(ctx.app);
+    const learner = await addUser(ctx.app, owner, "student");
+    const diagram = (await call(owner, "POST", "/v1/diagrams", { title: "Netz", type: "flow" })).json().diagram;
+    const { course, module } = await draftCourse(ctx.app, owner.token, "Netze");
+    const question = (diagramId: string) => ({
+      id: "q1",
+      prompt: "Which node is the **router**?",
+      media: { kind: "diagram", diagramId },
+      options: [
+        { id: "a", text: "A" },
+        { id: "b", text: "B" },
+      ],
+      correctOptionIds: ["a"],
+    });
+    const add = (diagramId: string) =>
+      call(owner, "POST", `/v1/modules/${module.id}/learning-objects`, {
+        type: "quiz",
+        title: "Quiz",
+        content: { questions: [question(diagramId)], passThreshold: 0.5 },
+      });
+    const other = await signup(ctx.app);
+    const foreign = (await call(other, "POST", "/v1/diagrams", { title: "Fremd", type: "flow" })).json().diagram;
+    expect((await add(foreign.id)).statusCode).toBe(400);
+    expect((await add(crypto.randomUUID())).statusCode).toBe(400);
+    expect((await add(diagram.id)).statusCode).toBe(201);
+    expect((await call(learner, "GET", `/v1/diagrams/${diagram.id}`)).statusCode).toBe(404);
+    await call(owner, "POST", `/v1/courses/${course.id}/publish`);
+    expect((await call(learner, "GET", `/v1/diagrams/${diagram.id}`)).statusCode).toBe(200);
+  });
 });

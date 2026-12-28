@@ -42,6 +42,153 @@
   --shadow-md: 0 1px 2px rgb(26 56 101 / 0.05), 0 12px 32px -12px rgb(26 56 101 / 0.18);
 }
 
+/*
+ * The course's look (course designs): the lesson room and its lessons draw only with these, so a course's design
+ * (set as --course-* on the room) restyles all of them at once. The defaults below are the platform's own look.
+ */
+@theme inline {
+  --color-course-ground: var(--course-ground);
+  --color-course-surface: var(--course-surface);
+  --color-course-line: var(--course-line);
+  --color-course-card-line: var(--course-card-line);
+  --color-course-head: var(--course-head);
+  --color-course-head-fg: var(--course-head-fg);
+  --color-course-head-muted: var(--course-head-muted);
+  --color-course-head-line: var(--course-head-line);
+  --color-course-text: var(--course-text);
+  --color-course-text-soft: var(--course-text-soft);
+  --color-course-muted: var(--course-muted);
+  --color-course-faint: var(--course-faint);
+  --color-course-heading: var(--course-heading);
+  --color-course-on-heading: var(--course-on-heading);
+  --color-course-soft: var(--course-soft);
+  --color-course-soft-hover: var(--course-soft-hover);
+  --color-course-on-accent: var(--course-on-accent);
+  --color-course-danger: var(--course-danger);
+  --color-course-danger-hover: var(--course-danger-hover);
+  --color-course-on-danger: var(--course-on-danger);
+  --color-course-danger-soft: var(--course-danger-soft);
+  --color-course-danger-text: var(--course-danger-text);
+  --color-course-code-bg: var(--course-code-bg);
+  --color-course-code-fg: var(--course-code-fg);
+  --color-course-code-line: var(--course-code-line);
+  --color-course-code-bar: var(--course-code-bar);
+  --color-course-code-bar-fg: var(--course-code-bar-fg);
+  --color-course-code-select: var(--course-code-select);
+  --radius-course: var(--course-radius);
+  --shadow-course: var(--course-shadow);
+  --shadow-course-bar: var(--course-shadow-bar);
+  --shadow-course-panel: var(--course-shadow-panel);
+  --shadow-course-float: var(--course-shadow-float);
+  --shadow-course-pop: var(--course-shadow-pop);
+}
+
+:root {
+  --course-ground: #f4f7fb;
+  --course-surface: #ffffff;
+  --course-line: #e1e8f3;
+  --course-card-line: #e1e8f3;
+  /* The lesson's header: the cards' colours, or a band in the heading colour. */
+  --course-head: #ffffff;
+  --course-head-fg: #142c50;
+  --course-head-muted: #5b6b84;
+  --course-head-line: #e1e8f3;
+  --course-text: #142c50;
+  --course-text-soft: #3d4f6b;
+  --course-muted: #5b6b84;
+  --course-faint: #9aa9c0;
+  --course-heading: #1a3865;
+  --course-on-heading: #ffffff;
+  --course-soft: #eef3fa;
+  --course-soft-hover: #dbe5f3;
+  --course-on-accent: #06211f;
+  --course-danger: #ff6b5f;
+  --course-danger-hover: #f2554a;
+  --course-on-danger: #2b0805;
+  --course-danger-soft: #fdecea;
+  --course-danger-text: #c2412f;
+  --course-radius: 20px;
+  /* Quiz answers (ADR 0594): cards, until a design says tiles or a list. */
+  --course-answer-columns: minmax(0, 1fr);
+  --course-answer-gap: 0.5rem;
+  --course-answer-radius: 0.75rem;
+  /* Code blocks (ADR 0592): the dark scheme of packages/contracts/src/code-schemes.ts, until a design sets one. */
+  --course-code-font: ui-monospace, "Cascadia Code", "Source Code Pro", Menlo, Consolas, "DejaVu Sans Mono", monospace;
+  --course-code-bg: #0f172a;
+  --course-code-fg: #e2e8f0;
+  --course-code-line: #1e293b;
+  --course-code-bar: #1e293b;
+  --course-code-bar-fg: #cbd5e1;
+  --course-code-select: #334155;
+  --course-code-comment: #94a3b8;
+  --course-code-keyword: #c4b5fd;
+  --course-code-string: #86efac;
+  --course-code-atom: #fdba74;
+  --course-code-def: #93c5fd;
+  --course-code-type: #5eead4;
+  --course-code-meta: #cbd5e1;
+  --course-code-regexp: #f9a8d4;
+  --course-code-invalid: #fca5a5;
+  --course-shadow: 0 4px 24px rgb(26 56 101 / 0.1);
+  --course-shadow-bar: 0 2px 10px rgb(26 56 101 / 0.1);
+  --course-shadow-panel: 0 4px 24px rgb(26 56 101 / 0.12);
+  --course-shadow-float: 0 8px 30px rgb(26 56 101 / 0.15);
+  --course-shadow-pop: 0 20px 60px rgb(26 56 101 / 0.18);
+}
+
+/* A room in a course's design: its fonts, and its ground's pattern or picture when the design has one. */
+.course-look {
+  font-family: var(--course-font, inherit);
+  background-image: var(--course-backdrop, none);
+  background-size: var(--course-backdrop-size, auto);
+  background-position: center;
+}
+.course-look :where(h1, h2, h3, h4) {
+  font-family: var(--course-heading-font, inherit);
+}
+
+/* Highlighted code (components/code-highlight.ts): CodeMirror's colour groups in the design's code colours. */
+.course-code .cc-comment {
+  color: var(--course-code-comment);
+  font-style: italic;
+}
+.course-code .cc-keyword {
+  color: var(--course-code-keyword);
+}
+.course-code .cc-string {
+  color: var(--course-code-string);
+}
+.course-code .cc-atom {
+  color: var(--course-code-atom);
+}
+.course-code .cc-def {
+  color: var(--course-code-def);
+}
+.course-code .cc-type {
+  color: var(--course-code-type);
+}
+.course-code .cc-meta {
+  color: var(--course-code-meta);
+}
+.course-code .cc-regexp {
+  color: var(--course-code-regexp);
+}
+.course-code .cc-invalid {
+  color: var(--course-code-invalid);
+}
+.course-code .cc-strong {
+  font-weight: 700;
+}
+.course-code .cc-em {
+  font-style: italic;
+}
+.course-code .cc-strike {
+  text-decoration: line-through;
+}
+.course-code .cc-link {
+  text-decoration: underline;
+}
+
 :root {
   color-scheme: light;
 }

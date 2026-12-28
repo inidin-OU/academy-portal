@@ -1,3 +1,5 @@
+// Formatted text: course content, posts and legal texts, as safe Markdown without HTML (ADR 0556).
+import type { ReactNode } from "react";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { ContentLink } from "@/components/external-link";
@@ -5,6 +7,9 @@ import { API_URL } from "@/lib/api-base";
 import { LESSON_PICTURE } from "@/lib/signed-in-media";
 import { MascotInline, MASCOT_TAG, remarkMascot } from "@/components/mascot/shortcode";
 import { ProxiedImage } from "@/components/signed-in-media";
+import { Callout } from "@/components/callout";
+import { CodeBlock } from "@/components/code-block";
+import { remarkCallouts } from "@/lib/markdown-callouts";
 
 /**
  * Whether a picture's address is one of ours (the API, this page's own files, or made in the page):
@@ -112,10 +117,46 @@ const linkedImages: Components = {
   ),
 };
 
-/** Course content (ADR 0368): its `:mascot-<name>:` codes become the mascot's faces. */
+type Hast = { type: string; value?: string; tagName?: string; properties?: { className?: unknown }; children?: Hast[] };
+
+/** The words of a piece of the page tree, as written. */
+const textOf = (n: Hast | undefined): string =>
+  n?.type === "text" ? (n.value ?? "") : (n?.children ?? []).map(textOf).join("");
+
+/** The language a code block names after its ``` (`language-python` → `python`), or none. */
+function languageOf(code: Hast | undefined): string | undefined {
+  const names = code?.properties?.className;
+  const found = (Array.isArray(names) ? names : []).find((c) => typeof c === "string" && c.startsWith("language-"));
+  return typeof found === "string" ? found.slice("language-".length) : undefined;
+}
+
+/**
+ * Course content (ADR 0368, 0592): its `:mascot-<name>:` codes become the mascot's faces, marked quotes callout
+ * boxes and code blocks highlighted; quotes, tables and inline code take the course design's colours.
+ */
 const withMascot = {
   ...components,
   [MASCOT_TAG]: ({ name }: { name?: string }) => <MascotInline name={String(name ?? "")} />,
+  aside: ({ node: _, children, ...p }: { node?: unknown; children?: ReactNode; "data-callout"?: unknown }) => (
+    <Callout kind={p["data-callout"]}>{children}</Callout>
+  ),
+  pre: ({ node }: { node?: Hast }) => {
+    const code = node?.children?.find((c) => c.tagName === "code");
+    return <CodeBlock code={textOf(code)} language={languageOf(code)} />;
+  },
+  blockquote: ({ node: _, ...p }: { node?: unknown }) => (
+    <blockquote className="my-3 border-l-4 border-course-line pl-4 text-course-text-soft" {...p} />
+  ),
+  code: ({ className, node: _, ...p }: { className?: string; node?: unknown }) => (
+    <code
+      className={className ? `${className} block` : "rounded bg-course-soft px-1 py-0.5 text-[0.9em] text-course-text"}
+      {...p}
+    />
+  ),
+  th: ({ node: _, ...p }: { node?: unknown }) => (
+    <th className="border-b border-course-line px-2 py-1 text-left font-semibold text-course-heading" {...p} />
+  ),
+  td: ({ node: _, ...p }: { node?: unknown }) => <td className="border-b border-course-line px-2 py-1" {...p} />,
 } as Components;
 
 /**
@@ -137,7 +178,7 @@ export function Markdown({
   return (
     <div className={className}>
       <ReactMarkdown
-        remarkPlugins={mascot ? [remarkGfm, remarkMascot] : [remarkGfm]}
+        remarkPlugins={mascot ? [remarkGfm, remarkMascot, remarkCallouts] : [remarkGfm]}
         urlTransform={markdownUrl}
         components={mascot && images ? withMascot : images ? components : linkedImages}
       >

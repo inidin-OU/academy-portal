@@ -1,15 +1,16 @@
 "use client";
+// One quiz question of any kind, as learners answer it, in the course design (ADR 0050, 0594).
 
 import { isPracticeQuestion, type PublicQuestion } from "@academy/contracts";
 import { useI18n } from "@/lib/i18n";
 import { LessonAudio, RepeatPractice, RolePlay, SpeakPractice } from "./language-practice";
 import { ReadAloudButton } from "./read-aloud";
+import { ChoiceAnswers, type Feedback } from "./quiz/answers";
+import { AnswerInput, AnswerSelect, OrderCards } from "./quiz/fields";
+import { InlineText, plainText } from "./quiz/inline-text";
+import { QuestionMediaView } from "./quiz/question-media";
 
-export interface Feedback {
-  correct: boolean;
-  correctOptionIds: string[];
-  explanation: string;
-}
+export type { Feedback };
 
 /** The answer a question starts with: order questions start in the order shown. */
 export const initialAnswer = (q: PublicQuestion): string[] => (q.type === "order" ? q.options.map((o) => o.id) : []);
@@ -24,9 +25,6 @@ export const answered = (q: PublicQuestion, a: string[] | undefined): boolean =>
   if (q.type === "repeat" || q.type === "speak" || q.type === "roleplay") return true;
   return (a?.length ?? 0) > 0;
 };
-
-const field =
-  "w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-900";
 
 /** One question of any kind (ADR 0050); after grading it shows whether the answer was right. */
 export function QuestionFields({
@@ -65,8 +63,7 @@ export function QuestionFields({
       return (
         <div className="space-y-2">
           {learningObjectId && <LessonAudio learningObjectId={learningObjectId} questionId={question.id} />}
-          <input
-            className={field}
+          <AnswerInput
             lang={question.language}
             value={selected[0] ?? ""}
             disabled={locked}
@@ -78,54 +75,24 @@ export function QuestionFields({
     }
     if (type === "number" || type === "text") {
       return (
-        <input
-          className={field}
+        <AnswerInput
           inputMode={type === "number" ? "decimal" : undefined}
           value={selected[0] ?? ""}
           disabled={locked}
-          aria-label={question.prompt}
+          aria-label={plainText(question.prompt)}
           onChange={(e) => onChange([e.target.value])}
         />
       );
     }
-    if (type === "order") {
-      const order = selected.length ? selected : initialAnswer(question);
-      const move = (i: number, d: number) => {
-        const next = [...order];
-        [next[i], next[i + d]] = [next[i + d]!, next[i]!];
-        onChange(next);
-      };
+    if (type === "order")
       return (
-        <ol className="space-y-2">
-          {order.map((id, i) => (
-            <li
-              key={id}
-              className="flex items-center gap-2 rounded-lg border border-slate-200 px-3 py-2 text-sm dark:border-slate-700"
-            >
-              <span className="min-w-0 flex-1 break-words">{question.options.find((o) => o.id === id)?.text}</span>
-              <button
-                type="button"
-                disabled={locked || i === 0}
-                onClick={() => move(i, -1)}
-                aria-label={t("learn.question.up")}
-                className="px-2 disabled:opacity-30"
-              >
-                ↑
-              </button>
-              <button
-                type="button"
-                disabled={locked || i === order.length - 1}
-                onClick={() => move(i, 1)}
-                aria-label={t("learn.question.down")}
-                className="px-2 disabled:opacity-30"
-              >
-                ↓
-              </button>
-            </li>
-          ))}
-        </ol>
+        <OrderCards
+          question={question}
+          order={selected.length ? selected : initialAnswer(question)}
+          onChange={onChange}
+          locked={locked}
+        />
       );
-    }
     if (type === "match") {
       const pairs = new Map(selected.map((s) => [s.slice(0, s.indexOf("=")), s.slice(s.indexOf("=") + 1)]));
       const set = (id: string, right: string) => {
@@ -135,10 +102,12 @@ export function QuestionFields({
       return (
         <div className="space-y-2">
           {question.options.map((o) => (
-            <label key={o.id} className="grid gap-2 text-sm sm:grid-cols-2 sm:items-center">
-              <span className="break-words">{o.text}</span>
-              <select
-                className={field}
+            <label key={o.id} className="grid gap-2 text-sm text-course-text sm:grid-cols-2 sm:items-center">
+              <span className="break-words">
+                <InlineText text={o.text} />
+              </span>
+              <AnswerSelect
+                chosen={!!pairs.get(o.id)}
                 value={pairs.get(o.id) ?? ""}
                 disabled={locked}
                 onChange={(e) => set(o.id, e.target.value)}
@@ -149,79 +118,41 @@ export function QuestionFields({
                     {m}
                   </option>
                 ))}
-              </select>
+              </AnswerSelect>
             </label>
           ))}
         </div>
       );
     }
-    return question.options.map((o) => {
-      const checked = selected.includes(o.id);
-      const isCorrect = feedback?.correctOptionIds.includes(o.id);
-      const tone = !feedback
-        ? checked
-          ? "border-brand-500 bg-brand-50 dark:bg-brand-700/20"
-          : "border-slate-200 hover:border-slate-300 dark:border-slate-700"
-        : isCorrect
-          ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-950"
-          : checked
-            ? "border-red-400 bg-red-50 dark:bg-red-950"
-            : "border-slate-200 opacity-70 dark:border-slate-700";
-      return (
-        <label
-          key={o.id}
-          className={`flex cursor-pointer items-center gap-3 break-words rounded-lg border px-3 py-2 text-sm ${tone}`}
-        >
-          <input
-            type={question.multiple ? "checkbox" : "radio"}
-            name={question.id}
-            checked={checked}
-            disabled={locked}
-            onChange={(e) =>
-              onChange(
-                question.multiple
-                  ? e.target.checked
-                    ? [...selected, o.id]
-                    : selected.filter((id) => id !== o.id)
-                  : [o.id],
-              )
-            }
-            className="accent-brand-600"
-          />
-          {o.text}
-        </label>
-      );
-    });
+    return <ChoiceAnswers question={question} selected={selected} onChange={onChange} feedback={feedback} />;
   })();
 
   return (
     <fieldset className="space-y-2">
-      <legend className="mb-2 font-medium">
-        {index !== undefined && <span className="text-slate-400">{index + 1}. </span>}
-        {question.prompt}
+      <legend className="mb-2 font-medium text-course-heading">
+        {index !== undefined && <span className="text-course-faint">{index + 1}. </span>}
+        <InlineText text={question.prompt} />
         {question.multiple && (
-          <span className="ml-2 text-xs font-normal text-slate-500">{t("learn.question.multiple")}</span>
+          <span className="ml-2 text-xs font-normal text-course-muted">{t("learn.question.multiple")}</span>
         )}
         {type === "order" && (
-          <span className="ml-2 text-xs font-normal text-slate-500">{t("learn.question.orderHint")}</span>
+          <span className="ml-2 text-xs font-normal text-course-muted">{t("learn.question.orderHint")}</span>
         )}
         {readAloud && (
           <ReadAloudButton
-            text={[question.prompt, ...question.options.map((o) => o.text)].join("\n")}
+            text={[question.prompt, ...question.options.map((o) => o.text)].map(plainText).join("\n")}
             className="ml-1"
           />
         )}
       </legend>
+      {question.media && <QuestionMediaView media={question.media} />}
       {type === "listen" && learningObjectId && (
         <LessonAudio learningObjectId={learningObjectId} questionId={question.id} />
       )}
       {body}
       {/* Practice (ADR 0204) has its own feedback: no right or wrong. */}
       {feedback && !isPracticeQuestion(question) && (
-        <p
-          className={`text-sm ${feedback.correct ? "text-emerald-700 dark:text-emerald-400" : "text-red-700 dark:text-red-400"}`}
-          role="status"
-        >
+        <p className={`text-sm ${feedback.correct ? "text-emerald-700" : "text-course-danger-text"}`} role="status">
           {feedback.correct ? t("learn.question.correct") : t("learn.question.wrong")} {feedback.explanation}
           {readAloud && feedback.explanation && <ReadAloudButton text={feedback.explanation} className="ml-1" />}
         </p>
