@@ -1,9 +1,13 @@
 "use client";
+// The Markdown text field of lesson texts and other formatted texts: toolbar, shortcuts, pictures and preview.
 
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { usePictureField } from "@/components/author/lesson-picture-dialog";
 import { askText } from "@/components/dialogs";
 import { Markdown } from "@/components/markdown";
+import { ReadingPage } from "@/components/reading-page";
+import { CoursePreview } from "@/components/course-look";
+import type { StagePicture } from "@academy/contracts";
 import { asControl, ErrorText } from "@/components/ui";
 import { useI18n, type MessageKey } from "@/lib/i18n";
 import {
@@ -56,7 +60,8 @@ const TOOLS: { action: Action; label: MessageKey; glyph: ReactNode; key?: string
  * A text field for Markdown with a formatting toolbar, keyboard shortcuts and a preview that shows
  * the text exactly as learners see it (ADR 0556). The text stays Markdown, as it was stored before.
  * Takes `id` and `aria-describedby` from `Field`, like a plain text area. With `course` (a course's lesson
- * texts), pictures can be uploaded into the text: the Picture button, or dropped or pasted into the field (ADR 0562).
+ * texts), pictures can be uploaded into the text: the Picture button, or dropped or pasted into the field (ADR 0562),
+ * and the preview shows the text in the course's design with the reading's own picture (ADR 0592).
  */
 export const MarkdownEditor = asControl(function MarkdownEditor({
   value,
@@ -67,6 +72,7 @@ export const MarkdownEditor = asControl(function MarkdownEditor({
   id,
   "aria-describedby": describedBy,
   course,
+  stagePicture,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -75,8 +81,10 @@ export const MarkdownEditor = asControl(function MarkdownEditor({
   placeholder?: string;
   id?: string;
   "aria-describedby"?: string;
-  /** The course whose lesson text this is: pictures may be uploaded into it. */
+  /** The course whose lesson text this is: pictures may be uploaded into it, and the preview shows its design. */
   course?: string;
+  /** The reading's own picture, shown in the preview as learners see it (ADR 0592). */
+  stagePicture?: StagePicture | undefined;
 }) {
   const { t } = useI18n();
   const area = useRef<HTMLTextAreaElement>(null);
@@ -278,8 +286,12 @@ export const MarkdownEditor = asControl(function MarkdownEditor({
           tabIndex={0}
           className="max-h-[32rem] min-h-32 overflow-y-auto px-4 py-3 focus-visible:outline-2 focus-visible:outline-brand-500"
         >
-          {value.trim() ? (
-            <Markdown mascot className="min-w-0 break-words text-[#142c50] dark:text-slate-100">
+          {value.trim() && course ? (
+            <CoursePreview courseId={course}>
+              <ReadingPage body={value} picture={stagePicture} />
+            </CoursePreview>
+          ) : value.trim() ? (
+            <Markdown mascot className="min-w-0 break-words text-course-text">
               {value}
             </Markdown>
           ) : (

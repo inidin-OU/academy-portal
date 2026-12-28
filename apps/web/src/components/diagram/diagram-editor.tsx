@@ -1,8 +1,11 @@
 "use client";
+// The diagram editor and, read-only, the viewer of a diagram lesson; nodes take the palette their room gives (ADR 0598).
 
 import "@xyflow/react/dist/style.css";
+import { useContext } from "react";
 import { Background, ConnectionMode, Controls, MiniMap, ReactFlow, ReactFlowProvider } from "@xyflow/react";
-import { PALETTE, PATH } from "./look";
+import { PATH } from "./look";
+import { DiagramPalette } from "./palette";
 import { type ShapeData } from "./model";
 import { ShapeNode, LineEdge, DRAG_TYPE, PathStyle, Live, EditorProps } from "./editor/flow-model";
 import { nodeTypes, edgeTypes } from "./editor/flow-types";
@@ -25,6 +28,7 @@ export default function DiagramEditor(props: EditorProps) {
 
 function Editor(props: EditorProps) {
   const e = useEditor(props);
+  const palette = useContext(DiagramPalette);
   const {
     type,
     overview,
@@ -113,7 +117,7 @@ function Editor(props: EditorProps) {
                   pannable
                   zoomable
                   position="bottom-right"
-                  nodeColor={(n) => PALETTE[(n.data as ShapeData).color].stroke}
+                  nodeColor={(n) => palette[(n.data as ShapeData).color].stroke}
                   maskColor="rgba(238,243,250,0.7)"
                 />
               )}

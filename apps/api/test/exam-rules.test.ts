@@ -51,6 +51,18 @@ describe("exam rules", () => {
       })
     ).json().bank;
     expect(bank).toMatchObject({ title: "Safety", questionCount: 3 });
+    // A bank belongs to no course: its questions show code, but no picture or diagram (ADR 0594).
+    const code = { kind: "code", language: "python", code: "print(1)" };
+    const coded = await call("POST", "/v1/question-banks", owner.token, {
+      title: "Code",
+      questions: [{ ...choice("k", true), media: code }],
+    });
+    expect(coded.statusCode).toBe(201);
+    const pictured = await call("POST", "/v1/question-banks", owner.token, {
+      title: "Diagram",
+      questions: [{ ...choice("d", true), media: { kind: "diagram", diagramId: crypto.randomUUID() } }],
+    });
+    expect(pictured.statusCode).toBe(400);
     const other = await signup(ctx.app);
     const foreign = (
       await call("POST", "/v1/question-banks", other.token, { title: "Theirs", questions: [choice("x", true)] })

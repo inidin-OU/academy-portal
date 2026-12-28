@@ -1,4 +1,6 @@
+// The API's request and response shapes shared by the web app and the API.
 import { Locale } from "./languages";
+import type { CourseDesignView } from "./course-designs";
 import { AgeGroup, EngagementKind } from "./age";
 import type { CoverCredit } from "./images";
 import { z } from "zod";
@@ -445,11 +447,14 @@ export interface CourseBranchPoint {
   proposed?: true;
 }
 
+/** A course with its lessons, settings and the design it shows, as its page and editor read it. */
 export interface CourseDetail extends CourseSummary {
   /** The main path, in order. Ways of branch points are not in it (ADR 0559). */
   modules: CourseModule[];
   /** Deep dives and choices off the main path, in order; empty for a linear course. */
   branchPoints?: CourseBranchPoint[];
+  /** The design all its lessons show (ADR 0590), where the course is read for showing. */
+  design?: CourseDesignView;
 }
 
 export interface ApiError {

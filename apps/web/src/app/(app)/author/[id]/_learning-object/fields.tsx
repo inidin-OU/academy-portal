@@ -1,6 +1,8 @@
 "use client";
+// The lesson form's fields by the item's kind: lab exercises, quizzes, live sessions and the others (ADR 0050, 0594).
 
 import { IoTestsEditor } from "@/components/lab-io-tests";
+import { NewCourseDeck } from "./new-course-deck";
 import { MarkdownEditor } from "@/components/markdown-editor";
 import Link from "next/link";
 import { labLanguageNames, labLanguages, type LabLanguage } from "@academy/contracts";
@@ -100,12 +102,12 @@ export function LabFields({ v }: { v: View }) {
 
 /** A quiz item: its rules, pass mark and questions. */
 export function QuizFields({ v }: { v: View }) {
-  const { type, questions, setQuestions, passPct, setPassPct, rules, setRules, session, t } = v;
+  const { module, type, questions, setQuestions, passPct, setPassPct, rules, setRules, session, t } = v;
   return (
     <>
       {type === "quiz" && (
         <>
-          <QuizBuilder questions={questions} onChange={setQuestions} />
+          <QuizBuilder questions={questions} onChange={setQuestions} courseId={module.courseId} />
           {session && <QuizRulesEditor token={session.token} value={rules} onChange={setRules} />}
           <Field label={t("author.item.passMark")}>
             <Input
@@ -126,8 +128,11 @@ export function QuizFields({ v }: { v: View }) {
 /** A presentation, whiteboard or diagram to show, picked from one's own. */
 export function ContentPickers({ v }: { v: View }) {
   const {
+    module,
+    title,
     type,
     presentations,
+    setPresentations,
     presentationId,
     setPresentationId,
     whiteboards,
@@ -163,6 +168,15 @@ export function ContentPickers({ v }: { v: View }) {
               </Select>
             </Field>
           )}
+          <NewCourseDeck
+            courseId={module.courseId}
+            title={title}
+            chosenId={presentationId}
+            onMade={(id) => {
+              setPresentations(null);
+              setPresentationId(id);
+            }}
+          />
           <Link href="/presentations" className="text-xs text-teal-700 underline dark:text-teal-300">
             {t("studio.presentations.picker.openStudio")}
           </Link>

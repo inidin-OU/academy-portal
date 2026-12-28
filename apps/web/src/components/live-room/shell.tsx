@@ -1,6 +1,8 @@
 "use client";
+// The live room's frame, shared with the lesson room: the full-window shell, control buttons, side tabs and
+// overlays. It draws with the course look's tokens (course-*), so a course's design restyles the lesson room.
 
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react";
 
 /** Stroke icons of the live room (24×24, drawn with currentColor). */
 const PATHS = {
@@ -100,7 +102,16 @@ export function useMonitorFullscreen(el: RefObject<HTMLElement | null>): [boolea
  * and header, page scrolling locked), light, with its own bars. `fullscreen` can take it to
  * the whole monitor on top.
  */
-export function RoomShell({ children, shellRef }: { children: ReactNode; shellRef: RefObject<HTMLDivElement | null> }) {
+export function RoomShell({
+  children,
+  shellRef,
+  look,
+}: {
+  children: ReactNode;
+  shellRef: RefObject<HTMLDivElement | null>;
+  /** The course's design (its course-* variables), for a lesson room; without it the platform's own look. */
+  look?: CSSProperties;
+}) {
   useEffect(() => {
     const overflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -109,7 +120,11 @@ export function RoomShell({ children, shellRef }: { children: ReactNode; shellRe
     };
   }, []);
   return (
-    <div ref={shellRef} className="fixed inset-0 z-50 flex flex-col overflow-hidden bg-[#f4f7fb] text-[#142c50]">
+    <div
+      ref={shellRef}
+      style={look}
+      className="course-look fixed inset-0 z-50 flex flex-col overflow-hidden bg-course-ground text-course-text"
+    >
       {children}
     </div>
   );
@@ -118,11 +133,11 @@ export function RoomShell({ children, shellRef }: { children: ReactNode; shellRe
 type Tone = "default" | "on" | "active" | "danger" | "locked";
 
 const TONES: Record<Tone, string> = {
-  default: "bg-[#eef3fa] text-[#142c50] hover:bg-[#dbe5f3]",
+  default: "bg-course-soft text-course-text hover:bg-course-soft-hover",
   on: "bg-brand-600 text-white hover:bg-brand-700",
-  active: "bg-teal-500 text-[#06211f] hover:bg-teal-600 hover:text-white",
-  danger: "bg-[#ff6b5f] text-[#2b0805] hover:bg-[#f2554a]",
-  locked: "bg-[#eef3fa] text-[#9aa9c0] cursor-not-allowed",
+  active: "bg-teal-500 text-course-on-accent hover:bg-teal-600 hover:text-white",
+  danger: "bg-course-danger text-course-on-danger hover:bg-course-danger-hover",
+  locked: "bg-course-soft text-course-faint cursor-not-allowed",
 };
 
 /** A round icon button of the control bar; the label shows as a tooltip and to screen readers. */
@@ -165,7 +180,7 @@ export function RoundButton({
     >
       {face ?? <Icon name={icon} />}
       {badge && (
-        <span className="absolute right-0.5 bottom-0.5 grid size-4 place-items-center rounded-full bg-white text-[#3d4f6b] shadow">
+        <span className="absolute right-0.5 bottom-0.5 grid size-4 place-items-center rounded-full bg-course-surface text-course-text-soft shadow">
           <Icon name={badge} className="size-2.5" />
         </span>
       )}
@@ -179,7 +194,7 @@ export function ButtonGroup({ children, label }: { children: ReactNode; label?: 
     <div
       role="group"
       aria-label={label}
-      className="flex items-center gap-2 rounded-full bg-white p-1.5 shadow-[0_2px_10px_rgba(26,56,101,0.10)]"
+      className="flex items-center gap-2 rounded-full bg-course-surface p-1.5 shadow-course-bar"
     >
       {children}
     </div>
@@ -211,7 +226,7 @@ export function BarButton({
       aria-pressed={active}
       aria-controls={controls}
       aria-expanded={expanded}
-      className={`grid size-10 shrink-0 place-items-center rounded-xl transition ${active ? "bg-[#eef3fa] text-[#142c50]" : "text-[#3d4f6b] hover:bg-[#eef3fa]"}`}
+      className={`grid size-10 shrink-0 place-items-center rounded-xl transition ${active ? "bg-course-soft text-course-text" : "text-course-text-soft hover:bg-course-soft"}`}
     >
       <Icon name={icon} />
     </button>
@@ -227,9 +242,9 @@ export function Pill({
   tone?: "live" | "rec" | "plain" | "teal" | "warn";
 }) {
   const tones = {
-    live: "bg-[#ff6b5f] font-bold tracking-wide text-[#2b0805]",
-    rec: "bg-[#fdecea] text-[#c2412f]",
-    plain: "bg-[#eef3fa] text-[#3d4f6b]",
+    live: "bg-course-danger font-bold tracking-wide text-course-on-danger",
+    rec: "bg-course-danger-soft text-course-danger-text",
+    plain: "bg-course-soft text-course-text-soft",
     teal: "bg-teal-50 text-teal-700",
     warn: "bg-amber-100 text-amber-900",
   };
@@ -268,7 +283,7 @@ export function SideTabs({
       ref={list}
       role="tablist"
       aria-label={label}
-      className="flex shrink-0 gap-0.5 overflow-x-auto border-b border-[#e1e8f3] px-2 pt-2"
+      className="flex shrink-0 gap-0.5 overflow-x-auto border-b border-course-line px-2 pt-2"
     >
       {tabs.map((tab) => (
         <button
@@ -282,14 +297,14 @@ export function SideTabs({
           onClick={() => onChange(tab.id)}
           className={`flex min-w-[3.1rem] flex-1 flex-col items-center justify-center gap-1 border-b-2 px-1 pt-1 pb-2 text-[11px] transition ${
             value === tab.id
-              ? "border-teal-500 font-medium text-[#142c50]"
-              : "border-transparent text-[#5b6b84] hover:text-[#142c50]"
+              ? "border-teal-500 font-medium text-course-text"
+              : "border-transparent text-course-muted hover:text-course-text"
           }`}
         >
           <span className="relative inline-flex">
             {tab.face ?? <Icon name={tab.icon} />}
             {tab.badge ? (
-              <span className="absolute -top-1.5 -right-2.5 grid h-4 min-w-4 place-items-center rounded-full bg-teal-500 px-1 text-[10px] font-bold text-[#06211f]">
+              <span className="absolute -top-1.5 -right-2.5 grid h-4 min-w-4 place-items-center rounded-full bg-teal-500 px-1 text-[10px] font-bold text-course-on-accent">
                 {tab.badge}
               </span>
             ) : null}
@@ -322,7 +337,7 @@ export function Overlay({
   }, [onClose]);
   return (
     <div
-      className={`absolute inset-0 z-30 flex bg-[#142c50]/20 p-3 sm:p-6 ${side === "center" ? "items-center justify-center" : "items-stretch justify-end"}`}
+      className={`absolute inset-0 z-30 flex bg-course-text/20 p-3 sm:p-6 ${side === "center" ? "items-center justify-center" : "items-stretch justify-end"}`}
       onClick={onClose}
     >
       <div
@@ -331,15 +346,15 @@ export function Overlay({
         aria-modal="true"
         aria-label={title}
         onClick={(e) => e.stopPropagation()}
-        className={`flex max-h-full w-full flex-col overflow-hidden rounded-2xl border border-[#e1e8f3] bg-white shadow-[0_20px_60px_rgba(26,56,101,0.18)] ${side === "center" ? "max-w-3xl" : "max-w-xl"}`}
+        className={`flex max-h-full w-full flex-col overflow-hidden rounded-course border border-course-line bg-course-surface shadow-course-pop ${side === "center" ? "max-w-3xl" : "max-w-xl"}`}
       >
-        <div className="flex items-center justify-between gap-3 border-b border-[#e1e8f3] px-5 py-3">
+        <div className="flex items-center justify-between gap-3 border-b border-course-line px-5 py-3">
           <h2 className="font-semibold">{title}</h2>
           <button
             type="button"
             onClick={onClose}
             aria-label={title}
-            className="grid size-9 place-items-center rounded-lg text-[#5b6b84] hover:bg-[#eef3fa]"
+            className="grid size-9 place-items-center rounded-lg text-course-muted hover:bg-course-soft"
           >
             <Icon name="close" />
           </button>

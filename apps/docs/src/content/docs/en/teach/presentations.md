@@ -48,11 +48,26 @@ In the editor, **Design** in the toolbar changes the design of one presentation.
 Build the organisation's own designs with **Customise** on an Academy design, **New design**, or **Design from PowerPoint** (takes the slide master of a .pptx file: grounds, shapes, logo, where titles and text go, colours). The builder opens as **New design for the organisation** or, for an existing one, **Change design**:
 
 - **Name** of the design.
-- **Colours:** every colour the design uses; a change applies wherever the colour is used.
+- **Colours:** every colour the design uses; a change applies wherever the colour is used. **Take the organisation's colours** (when the organisation has its own portal colours) puts its main colour in place of the design's most used one and its accent in place of the design's accent, on slides and course pages; check the contrast list afterwards.
 - **Logo:** **The Academy's logo**, **Own logo** (**Upload** a PNG, JPEG or WebP up to 2 MB; a transparent background works best) or **No logo**.
 - **Footer:** on title slides, for example the organisation's name and website.
 - The preview shows a **Title slide** (with **Your title**) and a content slide as you change things.
 - **Save design.** **Edit** changes it later; **Delete** moves it to the trash for 60 days.
+
+### Course pages
+
+A design also dresses the courses that show it (chosen in [Course settings → Design](/en/teach/course-settings/)). Each design card shows a lesson page under its slides. In the builder, **Parts of the design** switches between **Slides** and **Course pages**. Under **Course pages**:
+
+- **Colours:** ground, cards, text, headings, lines, **Buttons and links** and the accent. Every text must stay readable: a colour too close to the one under it is named under the preview, and the design can't be saved until it reads. Buttons carry white text, so **Buttons and links** needs a dark enough colour.
+- **Text font** and **Heading font:** **Inter (the portal's)**, **Serif**, **Rounded**, the device's own or **Monospaced**.
+- **Corners** (square, **Slightly rounded**, round) and **Cards** (flat, **With a line**, **With a shadow**).
+- **Quiz answers:** cards, **Tiles side by side** or a **Plain list**. **Code blocks:** dark or light.
+- **Behind the cards:** **Only the ground**, **A pattern** (circles, dots, grid or **Diagonal lines**) or a picture: **Upload a picture** (PNG, JPEG or WebP up to 2 MB) and set the **Veil over the picture**, how much of the ground's colour lies over it so the cards stay readable.
+- A tick puts the lesson title on a band in the heading colour.
+
+The preview shows a lesson page as you change things.
+
+**Design for courses** (administrators), under the designs: the **Default design** courses show when their trainers choose none (**The standard design (Navy)** when none is set), and **All courses use this design**, which makes every course of the organisation show it whatever its trainers chose. Turning it off gives them their choices back. Then **Save**.
 
 ## In a course
 

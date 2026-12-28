@@ -1,5 +1,9 @@
 // Presentations, slide designs, whiteboards, diagrams and the presenter.
 import type {
+  CourseDeck,
+  CourseDesignView,
+  OrganisationCourseDesign,
+  SetOrganisationCourseDesignRequest,
   CreateDiagramRequest,
   CreatePresentationRequest,
   CreateWhiteboardRequest,
@@ -55,6 +59,20 @@ export const presentationsApi = {
     put<SlideDesignChoices>(`/v1/slide-designs/${id}`, body, token),
   deleteSlideDesign: (token: string, id: string) =>
     request<SlideDesignChoices>(`/v1/slide-designs/${id}`, { method: "DELETE", token }),
+  /** A course's design (ADR 0590): what its lessons show, and choosing it. */
+  courseDesign: (token: string, courseId: string) =>
+    request<{ design: CourseDesignView }>(`/v1/courses/${courseId}/design`, { token }),
+  setCourseDesign: (token: string, courseId: string, design: string | null) =>
+    put<{ design: CourseDesignView }>(`/v1/courses/${courseId}/design`, { design }, token),
+  /** A course's presentations against its design, and putting chosen ones under it (ADR 0595). */
+  courseDecks: (token: string, courseId: string) =>
+    request<{ presentations: CourseDeck[] }>(`/v1/courses/${courseId}/presentations/design`, { token }),
+  applyCourseDesignToDecks: (token: string, courseId: string, presentationIds: string[]) =>
+    post<{ presentations: CourseDeck[] }>(`/v1/courses/${courseId}/presentations/design`, { presentationIds }, token),
+  organisationCourseDesign: (token: string) =>
+    request<OrganisationCourseDesign>("/v1/organisation/course-design", { token }),
+  setOrganisationCourseDesign: (token: string, body: SetOrganisationCourseDesignRequest) =>
+    put<OrganisationCourseDesign>("/v1/organisation/course-design", body, token),
   uploadSlideDesignLogo: (token: string, image: Blob) =>
     uploadWithProgress<{ logo: string }>("/v1/slide-designs/logos", token, image, { method: "POST" }),
   uploadPresentationFile: (token: string, id: string, file: Blob, onProgress?: (f: number) => void, ai?: boolean) =>

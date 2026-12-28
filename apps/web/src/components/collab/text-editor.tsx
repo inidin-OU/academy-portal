@@ -1,49 +1,17 @@
 "use client";
+// The code editor of labs, coding tasks and shared texts: CodeMirror 6, alone or together with others (Yjs).
 
 import { useEffect, useRef } from "react";
 import { EditorView, basicSetup } from "codemirror";
-import { Compartment, EditorState, type Extension } from "@codemirror/state";
+import { Compartment, EditorState } from "@codemirror/state";
 import { keymap } from "@codemirror/view";
 import { indentWithTab } from "@codemirror/commands";
-import { markdown } from "@codemirror/lang-markdown";
-import { python } from "@codemirror/lang-python";
-import { javascript } from "@codemirror/lang-javascript";
-import { php } from "@codemirror/lang-php";
-import { StreamLanguage } from "@codemirror/language";
-import { go } from "@codemirror/legacy-modes/mode/go";
-import { java } from "@codemirror/legacy-modes/mode/clike";
-import { powerShell } from "@codemirror/legacy-modes/mode/powershell";
-import { cobol } from "@codemirror/legacy-modes/mode/cobol";
-import { css } from "@codemirror/legacy-modes/mode/css";
-import { html } from "@codemirror/legacy-modes/mode/xml";
-import { sqlite } from "@codemirror/legacy-modes/mode/sql";
-import { yaml } from "@codemirror/legacy-modes/mode/yaml";
 import * as Y from "yjs";
 import { yCollab } from "y-codemirror.next";
 import type { Awareness } from "y-protocols/awareness";
-import type { LabLanguage } from "@academy/contracts";
+import { editorLanguages as languages, type EditorLanguage } from "@/components/code-languages";
 
-export type EditorLanguage = "markdown" | "html" | "css" | "sql" | "yaml" | LabLanguage;
-
-// The legacy modes are typed against @codemirror/streamparser, the same shape as StreamLanguage expects.
-const legacy = (parser: unknown) => StreamLanguage.define(parser as Parameters<typeof StreamLanguage.define>[0]);
-
-const languages: Record<EditorLanguage, () => Extension> = {
-  markdown: () => markdown(),
-  python: () => python(),
-  javascript: () => javascript(),
-  go: () => legacy(go),
-  java: () => legacy(java),
-  powershell: () => legacy(powerShell),
-  cobol: () => legacy(cobol),
-  // PHP within HTML, as a page mixes them.
-  php: () => php(),
-  sql: () => legacy(sqlite),
-  html: () => legacy(html),
-  css: () => legacy(css),
-  // The workplace lab's scenarios (ADR 0549).
-  yaml: () => legacy(yaml),
-};
+export type { EditorLanguage };
 
 const theme = EditorView.theme({
   "&": { fontSize: "14px", height: "100%" },

@@ -56,7 +56,7 @@ export function RoomFooter({
       <button
         type="button"
         onClick={() => void markComplete()}
-        className={`${pill} bg-teal-500 text-[#06211f] hover:bg-teal-600 hover:text-white`}
+        className={`${pill} bg-teal-500 text-course-on-accent hover:bg-teal-600 hover:text-white`}
       >
         <Icon name="check" />
         <span className="truncate">{t("learn.markDone")}</span>
@@ -65,7 +65,7 @@ export function RoomFooter({
       <Link
         href={`${base}/${courseId}/${next.id}`}
         title={next.title}
-        className={`${pill} bg-teal-500 text-[#06211f] hover:bg-teal-600 hover:text-white`}
+        className={`${pill} bg-teal-500 text-course-on-accent hover:bg-teal-600 hover:text-white`}
       >
         <span className="truncate">{t("learn.room.nextLesson")}</span>
         <Icon name="forward" />
@@ -78,12 +78,12 @@ export function RoomFooter({
     );
 
   return (
-    <footer className="flex shrink-0 items-center gap-3 border-t border-[#e1e8f3] bg-white px-3 py-3 sm:flex-wrap sm:px-5">
+    <footer className="flex shrink-0 items-center gap-3 border-t border-course-line bg-course-surface px-3 py-3 sm:flex-wrap sm:px-5">
       <div className="hidden w-64 min-w-0 flex-col leading-tight md:flex">
         <span className="truncate text-sm font-semibold">
           {position} · {t("learn.percentDone", { percent: progress.percentComplete })}
         </span>
-        {courseModule && <span className="truncate text-xs text-[#5b6b84]">{courseModule.title}</span>}
+        {courseModule && <span className="truncate text-xs text-course-muted">{courseModule.title}</span>}
       </div>
       <div className="flex min-w-0 flex-1 items-center justify-center gap-2.5 sm:flex-wrap">
         {arrows}
@@ -126,7 +126,7 @@ export function RoomFooter({
             aria-expanded={showPlayback}
             aria-controls="learn-playback"
             aria-label={t("learn.room.playback")}
-            className="inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-[#3d4f6b] hover:bg-[#eef3fa]"
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-sm font-medium text-course-text-soft hover:bg-course-soft"
           >
             <Icon name="sliders" className="size-4.5" />
             <span className="hidden sm:inline">{t("learn.room.playback")}</span>

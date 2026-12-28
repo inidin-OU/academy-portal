@@ -1,5 +1,7 @@
+// Slide designs (ADR 0136): the Academy's and organisations' looks for presentations, and for courses (ADR 0590).
 import { z } from "zod";
 import type { CanvasDeck } from "./presentations";
+import { PageStyle, type PageStyleInput } from "./page-style";
 
 /**
  * Slide designs (templates): what a design draws behind a slide's own content (a ground, bands,
@@ -77,6 +79,7 @@ export const DESIGN_LOGO = /^(academy|\/v1\/slide-design-logos\/[0-9a-f-]{36}\/[
 export const slideRoles = ["title", "content"] as const;
 export type SlideRole = (typeof slideRoles)[number];
 
+/** A design: its slide masters, colours, logo and footer, and the page part courses show (ADR 0590). */
 export const SlideDesign = z.object({
   /** A built-in design's name, or the id of an organisation's own one. */
   id: z.string().min(1).max(64),
@@ -88,6 +91,8 @@ export const SlideDesign = z.object({
   accent: color,
   title: DesignMaster,
   content: DesignMaster,
+  /** How a course in this design looks beyond its slides (ADR 0590); without it, one is derived from the slides. */
+  page: PageStyle.optional(),
 });
 export type SlideDesign = z.infer<typeof SlideDesign>;
 export type SlideDesignInput = z.input<typeof SlideDesign>;
@@ -134,6 +139,41 @@ const footerLine = (numberColor: string): DesignShape[] => [
   },
 ];
 
+/** Navy's pages: the platform's own look, white cards on a light ground. */
+const NAVY_PAGE: PageStyleInput = {
+  ground: "#f4f7fb",
+  surface: "#ffffff",
+  text: "#142c50",
+  heading: NAVY,
+  line: "#e1e8f3",
+  primary: NAVY,
+  accent: TURQUOISE,
+};
+/** Clear's pages: white throughout, cards marked by a line, softer corners. */
+const CLEAR_PAGE: PageStyleInput = {
+  ground: "#ffffff",
+  surface: "#ffffff",
+  text: INK,
+  heading: NAVY,
+  line: "#e2e9f2",
+  primary: NAVY,
+  accent: TURQUOISE,
+  corners: "soft",
+  cards: "line",
+};
+/** Light's pages: the light ground with turquoise circles, and the lesson's title on a navy band. */
+const LIGHT_PAGE: PageStyleInput = {
+  ground: GROUND,
+  surface: "#ffffff",
+  text: INK,
+  heading: NAVY,
+  line: ICE,
+  primary: NAVY,
+  accent: TURQUOISE,
+  backdrop: { kind: "pattern", pattern: "circles" },
+  band: true,
+};
+
 export const academyDesignIds = ["academy-navy", "academy-clear", "academy-light"] as const;
 export type AcademyDesignId = (typeof academyDesignIds)[number];
 /** The design new presentations get when neither the person nor the organisation chose one. */
@@ -143,6 +183,7 @@ const academy: Record<AcademyDesignId, SlideDesignInput> = {
   // B: a navy title slide with turquoise circles, content slides under a navy band.
   "academy-navy": {
     id: "academy-navy",
+    page: NAVY_PAGE,
     name: "Navy",
     logo: "academy",
     footer: FOOTER,
@@ -182,6 +223,7 @@ const academy: Record<AcademyDesignId, SlideDesignInput> = {
   // A: white slides, a navy footer band on the title slide, a turquoise stroke under titles.
   "academy-clear": {
     id: "academy-clear",
+    page: CLEAR_PAGE,
     name: "Clear",
     logo: "academy",
     footer: FOOTER,
@@ -225,6 +267,7 @@ const academy: Record<AcademyDesignId, SlideDesignInput> = {
   // C: a light ground, a pattern of quarter circles on the title slide and a turquoise corner on content slides.
   "academy-light": {
     id: "academy-light",
+    page: LIGHT_PAGE,
     name: "Light",
     logo: "academy",
     footer: FOOTER,

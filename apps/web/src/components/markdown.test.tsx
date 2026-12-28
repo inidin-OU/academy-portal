@@ -15,9 +15,12 @@ const render = (markdown: string, mascot = true) =>
 const tags = (html: string) =>
   [...html.matchAll(/<([a-z][a-z0-9-]*)\b([^>]*)>/gi)].map((m) => ({ name: m[1]!.toLowerCase(), attrs: m[2]! }));
 
-/** No script, frame, object, form, handler or dangerous address in any tag. */
+/**
+ * No script, frame, object, form, handler or dangerous address in any tag. A code block's bar is the app's own (its
+ * copy button, ADR 0592): only its language's name comes from the text, as words.
+ */
 function expectInert(html: string) {
-  for (const { name, attrs } of tags(html)) {
+  for (const { name, attrs } of tags(html.replace(/<figcaption\b[\s\S]*?<\/figcaption>/g, ""))) {
     expect(
       [
         "script",
@@ -167,5 +170,16 @@ describe("rendering written text without active content (ADR 0556)", () => {
       expect(html).toContain(tag);
     }
     expectInert(html);
+  });
+
+  it("boxes callouts and names a code block's language (ADR 0592)", () => {
+    const html = render("> [!TIP]\n> Four words.\n\n```python\nx = 1\n```\n\n> plain quote");
+    expect(html).toContain("<aside");
+    expect(html).not.toContain("[!TIP]");
+    expect(html).toContain("Python");
+    expect(html).toContain("<blockquote");
+    expectInert(html);
+    // Posts and legal texts know neither.
+    expect(render("> [!TIP]\n> Four words.", false)).toContain("[!TIP]");
   });
 });

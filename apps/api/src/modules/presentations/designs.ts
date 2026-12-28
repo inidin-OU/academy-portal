@@ -61,7 +61,7 @@ export function keepAiMarks(before: CanvasDeck | null, next: CanvasDeck): Canvas
 }
 
 /** The organisation's own designs, by name; their id is the row's. */
-async function ownDesigns(tx: Tx): Promise<SlideDesign[]> {
+export async function ownDesigns(tx: Tx): Promise<SlideDesign[]> {
   const rows = await tx<
     { id: string; name: string; design: unknown }[]
   >`select id, name, design from slide_designs order by lower(name), created_at`;
@@ -137,6 +137,10 @@ function designContext(app: FastifyInstance, sql: Sql, store: ObjectStore) {
     if (design.logo && design.logo !== "academy" && !design.logo.startsWith(`/v1/slide-design-logos/${tenantId}/`)) {
       throw new HttpError(400, "invalid", "the logo must be one stored for this organisation");
     }
+    // The page's picture (ADR 0590) is stored as logos are: only one of this organisation's.
+    const picture = design.page?.backdrop?.kind === "picture" ? design.page.backdrop.url : null;
+    if (picture && !picture.startsWith(`/v1/slide-design-logos/${tenantId}/`))
+      throw new HttpError(400, "invalid", "the page picture must be one stored for this organisation");
     const { id: _id, name: _name, ...rest } = SlideDesign.parse(design);
     return rest;
   };
@@ -244,6 +248,8 @@ function registerOwnDesigns(app: FastifyInstance, ctx: DesignContext) {
         scope: "organisation",
       });
       await tx`update tenants set slide_design = null where id = ${tenantId} and slide_design = ${id}`;
+      // Courses keep their copy; the organisation's default for courses falls back too (ADR 0590).
+      await tx`update tenants set course_design = null, course_design_locked = false where id = ${tenantId} and course_design = ${id}`;
       await tx`update users set slide_design = null where slide_design = ${id}`;
       await audit(tx, {
         tenantId,

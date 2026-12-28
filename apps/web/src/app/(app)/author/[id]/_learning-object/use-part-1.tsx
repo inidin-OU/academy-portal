@@ -1,4 +1,5 @@
 "use client";
+// The lesson form's state, part 1: what it starts with, the fields' values and the lists it loads.
 
 import { useEffect, useState } from "react";
 import {
@@ -11,6 +12,7 @@ import {
   type LabRuntime,
   QuizContent,
   ReadingContent,
+  type StagePicture,
   type LibraryItem,
   type PresentationSummary,
   type WhiteboardSummary,
@@ -79,6 +81,7 @@ export function useLearningObjectFormPart1({ module, item, skills, onDone }: Pro
   const [minutes, setMinutes] = useState(start.minutes);
   const [tags, setTags] = useState<string[]>(start.tags);
   const [body, setBody] = useState(start.body);
+  const [picture, setPicture] = useState<StagePicture | undefined>(parsed.reading?.picture);
   const [questions, setQuestions] = useState<QuizQuestion[]>(() => quiz?.questions ?? [emptyQuestion()]);
   const [passPct, setPassPct] = useState(start.passPct);
   const [assignment, setAssignment] = useState<AssignmentContent>(() =>
@@ -153,6 +156,7 @@ export function useLearningObjectFormPart1({ module, item, skills, onDone }: Pro
     item,
     sessionContent,
     body,
+    picture,
     questions,
     passPct,
     rules,
@@ -185,6 +189,8 @@ export function useLearningObjectFormPart1({ module, item, skills, onDone }: Pro
     setTags,
     body,
     setBody,
+    picture,
+    setPicture,
     questions,
     setQuestions,
     passPct,
