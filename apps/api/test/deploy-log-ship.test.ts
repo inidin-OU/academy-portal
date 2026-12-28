@@ -88,12 +88,12 @@ const JOURNAL = [
   }),
   entry(12, { _SYSTEMD_UNIT: "academy-log-ship.service", PRIORITY: "3", MESSAGE: "its own error" }),
   // The website records these itself (site-server); systemd's line about its unit still goes.
-  entry(13, { _SYSTEMD_UNIT: "Academy.service", PRIORITY: "6", MESSAGE: " ⨯ Error: a page failed" }),
+  entry(13, { _SYSTEMD_UNIT: "academy.service", PRIORITY: "6", MESSAGE: " ⨯ Error: a page failed" }),
   entry(14, {
     _SYSTEMD_UNIT: "init.scope",
-    UNIT: "Academy.service",
+    UNIT: "academy.service",
     PRIORITY: "3",
-    MESSAGE: "Academy.service: Failed with result 'exit-code'.",
+    MESSAGE: "academy.service: Failed with result 'exit-code'.",
   }),
 ];
 
@@ -154,7 +154,7 @@ describe("the log shipper reads (deploy/host-probe/log-ship.sh, ADR 0670)", { ti
       ["academy-portal-worker", "warn"],
       ["console-api", 60],
       ["academy-lab-agent", "error"],
-      ["Academy", "error"],
+      ["academy", "error"],
     ]);
     // A line's own fields stay; its time too, else the journal's in milliseconds.
     expect(lines[0]).toMatchObject({ requestId: "0123456789abcdef", time: "2026-12-16T10:00:00.000Z" });

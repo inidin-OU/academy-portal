@@ -44,7 +44,7 @@ On the portal's, the console's, the media and the TURN servers, the units run in
 All services log to the journal:
 
 ```bash
-journalctl -u Academy-api -u academy-portal          # the portal
+journalctl -u academy-api -u academy-portal          # the portal
 journalctl -u academy-admin-api -u academy-admin        # the console
 journalctl -u academy-lab-agent -u academy-lab-pair     # a lab node
 journalctl -u livekit -f                                # LiveKit, following
@@ -60,7 +60,7 @@ journalctl -u academy-relay                             # the relay node
 organisation's id only), `code`, `msg`, `stack`. Secrets, cookies, query strings, email addresses and content never
 reach a line. Every request has an id: nginx sets `X-Request-Id` when the request has none, the API checks it (or makes
 one) and answers with it, so a person's error report or a ticket can name it. Find a request's lines with
-`journalctl -u Academy-api -o cat | grep <id>`; a factory job's with `grep '"id":"<job id>"'`.
+`journalctl -u academy-api -o cat | grep <id>`; a factory job's with `grep '"id":"<job id>"'`.
 
 **Errors in one place:** every error of the portal's API, its workers and the course factory, and of the console, also
 goes to the console's **Logs → Errors and events**, grouped by kind with a count, the last samples and their request
@@ -104,7 +104,7 @@ alerted: the team's channel is the platform ticket, as for a silent server or sh
 id), every platform job too (`platform.<kind>`). In the console, **Errors and events of this job** on a platform job's
 page and on each job of a course's Activity tab opens its kinds; that list links back to the job, its organisation and
 the request that started it (`kit_jobs.request_id`). On a server:
-`journalctl -u Academy-api -o cat | grep '"id":"<job id>"'`.
+`journalctl -u academy-api -o cat | grep '"id":"<job id>"'`.
 
 **Following a request by hand on a server:** `journalctl -o cat --since -1h | grep <request id>` on each server; or in
 the console **Fetch this request's lines from every server** on the request's page, which asks every server's update
