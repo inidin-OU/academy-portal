@@ -6,7 +6,7 @@ portal's database (ADR 0261 in the portal's repository).
 
 The console installs itself **from this checkout**, apart from the portal and the website: it builds
 here and delivers only the runtime into a folder of its own. The database server is a provision with
-nothing of ours on it (PostgreSQL 17 with pgvector, Redis, an admin user); the console sets up its
+nothing of ours on it (PostgreSQL 18 with pgvector, Redis, an admin user; set up as the portal's docs/operate/planning.md "The database server" says); the console sets up its
 own part of the database there.
 
 **Order (native installation):** the console first, then the portal, then the website, then lab nodes (the
@@ -54,6 +54,8 @@ without them ([With Docker](#with-docker)). Nothing else of this model applies t
   `PORTAL_ENV`, the portal's settings.
 - **A server** with AlmaLinux, Rocky or RHEL 9 or 10, Debian 12 or 13 or Ubuntu 24.04, 2 GB of memory
   and 3 GB free for the build and the runtime. The console may share the portal's server or use a server of its own.
+  The post-quantum key exchange needs OpenSSL 3.5 or newer (`openssl version`; Debian 13 has it). An older system
+  works with the classic one (TLS 1.3, X25519), and the installer and every update warn about it.
 - **Node.js.** Tested with Node 26.14.0 (the version in `versions.json`). On a server without Node 26,
   `install.sh` installs exactly that version once, from nodejs.org, checked against the SHA-256 pinned in
   `deploy/node-release.env`. After that Node is yours to keep up to date (the distribution's package or
@@ -87,10 +89,10 @@ The same thing has the same name in the three installers that ask (the console's
 `install.sh`:
 
 1. checks the server, the DNS, the outgoing connections, the portal's settings and the database;
-2. installs nginx, certbot, the PostgreSQL 17 client (the database server's version: an older `pg_dump` refuses
-   to dump it; the distribution's on Debian 13, else from the PostgreSQL project's repository, through
-   `postgresql-common` on Debian 12 and Ubuntu 24.04 and PGDG on RHEL-like systems, whose tools go into
-   `/usr/pgsql-17/bin`; `PG_CLIENT_MAJOR` names another), Node (the tested version, once, unless the
+2. installs nginx, certbot, the PostgreSQL 18 client (the database server's version: an older `pg_dump` refuses
+   to dump it; the distribution's where it has that version, else from the PostgreSQL project's repository, through
+   `postgresql-common` on Debian and PGDG on RHEL-like systems, whose tools go into
+   `/usr/pgsql-18/bin`; `PG_CLIENT_MAJOR` names another), Node (the tested version, once, unless the
    server has Node 26 or newer; [above](#what-you-need-first)) and pnpm through corepack, and switches on the system's daily security updates
    (`AUTO_UPDATES=no` leaves them to you);
 3. makes the system user `academy-admin` and the settings in `CONFIG_DIR`
@@ -151,13 +153,15 @@ checkout goes back on its branch afterwards. (An older `update.sh` left the chec
 3. checks that a `pg_dump` here is as new as the database server: it asks the server its version (as the
    console's own role) and takes the newest client of that version or later (`/usr/lib/postgresql/<version>/bin`
    on Debian and Ubuntu, `/usr/pgsql-<version>/bin` on RHEL-like systems, else the one on the `PATH`); without
-   one it stops before the build and names the package to install (`postgresql-client-17`, `postgresql17`);
+   one it stops before the build and names the package to install (`postgresql-client-18`, `postgresql18`);
 4. builds in the checkout while the running version keeps serving;
 5. delivers the runtime into `APP_DIR/releases/<commit>`, installs its production dependencies there
    and loads each once (`deploy/load-check.mjs`: a native module that doesn't fit the system stops
    the update here);
-6. backs up the schemas `admin` and `platform` with that `pg_dump` over the network, as the console's own role, into
-   `BACKUP_DIR` (`/var/backups/academy/admin`; the last 5 stay);
+6. backs up the schemas `admin` and `platform` with that `pg_dump` over the network, as the console's own role,
+   into `BACKUP_DIR` (`/var/backups/academy/admin`; the last 5 stay), sealed on the way with the console's key
+   (`CONSOLE_KMS_KEY`, the release's `dist/dump-seal-cli.js`): nothing unsealed is written, with or without a portal
+   on the server. A failed dump or seal leaves no file and stops the update before the migration;
 7. migrates the schema `admin` with the new release;
 8. switches `current` to it and restarts the services;
 9. checks the health (the API's `/api/healthz`, the web app's `/login`);
@@ -172,8 +176,11 @@ gets its own nginx file (`deploy/nginx-legacy.conf`) that sends every path to th
 running version untouched; a version that doesn't answer after the switch is replaced by the one
 before, and the schema stays migrated (migrations from 0008 on are `-- deploy: expand` or
 `-- deploy: contract`: an expand one is safe for the version before). To put the schema back:
-`pg_restore --clean -n admin -d <the console's DATABASE_URL> <BACKUP_DIR>/admin-<time>.dump`, with the
-`pg_restore` of the same version (on RHEL-like systems `/usr/pgsql-17/bin/pg_restore`).
+open the sealed dump with the console's key, then restore it:
+`cd /opt/academy/admin/current/apps/api && sudo node --env-file=/etc/academy/keys/console-kms-key.env dist/dump-seal-cli.js open <BACKUP_DIR>/admin-<time>.dump - | pg_restore --clean -n admin -d <the console's DATABASE_URL>`
+(`APP_DIR` in place of `/opt/academy/admin` where it is set otherwise), with the `pg_restore` of the same version (on
+RHEL-like systems `/usr/pgsql-18/bin/pg_restore`). Without the key file (`/etc/academy/keys/`) the dump can't be
+opened: keep a copy of it apart from the server, as the keys' section says.
 
 **The official time:** every update adds the time servers of PTB, BEV and METAS to chrony, next to the
 server's own sources (`deploy/time.conf` says `OFFICIAL_TIME=on`; `deploy/install-time.sh`, the portal's ADR
@@ -439,13 +446,13 @@ A server laid out otherwise moves only with these set to its own places, e.g. `s
 
 1. Install the new servers empty and completely, as for a new installation: the database server (a provision), the portal, the console and the website, each from its checkout.
 2. On the old server, lock a maintenance window in the console. Copy `academy-move` there from the console's checkout (`deploy/academy-move`; the old server has no console) and run `sudo academy-move export --out /var/backups/academy/move-export`. It stops the apps (they stay stopped) and writes:
-   - the three schemas with their exact row counts;
+   - the three schemas with their exact row counts, each sealed on its way to the disk with age for a post-quantum key made for this export (ADR 0032): no plain dump is written;
    - the files with their SHA-256;
-   - the keys, encrypted. Their key is the file `move-export.key` beside the folder, never printed.
-   The old server's PostgreSQL runs in a container (`academy-postgres-1`): the export finds it like the old deploy did, by the port of `DATABASE_URL`, and works as its `POSTGRES_USER` (`--container <name>` names another one). It also stops the timers that would write or restart something meanwhile (the organisation portals' check, the certificates' renewal, the restore check, the mail relay, `dnf-automatic`). academy-move needs only bash, coreutils, tar and openssl there, so copy the one file over (`scp deploy/academy-move root@<old>:/usr/local/sbin/`).
+   - the keys, encrypted. Their key, and the dumps' age key, is the file `move-export.key` beside the folder, never printed.
+   The old server's PostgreSQL runs in a container (`academy-postgres-1`): the export finds it like the old deploy did, by the port of `DATABASE_URL`, and works as its `POSTGRES_USER` (`--container <name>` names another one). It also stops the timers that would write or restart something meanwhile (the organisation portals' check, the certificates' renewal, the restore check, the mail relay, `dnf-automatic`). academy-move needs only bash, coreutils, tar, openssl and age 1.3 or newer (`age-keygen -pq`; the release from github.com/FiloSottile/age where the distribution's is older) there, so copy the one file over (`scp deploy/academy-move root@<old>:/usr/local/sbin/`).
 3. Copy the folder to the portal's server. The `.key` file goes there too, by its own way.
-4. On the portal's server: `sudo academy-move import-db <folder>`. It reaches the database server over the network with its admin access (`DB_ADMIN_USER`, by default `postgres`; the password asked for hidden or read from `DB_ADMIN_PASSWORD_FILE`, only in libpq's environment, kept nowhere), at the address of the portal's `DATABASE_URL` and with its CA (`DATABASE_SSL_CA_FILE`). It needs `max_locks_per_transaction = 1024` there and stops before any change without it. It checks that every role the dumps name exists, stops the apps here (the units that run from `/opt/academy/<repo>`, as `import-web` would: a fresh API that keeps running can deadlock with the restore; should the import fail, it names the `systemctl start` that brings them back), backs up each fresh schema (`pg_dump` into `/var/backups/academy/move/db/`), then puts the old one in (its objects dropped except the extensions', the dump restored, one transaction per schema; one that lost a deadlock to another session changed nothing and is tried again, up to three times) and compares the row counts. A failure puts every schema already replaced back from those backups.
-5. Still there: `sudo academy-move import-web <folder> --key <file>`. It stops the apps (the units that run from `/opt/academy/<repo>`), takes their releases off the switch, then puts the files (each one checked) and the keys (`KMS_MASTER_KEY`, `JWT_SECRET`, `IDENTITY_PEPPER`, `ADMIN_DATA_KEY`, the website's assistant keys, C2PA) in place. The shared keys `CONSOLE_KMS_KEY` and `MAIL_SETTINGS_KEY` go into their files in `/etc/academy/keys/` ([The shared keys](#the-shared-keys)): the old server's from its key files, else from its settings (the console's `CONSOLE_KMS_KEY` before the portal's copy); where the old server had none, the new one stays, or `CONSOLE_KMS_KEY` is made. No copy of them stays in a settings file. It needs the console here first (its `deploy/keys.sh`).
+4. On the portal's server: `sudo academy-move import-db <folder> --key <file>` (the `.key` file; age 1.3 or newer here too). It opens the dumps into a private folder that goes when it ends, and reaches the database server over the network with its admin access (`DB_ADMIN_USER`, by default `postgres`; the password asked for hidden or read from `DB_ADMIN_PASSWORD_FILE`, only in libpq's environment, kept nowhere), at the address of the portal's `DATABASE_URL` and with its CA (`DATABASE_SSL_CA_FILE`). It needs `max_locks_per_transaction = 1024` there and stops before any change without it. It checks that every role the dumps name exists, stops the apps here (the units that run from `/opt/academy/<repo>`, as `import-web` would: a fresh API that keeps running can deadlock with the restore; should the import fail, it names the `systemctl start` that brings them back), backs up each fresh schema (`pg_dump` sealed with age into `/var/backups/academy/move/db/`), then puts the old one in (its objects dropped except the extensions', the dump restored, one transaction per schema; one that lost a deadlock to another session changed nothing and is tried again, up to three times) and compares the row counts. A failure puts every schema already replaced back from those backups.
+5. Still there: `sudo academy-move import-web <folder> --key <file>`. It stops the apps (the units that run from `/opt/academy/<repo>`), takes their releases off the switch, then puts the files (each one checked) and the keys (`KMS_MASTER_KEY`, `JWT_SECRET`, `IDENTITY_PEPPER`, `ADMIN_DATA_KEY`, the website's assistant keys, C2PA) in place. Where the portal's data keys or file key are wrapped by OVHcloud's KMS (`TENANT_KEY_SOURCE`, `FILES_KEY_SOURCE` = `okms`; portal ADR 0618), the export took those settings and the files its access certificate and key (or token) name, and they go to the same paths here, the API's group, mode 0640; an export whose settings name such a file that isn't there stops. The new server must reach the KMS with that access. The shared keys `CONSOLE_KMS_KEY` and `MAIL_SETTINGS_KEY` go into their files in `/etc/academy/keys/` ([The shared keys](#the-shared-keys)): the old server's from its key files, else from its settings (the console's `CONSOLE_KMS_KEY` before the portal's copy); where the old server had none, the new one stays, or `CONSOLE_KMS_KEY` is made. No copy of them stays in a settings file. It needs the console here first (its `deploy/keys.sh`).
 6. Update from the checkouts, in the order `import-web` names. Each runs as a first release: the schema is backed up, migrated forward in the locked window that came with the dump, and put back if it doesn't hold.
    1. The portal: `sudo deploy/update.sh`. Its migrations move what the console manages to `CONSOLE_KMS_KEY` (ADR 0442). Its log says `console keys`; with `!! console keys: not moved`, run the command it names.
    2. The console's database part again: `sudo ./install.sh --db-setup` in its checkout. The restored schema brought the old rights of the console's core role and none of its policies; its setup takes the old rights back and makes the new ones.
@@ -456,7 +463,7 @@ A server laid out otherwise moves only with these set to its own places, e.g. `s
 
 Going back:
 - `sudo academy-move undo-web <id>` returns the portal server's files, settings and releases to how they were.
-- A fresh schema comes back from its dump in `/var/backups/academy/move/db/` (`pg_restore` into the emptied schema, as import-db does on a failure).
+- A fresh schema comes back from its dump in `/var/backups/academy/move/db/` (`age -d -i <the .key file> -o <plain file> <dump>.age`, then `pg_restore` into the emptied schema, as import-db does on a failure). Keep the `.key` file until the move is checked.
 - Until the old server is retired, starting its apps again (`systemctl start …`, the command the export printed) brings everything back as it was.
 
 ## Uninstall

@@ -50,7 +50,7 @@ test("every page of the console's handbook in the snapshot stands in exactly one
   const pages = [
     "",
     ...readdirSync(dir)
-      .filter((f) => f.endsWith(".md"))
+      .filter((f) => /^[a-z0-9-]+\.md$/.test(f)) // a chapter (<page>.<chapter>.section.md) is part of its page
       .map((f) => f.slice(0, -3)),
   ];
   const named = GROUPS.administer.flatMap((g) => g.pages);

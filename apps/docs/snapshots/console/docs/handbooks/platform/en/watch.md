@@ -83,6 +83,7 @@ when, and, where there is one, the error or reason in small type below.
 | **A maintenance window is announced** | A maintenance window starts within the next seven days | Nothing, unless it is wrong: see [Maintenance](/maintenance) |
 | **The platform is locked for maintenance** | A maintenance lock is under way | End it under [Maintenance](/maintenance) when the work is done |
 | **The platform is locked for maintenance; test accounts are checking it** | The lock is under way and test accounts may sign in to check | End it under [Maintenance](/maintenance) once the check passed |
+| **… connections without the post-quantum key exchange** | Connections on [Server](/server), tab **Post-quantum**, need catching up; a notice, never an alarm | Read the reasons there; most wait for the provider (see below) |
 
 ### Put a failed video back in the queue
 
@@ -144,7 +145,8 @@ stays away.
 The limits: load 1.5 × the CPUs (the five-minute mean), memory 90 %, each disk 90 %, and database
 connections 80 % of the most there can be. Watching starts at 80 % of each.
 
-Below them, five tabs: **Now**, **Over time**, **Database**, **Restore checks** and **Installed**. The tab **Now**
+Below them, seven tabs: **Now**, **Over time**, **Database**, **Restore checks**, **Installed**, **Updates** and
+**Post-quantum**. The tab **Now**
 shows how many servers there are, marked when one isn't OK.
 
 ### Now
@@ -171,6 +173,25 @@ Then:
 - **Services**: each watched unit with its state: **running**, **failed**, **stopped**, **starting**
   or **stopping**. A failed one turns the server red and opens a ticket.
 - **Running:** the commit of each of our applications on that server, to see which version runs where.
+- **Certificates**, folded with how many and how many end within 14 days: each certificate the server's
+  probe names, with its end and the days left. **Host probe** is the probe's own; **Console
+  certificates it trusts** are the console's probe client certificates it took; on the lab host
+  **Lab CA**, **Lab door** and **Lab dispatch**. Each renews itself (the timers `academy-host-probe-cert`
+  and `academy-lab-ca`); one with fewer than 14 days left is red and opens a ticket, as does the
+  console's own client certificate. A note in yellow says when the console has a next probe
+  certificate that this server's update helper hasn't fetched: install the helper there
+  (`deploy/host-probe/host-update.sh --install`) or copy `client-ca.crt` there and run
+  `deploy/host-probe/install.sh` again.
+- **Updates**, folded with how many **security** updates and how many in all apt offers there, and
+  **restart due** when the system asks for a restart: red with a security update waiting, yellow with
+  any other update or a restart due. Opened: each package under **Package (source)**, the version under
+  **Now → offered**, and where it comes from (**security update** in red). Above them, **Outside Debian**
+  names docker, containerd and gVisor where they run. The server writes this list once an hour and soon
+  after every package change. A card that says the server **writes no package list yet** has a probe
+  from before: run `deploy/host-probe/install.sh` on it again.
+
+When the database server is on a machine of its own and no probe covers it, a yellow line above the cards
+says so: neither its state nor its packages (PostgreSQL, Redis, the system) are watched until it has a probe.
 
 When there are no servers yet, the tab says either **No server has sent a sample yet.**, or, when the
 console has no probe client certificate, that its next update makes one and that every server then
@@ -272,7 +293,108 @@ Each list shows its first 200 lines; **Filter packages** finds any by **Name**, 
 **Ecosystem**. "No server has reported yet" means no update has run since this came; it fills with the
 next update. A lab image that was built before has no list until it is built again.
 
+### Updates
+
+Updates a person chooses and sends: nothing here happens by itself, and nothing is installed without an
+administrator's order. Each server's update helper (installed with its host probe) asks the console once a minute
+for the next order, does only that and answers; the console never connects to a server for it (ADR 0029).
+Everyone watching reads this tab; only administrators send orders.
+
+One line per server, with how many updates apt offers there and how many are security updates, and how many
+open findings of the [Security](/security) watch they fix. Opened, it shows:
+
+- whether its update helper asks ("Update helper asks · last …"). A server whose helper never asked needs its
+  probe installed again; an order to a silent server waits until it asks, and expires after 30 minutes.
+- **Updates offered**: each package with its version now and the one offered, where it comes from, and the
+  advisories its update fixes. **Pick** a package with its box, or **Pick the security updates** (**Pick none**
+  clears them). **Preview** asks the server what apt would do with the packages picked: nothing is installed.
+- **What installing would do**: the preview's answer, every package apt would change. **Install these**
+  installs exactly these versions; if apt would do anything else by then (remove a package, take another
+  version), the server refuses the order. A preview is good for 30 minutes.
+- **Services**: the server's services. **Restart chosen services** restarts the ones ticked; **Restart server**
+  restarts the whole server, which is away for a few minutes. "The server asks for a restart" shows when an update
+  needs one. On the database server both wait for the [maintenance window's](/maintenance) lock.
+- **Last orders**: what was sent (**Preview**, **Install**, **Restart services**, **Restart server**), its state (**waiting for the server**, **running**, **done**, **refused**,
+  **failed**, **expired**), why it was refused, the services' states after a restart and the **Output**.
+
+On a lab node a box above says whether it takes sessions and how many are open. Installing docker, containerd
+or runc, restarting their services or restarting the server ends the learners' sessions on it, so those orders
+go only to a drained node: click **Drain node** (it takes no new sessions; the open ones end by themselves), wait
+until none is open, send the order, and click **Take sessions again** once the update is in. The same switch is
+under [Lab nodes](/lab/nodes).
+
+Installing and restarting need you to confirm it's you again (a passkey, or the password and the code) in the
+dialog **Confirm the order**, then **Send the order**; a preview doesn't. One order per server at a time. Every
+order is in the audit log and in the server's own log (`/var/log/academy-host-update.log`).
+
+**Fix** on a finding in a server's own system ([Security](/security), in the row **Server updates**) opens this tab at that server with the
+finding's packages picked.
+
+### Post-quantum
+
+Whether each connection our servers make or accept uses the post-quantum key exchange X25519MLKEM768, so
+traffic recorded today can't be opened later with a quantum computer (ADR 0035). Everyone watching reads it;
+nothing here changes anything.
+
+Where the console learns it:
+
+- every connection the console, the portal API, the relay, the connector host and the lab nodes open is
+  recorded with the key exchange it used (written every five minutes; a connection not seen for 30 days
+  drops out);
+- once an hour the console tries each endpoint: first with the post-quantum exchange alone, then with the
+  classic groups third parties may use, and notes which one the other side chose. The endpoints are the public
+  addresses the fleet export watches (`FLEET_EXPORTER_TLS`), the console's own address, its **Update port**
+  (`HOST_UPDATE_LISTEN`), every third party seen in the records, and a fixed list of known ones (Microsoft
+  sign-in and Graph, the AI providers, DeepL, Termly, Stripe, the OVHcloud KMS and others), so the website's
+  providers are covered too.
+
+On top the counts: **post-quantum** (green), **to catch up** (amber) and **unknown** (grey), and when it was
+**Checked** (**Not checked yet** for a few minutes after the console starts). Below, three folded sections; one
+with something to catch up opens by itself:
+
+- **Internal**: our components to our own servers (private addresses and our own host names): the database,
+  Redis, the host probes, the lab nodes.
+- **External**: our components to third parties. **Postfix** is outgoing mail: it uses what the receiving
+  server offers and is not checked, so it stays **Unknown**.
+- **Incoming**: connections to our endpoints: each **Public address**, the **Console**, its **Update port**,
+  **LiveKit media**, **TURN** and **SSH** on each server.
+
+Each line has its chip (**Post-quantum**, **Catch up** or **Unknown**), the other side, who connects (**Console**,
+**Portal API**, **Relay**, **Connector host**, a lab node), the key exchange used, when it was last seen, and
+why:
+
+| Reason | Means | What to do |
+| --- | --- | --- |
+| Uses the post-quantum key exchange | All good | Nothing |
+| The handshakes used *group* | A connection agreed on a classic group | If the other side is ours, check its TLS settings; if a third party, see the next line |
+| The peer offers only *group* | The provider can't do the post-quantum exchange yet (Microsoft and OVHcloud offer P-256, for example) | Nothing: it is a warning to catch up on; ask the provider, or wait |
+| The check got no answer | The endpoint didn't answer the hourly check (a firewall, a host that serves no HTTPS) | Check the address; a host the console only reached on a mail port stays unknown |
+| Live media run over DTLS-SRTP | The media of live sessions have no post-quantum exchange yet | Nothing until LiveKit and the browsers have one |
+| The TURN relay passes media … | TURN only relays media that are already encrypted | Nothing |
+| sshd offers no post-quantum key exchange | That server's SSH server is older or set without it | Add `mlkem768x25519-sha256` to its `KexAlgorithms` (OpenSSH 9.9 or newer) |
+| The server's probe doesn't report sshd's key exchange yet | The server's host probe is older | Update the probe with the next update |
+
+A public address also says that old browsers may still fall back to a classic group: that is information,
+not a warning. "The portal doesn't record its handshakes yet" means the portal is older than the console: its
+components' connections are missing until it is updated. The connections to catch up also show as one line
+on [Attention](/attention).
+
 ### Tasks
+
+**Install a security update on a server**
+
+1. Open the tab **Updates** and the server's line (or **Fix** on the finding).
+2. Pick the packages, or **Pick the security updates**, and click **Preview**.
+3. When the preview is **done**, read **What installing would do**, then click **Install these**.
+4. Confirm it's you and click **Send the order**. Within a minute or two the order shows **done**.
+5. If a service or the server needs a restart, use **Restart chosen services** or **Restart server** (on the
+   database server inside the maintenance window).
+
+**Update docker on a lab node**
+
+1. In the node's line on the tab **Updates**, click **Drain node** and wait until no session is open.
+2. Preview and install the docker or containerd packages as above.
+3. Click **Take sessions again**.
 
 **Find out why the verdict is red**
 
@@ -305,8 +427,12 @@ next update. A lab image that was built before has no list until it is built aga
 ## Security
 
 Once a day the console checks every installed package against the known advisories and Node's security
-releases: on every server (what each update reported, see **Installed** on the server page) and in every
-lab image a node built. The advisories come from OSV (osv.dev), Node's from nodejs.org. Only package names
+releases: on every server (what each update reported, see **Installed** on the server page), in every
+lab image a node built, and in every server's own system: its Debian packages, docker and containerd. For
+the system the watch asks only about the packages apt offers an update for, and keeps the advisories that
+update fixes (Debian lists many it has not fixed, the kernel alone more than a thousand; none of them can be
+acted on). A security update no advisory names yet shows as **Debian security update** with its version.
+Such a line reads "server (address) · system". The advisories come from OSV (osv.dev), Node's from nodejs.org. Only package names
 and versions leave the console, nothing about anyone. A console that isn't the production one doesn't check
 by itself; **Check now** works everywhere.
 
@@ -323,6 +449,9 @@ or Debian's, give none). Opened, a line shows:
 - **Fixed in**: the versions that fix it, or **No fixed version named yet**;
 - **Ecosystem**: npm, PyPI, Go, Debian, or node for the Node runtime;
 - **Found**: when it was first seen, when it was mailed.
+- **Security builds** (a finding in a platform lab image): the newest security build's verdict on it ("Security
+  build v…: fixed", "not fixed", or how far its nodes are), **Build security state** and **Open in Lab → Images**.
+  What these do: [Security builds](/lab/images#security-builds).
 
 A finding the next check no longer sees is resolved by itself: the package was updated (the next update of
 the portal, the console or the website, or a new image version built on the node), or the place is gone.
@@ -343,7 +472,9 @@ there, with a new version; nothing changes on their nodes by itself.
 **Deal with a finding**
 
 1. Open the line and read **Fixed in**.
-2. On a server: raise the package or the pin in the repository and update that application. In a lab image:
+2. On a server's system ("· system"): click **Fix** and install the update from the server page's tab
+   **Updates**; where the server's automatic security updates are on, it comes in by itself within a day. On a server's
+   application: raise the package or the pin in the repository and update that application. In a lab image:
    take the newer template, or make a new version of the image under [Images](/lab/images), and let the
    node build it.
 3. The next check resolves the finding; **Check now** does it at once.

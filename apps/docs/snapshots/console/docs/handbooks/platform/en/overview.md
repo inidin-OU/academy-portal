@@ -412,6 +412,15 @@ header; the console asks for nothing else.
 If your roles only read (an auditor, for example), the dialog says "Your roles only read, so your
 tokens only read too." and offers only **Read only**.
 
+### Approve an assistant action
+
+When an assistant asks for approval to send a ticket message or make another sensitive change,
+open **MCP access** in your own console session. Under **Approve an assistant action**, paste the
+review request from the assistant. Check the token name, tool, destination and complete arguments.
+For a ticket reply, check the ticket ID and read the message before confirming your identity.
+Choose **Approve this action once** when the displayed action matches your intention. Ask the
+assistant to retry that same call within five minutes. Changing the arguments requires a new approval.
+
 :::caution
 Managing the platform team (adding someone, roles, disabling, enabling, unlocking, a new
 authenticator or start password) is never possible through MCP, not even with a global

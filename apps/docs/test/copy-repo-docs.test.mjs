@@ -1,10 +1,18 @@
 // The repository's guides on the docs site (scripts/copy-repo-docs.mjs, ADR 0274).
 import assert from "node:assert/strict";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { convert, convertHandbookPage, keepPlaceholders, rewrite, sourcePath } from "../scripts/copy-repo-docs.mjs";
+import {
+  convert,
+  convertHandbookPage,
+  expandChapters,
+  keepPlaceholders,
+  rewrite,
+  sourcePath,
+} from "../scripts/copy-repo-docs.mjs";
 import { REPO_DOCS, sourceUrl } from "../src/repo-docs.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -136,4 +144,20 @@ test("the snapshot holds every page the list takes from it, and the console's ha
         `${f} shows images/${name}, which isn't in the snapshot`,
       );
   }
+});
+
+test("a console handbook page takes in its chapters, as the console reads it, and only its own", () => {
+  const dir = mkdtempSync(join(tmpdir(), "handbook-"));
+  writeFileSync(
+    join(dir, "ai.md"),
+    "---\r\ntitle: AI\r\n---\r\n\r\nIntro\r\n\r\n[AI providers](ai.ai-providers.section.md)\r\n",
+  );
+  writeFileSync(join(dir, "ai.ai-providers.section.md"), "## AI providers\r\n\r\nKeys.\r\n");
+  assert.equal(expandChapters(dir, "ai.md"), "---\ntitle: AI\n---\n\nIntro\n\n## AI providers\n\nKeys.\n");
+  writeFileSync(join(dir, "lab.md"), "---\ntitle: Lab\n---\n\n[AI providers](ai.ai-providers.section.md)\n");
+  assert.throws(() => expandChapters(dir, "lab.md"), /belongs to another page/);
+  // Every page of the snapshot comes out without a link left to a chapter.
+  const snap = resolve(root, "apps/docs/snapshots/console/docs/handbooks/platform/en");
+  for (const f of readdirSync(snap).filter((f) => /^[a-z0-9-]+\.md$/.test(f)))
+    assert.doesNotMatch(expandChapters(snap, f), /\.section\.md\)/, f);
 });

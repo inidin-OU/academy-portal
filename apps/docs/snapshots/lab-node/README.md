@@ -1,7 +1,23 @@
 # Academy lab node
 
+**Isolated coding exercises and interactive lab sessions for Academy.**
+
+[Portal](https://github.com/inidin-OU/academy-portal) · [Install](#install-a-node) · [Develop](#develop) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Licence](LICENSE)
+
+The lab node is for platform operators who want to offer practical programming exercises alongside
+their courses. It provides the execution environment; the portal manages the learning experience,
+and the admin console manages nodes and the lab images assigned to them.
+
+> [!NOTE]
+> The lab node is in **public beta**, together with the portal. Install a compatible portal and
+> admin console first, then add a node. Read [Before you start](#before-you-start) for the network
+> and deployment requirements.
+
+## What the node provides
+
 A lab node runs learners' code for the Academy portal. Every run and every lab session runs in a
-container of its own under gVisor, without network. The node builds the lab images the admin
+container of its own under gVisor, without general network access. Supported model requests use
+the controlled bridge described below. The node builds the lab images the admin
 console assigns to it itself. This repository is all a node needs. The
 [portal](https://github.com/inidin-OU/academy-portal) carries only the API side: pairing and joining, sending work to nodes and
 handing out image builds.
@@ -17,8 +33,6 @@ handing out image builds.
 - **Installer:** `install.sh` and `deploy/`.
 
 ## Before you start
-
-Install `git`, `curl` and CA certificates before cloning this repository or running the tunnel preflight. The optional host probe supports Debian and Ubuntu only; leave it out on Rocky, AlmaLinux and RHEL.
 
 A node needs a portal (with the module `lab`) and its admin console, installed first. The portal's
 guide [Add a lab node](https://github.com/inidin-OU/academy-portal/blob/main/docs/operate/lab-nodes.md)
@@ -37,7 +51,9 @@ private network, and the node pairs with the console.
   installed without the module `lab` gets the two lines by hand, then an update.
 - The console knows the door: run `sudo ./install.sh --portal-settings` in the console's checkout
   after the door is up.
-- Before using a pairing code, add the node's private address to `LAB_ADDRS` in both the portal and console servers' `/etc/academy/roles.env`. Run `sudo academy-network check`, `apply` and `confirm` on those servers. Allow TCP 7071 from the console to the node and TCP 4443 from the node to the portal. Only configured node addresses reach the door.
+- After the node is installed, add its address to `LAB_ADDRS` in the portal server's
+  `/etc/academy/roles.env` and run `sudo academy-network check`, `apply` and `confirm` there. Only
+  those addresses reach the door.
 
 **Over the internet** (`wireguard`, for a node anywhere): the node joins through a WireGuard tunnel.
 
@@ -183,20 +199,36 @@ To run the agent against a portal on your machine, register a node there and sta
 - **Lint:** `pnpm lint` runs Oxlint, with `maxWarnings` in `.oxlintrc.json`, and the size check
   `scripts/size-check.mjs`.
 - **Size baseline:** only a person raises `size-baseline.json`. `pnpm size:update` only lowers it, and only main's nightly run does, as one pull request from `ci/baselines` with the other baselines (the portal's ADR 0539).
+- **Comments and structure** (portal ADR 0567), checked by `pnpm lint` through `scripts/comment-check.mjs`
+  (an Oxlint plugin in `scripts/quality/`, `.oxlintrc.comment.json`) and `scripts/cycle-check.mjs`
+  (`.oxlintrc.cycle.json`), on the same code as the size limits. The scripts are the portal's, copied:
+  - every file starts with a comment that says what it holds;
+  - every export has a `/** … */` right above it, of at least three words, that says more than its name.
+    Not needed for re-exports, `export default <expression>`, a `…Props` type in a `.tsx` file, and the
+    exports Next.js reads by name in its route files (`default`, `metadata`, `GET` …);
+  - no code left in comments (delete it, Git keeps it), no comment that only repeats the next line, and
+    comments in English;
+  - no import circles (type-only imports don't count): move what both files need into a third module;
+  - a file over 500 lines including comments and blank lines gets a warning, not an error.
+  The gaps from when the checks came are in `comment-baseline.json` and `cycle-baseline.json`. They may
+  only shrink, like the size baseline (the nightly run lowers them). New code complies at once, and so does
+  code you change: a listed gap in lines your branch changed fails too, so a function you change gets its
+  doc comment and a file you change gets its header.
+- **Copies of the portal's files** (portal ADR 0568): `copies.json` lists the files this repository keeps byte
+  for byte as the portal's (the quality and lint scripts, `scripts/pin-node.sh`, the lab protocol in
+  `src/protocol/`, deploy helpers, `LICENSE`, the GitHub templates), each with the hash it was taken with.
+  `pnpm lint` runs `scripts/copy-check.mjs`, itself such a copy, and fails on a copy changed here alone.
+  Change the portal's file first; after its merge take it over with `node scripts/copy-check.mjs --from
+  <portal checkout>`, in a pull request here. `--from` also adds the copies the portal newly lists for this
+  repository.
 
-### Copies of the console's files
+### Copies of the portal's files
 
-These files are byte-for-byte copies of the console's, like the portal's copies. Change them in the
-console first, then copy them here:
-
-- `deploy/academy-network`
-- `deploy/answers.sh`
-- `deploy/data-dir.sh`
-- `deploy/data-dir-folders.sh`
-- `deploy/host-probe/install.sh`
-
-`deploy/install-gvisor.sh` has a copy in the portal, for the container of its Git area. Bump gVisor's
-pin in both.
+`copies.json` names them (see "Format and lint"): among them the server tools `deploy/academy-network`,
+`deploy/answers.sh` and `deploy/host-probe/install.sh`, whose originals the portal holds like every original
+(portal ADR 0568). `deploy/data-dir.sh` is the portal's and the console's too; it joins the list once the
+portal has split it into smaller files. `deploy/install-gvisor.sh` is this repository's own; the portal has an
+adapted version for the container of its Git area. Bump gVisor's pin in both.
 
 ## Licence
 
