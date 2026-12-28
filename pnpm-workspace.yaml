@@ -49,15 +49,28 @@ overrides:
   nanoid@3: ^3.3.18
   nanoid@4: ^5.1.16
   lodash-es: ^4.18.1
-  axios@1: ^1.20.0
+  # GHSA-6746-99mh-37fc (high); n8n-workflow asks for 1.20.0 exactly.
+  axios@1: ^1.21.0
   # httpsnippet (the docs' API reference) asks for 4.0.4, which has a high advisory (CVE-2026-12143).
   form-data@4: ^4.0.6
   # GHSA-ghv9-86vm-4v8m (critical) in cross-spawn 7.0.x; 7.1 fixes it within the major version.
   cross-spawn@7: ^7.1.0
   # GHSA-hrxw-jjj6-2g2j (high) in dompurify 3.4.x, which mermaid brings in; 3.5.0 fixes it.
   dompurify@3: ^3.5.0
-  # GHSA-42h4-gpjh-8xhf and GHSA-67qx-9g9r-35qr (high): nested HTML keeps domutils before 4.1 busy. html-to-text (from
-  # mailparser) asks for htmlparser2 10 with domutils 3; goes once it takes htmlparser2 12.
+  # GHSA-42h4-gpjh-8xhf and GHSA-67qx-9g9r-35qr (high): nested HTML keeps domutils before 4.1 busy. css-select (from
+  # astro's svgo) asks for domutils 3.
   domutils: ^4.1.0
   # GHSA-mc5p-3gj7-h877 (high) in es-toolkit before 1.53.1, which mermaid brings in.
   es-toolkit@1: ^1.53.1
+  # GHSA-4x64-245j-54h4, GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff in css-what before 8.1; astro's svgo asks for 7, and
+  # for the css-select that goes with it. Both go once svgo takes css-what 8.
+  css-select: ^7.0.0
+  css-what: ^8.1.0
+  # GHSA-rfgr-cjwv-66j6: @n8n/utils asks for 7.7.3 exactly.
+  semver@7: ^7.8.6
+  # GHSA-67xj-gfww-g738, from the docs' postcss-nested.
+  postcss-selector-parser@7: ^7.1.8
+  # GHSA-g7r4-m6w7-qqqr: tsup 8 asks for 0.27.
+  tsup>esbuild: ^0.28.1
+  # GHSA-238p-pmpm-9mq7: excalidraw's mermaid 11 asks for 0.16; mermaid 12 takes 0.18 itself.
+  mermaid@11>katex: ^0.18.2
