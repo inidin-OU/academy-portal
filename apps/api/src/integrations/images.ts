@@ -133,11 +133,18 @@ export class OpenAiImages {
     await providerCall("OpenAI", `${this.baseUrl}/v1/models?limit=1`, this.auth);
   }
 
-  /** A cover (16:9) by default; `square` for small pictures such as a material's (ADR 0210). */
-  async generate(prompt: string, shape: "cover" | "square" = "cover"): Promise<Buffer> {
+  /**
+   * A cover (16:9) by default; `square` for small pictures such as a material's (ADR 0210). Medium quality unless the
+   * caller asks for another.
+   */
+  async generate(
+    prompt: string,
+    shape: "cover" | "square" = "cover",
+    quality: "low" | "medium" | "high" = "medium",
+  ): Promise<Buffer> {
     const ask = (model: string, size: string) =>
       providerCall<{ data?: { b64_json?: string }[] }>("OpenAI", `${this.baseUrl}/v1/images/generations`, this.auth, {
-        body: { model, prompt, size, quality: "medium", output_format: "jpeg", n: 1 },
+        body: { model, prompt, size, quality, output_format: "jpeg", n: 1 },
         timeoutMs: 180_000,
         maxResponseBytes: MAX_IMAGE_JSON_BYTES,
       });
