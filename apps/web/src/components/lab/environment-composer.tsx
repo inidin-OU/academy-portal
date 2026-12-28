@@ -1,3 +1,4 @@
+// Lab environments of an organisation: composing one, its image state with "Test the environment", the allowed parts.
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
@@ -7,6 +8,7 @@ import {
   type EnvironmentView,
   type EnvResolution,
   type EnvSpec,
+  type LabFiles,
   type OrgEnvironmentSettings,
 } from "@academy/contracts";
 import { api } from "@/lib/api";
@@ -154,7 +156,7 @@ export function EnvironmentComposer({
           <Select value={spec.base} onChange={(e) => chooseBase(e.target.value)}>
             {catalog.catalog.bases.map((b) => (
               <option key={b.key} value={b.key}>
-                {b.title}
+                {b.language === "workplace" ? t("lab.workplace") : b.title}
               </option>
             ))}
           </Select>
@@ -242,14 +244,19 @@ export function EnvironmentComposer({
   );
 }
 
-/** The chosen environment's state: its image (being built, built, failed) and "Test the environment". */
+/**
+ * The chosen environment's state: its image (being built, built, failed) and "Test the environment".
+ * With `files` (a task's starting files, e.g. its workplace scenario) the test starts from those.
+ */
 export function EnvironmentStatus({
   token,
   environment,
+  files,
   onChanged,
 }: {
   token: string;
   environment: EnvironmentView;
+  files?: LabFiles;
   onChanged: (env: EnvironmentView) => void;
 }) {
   const { t } = useI18n();
@@ -285,7 +292,7 @@ export function EnvironmentStatus({
           onClick={() => {
             // Opened at the click, so no blocker stops the tab.
             const tab = window.open("about:blank", "_blank");
-            envs.probe(environment.id).then(
+            envs.probe(environment.id, files).then(
               (r) => {
                 if (tab) tab.location.href = `/lab/${r.project.id}`;
               },

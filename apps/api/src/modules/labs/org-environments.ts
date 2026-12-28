@@ -8,6 +8,7 @@ import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import {
   CreateEnvironmentRequest,
+  LabFiles,
   NewEnvironmentVersionRequest,
   OrgEnvironmentSettings,
   ResolveEnvironmentRequest,
@@ -39,6 +40,8 @@ import {
 import { loadProject, toProject, userActor } from "./projects.js";
 
 const IdParams = z.object({ id: z.uuid() });
+/** What a probe may bring: the starting files to test with (a task being written), else the language's own. */
+const ProbeRequest = z.object({ files: LabFiles.optional() });
 
 /** What the organisation allows of the building blocks and resource classes (none set: everything). */
 export async function orgSettingsOf(sql: Sql, tenantId: string): Promise<OrgEnvironmentSettings> {
@@ -198,9 +201,13 @@ function registerEnvironmentChanges(
     return { environment: await environmentView(sql, id) };
   });
 
-  /** "Test the environment": a trainer's own project in it, from the language's starter files, to open in the lab. */
+  /**
+   * "Test the environment": a trainer's own project in it, to open in the lab. It starts from the files
+   * sent along (a task's starting files, e.g. its workplace scenario) or else the language's starter files.
+   */
   app.post("/v1/lab-environments/:id/probe", teaching, async (req, reply): Promise<{ project: LabProject }> => {
     const { id } = IdParams.parse(req.params);
+    const { files } = parseBody(ProbeRequest, req.body ?? {});
     const env = await readable(req.user.tid, id);
     if (env.latest.imageStatus !== "ready")
       throw new HttpError(409, "lab_environment_not_ready", "the environment's image is not built yet");
@@ -211,7 +218,7 @@ function registerEnvironmentChanges(
     const project = await withTenant(sql, { tenantId: user.tid }, async (tx) => {
       const [made] = await tx<{ id: string }[]>`
         insert into lab_projects (tenant_id, owner_id, title, language, files, environment_version_id, probe_of)
-        values (${user.tid}, ${user.sub}, ${`${env.title} · test`.slice(0, 200)}, ${language}, ${tx.json(labStarterFiles(language))}, ${env.latest.id}, ${env.id})
+        values (${user.tid}, ${user.sub}, ${`${env.title} · test`.slice(0, 200)}, ${language}, ${tx.json(files && Object.keys(files).length ? files : labStarterFiles(language))}, ${env.latest.id}, ${env.id})
         returning id
       `;
       return loadProject(tx, userActor(user), made!.id, true);

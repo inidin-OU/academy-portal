@@ -125,15 +125,35 @@ function forwarded(req: IncomingMessage, port: number, name: string): OutgoingHt
   return headers;
 }
 
+/**
+ * The session's policy with the platform's frame rule: the session's own `frame-ancestors` are dropped, in
+ * every policy of the header. A browser takes the first of two such directives and warns about the
+ * second, so a session's `frame-ancestors *` (the workplace app's) would have won.
+ */
+function framedPolicy(csp: string | string[] | undefined, frameAncestors: string[]): string {
+  const ancestors = `frame-ancestors ${frameAncestors.join(" ") || "'none'"}`;
+  const own = (Array.isArray(csp) ? csp.join(", ") : (csp ?? ""))
+    .split(",")
+    .map((policy) =>
+      policy
+        .split(";")
+        .map((d) => d.trim())
+        .filter((d) => d && !/^frame-ancestors(\s|$)/i.test(d))
+        .join("; "),
+    )
+    .filter(Boolean);
+  if (!own.length) return ancestors;
+  own[own.length - 1] = `${own[own.length - 1]}; ${ancestors}`;
+  return own.join(", ");
+}
+
 /** The session's answer, made safe: its cookies stay on its host, and only the lab may frame it. */
 function answered(headers: IncomingMessage["headers"], frameAncestors: string[]): OutgoingHttpHeaders {
   const out: OutgoingHttpHeaders = { ...headers };
   const set = headers["set-cookie"];
   if (set) out["set-cookie"] = set.map((c) => c.replace(/;\s*domain=[^;]*/gi, ""));
   delete out["x-frame-options"];
-  const ancestors = `frame-ancestors ${frameAncestors.join(" ") || "'none'"}`;
-  const csp = headers["content-security-policy"];
-  out["content-security-policy"] = csp ? `${csp}; ${ancestors}` : ancestors;
+  out["content-security-policy"] = framedPolicy(headers["content-security-policy"], frameAncestors);
   return out;
 }
 

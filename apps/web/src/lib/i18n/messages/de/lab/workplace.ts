@@ -9,12 +9,13 @@ export default {
   },
   workplaceClass: {
     title: "Arbeitsplatz-Labor der Klasse",
-    summary: "{copies} Kopien · {running} laufende Sitzungen",
+    copies: "{count, plural, one {# Kopie} other {# Kopien}}",
+    sessions: "{count, plural, one {# Sitzung läuft} other {# Sitzungen laufen}}",
     learners: "Lernende",
     events: "Ereignisse",
     running: "Sitzung läuft",
     noSession: "Keine Sitzung",
-    passed: "{passed} von {total} Prüfungen bestanden",
+    passed: "{passed} von {total, plural, one {# Prüfung} other {# Prüfungen}} bestanden",
     showLog: "KI-Protokoll",
     history: "Verlauf",
     details: "Details",
@@ -27,11 +28,12 @@ export default {
     checking: "Wird geprüft …",
     checkedAt: "Geprüft {at}",
     eventsHint:
-      "Senden Sie eines der Ereignisse des Szenarios an alle laufenden Arbeitsplatz-Sitzungen dieser Klasse zugleich, z. B. eine neue Mail. Jetzt laufen {sessions} Sitzungen.",
+      "Senden Sie eines der Ereignisse des Szenarios an alle laufenden Arbeitsplatz-Sitzungen dieser Klasse zugleich, z. B. eine neue Mail. {sessions, plural, =0 {Gerade läuft keine Sitzung.} one {Gerade läuft # Sitzung.} other {Gerade laufen # Sitzungen.}}",
     send: "An die Klasse senden",
-    confirm: "„{event}“ jetzt an {sessions} laufende Sitzungen dieser Klasse senden?",
+    confirm:
+      "„{event}“ jetzt an {sessions, plural, one {die # laufende Sitzung} other {# laufende Sitzungen}} dieser Klasse senden?",
     confirmQueue:
-      "„{event}“ jetzt an {sessions} laufende Sitzungen dieser Klasse senden und für Lernende ohne laufende Sitzung aufbewahren?",
+      "„{event}“ jetzt an {sessions, plural, one {die # laufende Sitzung} other {# laufende Sitzungen}} dieser Klasse senden und für Lernende ohne laufende Sitzung aufbewahren?",
     confirmQueueOnly:
       "Es läuft keine Sitzung dieser Klasse. „{event}“ für deren Lernende bereithalten? Sie erhalten es unmittelbar nach dem Start ihrer nächsten Sitzung.",
     queueAlso: "Auch für Lernende ohne laufende Sitzung",
@@ -89,12 +91,12 @@ export default {
       set: "Jeder Teilnehmer hat {hours} h für die Aufgaben in einer Laborumgebung.",
       save: "Speichern",
     },
-    title: "Programmieraufgaben",
+    title: "Laboraufgaben",
     subtitle:
       "Geben Sie der Klasse eine Aufgabe: Jede Person arbeitet an ihrer eigenen Kopie, gibt ab, und Sie entscheiden.",
-    new: "Neue Programmieraufgabe",
-    editTitle: "Programmieraufgabe bearbeiten",
-    empty: "Noch keine Programmieraufgaben.",
+    new: "Neue Laboraufgabe",
+    editTitle: "Laboraufgabe bearbeiten",
+    empty: "Noch keine Laboraufgaben.",
     counts: "{submitted} von {learners} abgegeben · {decided} entschieden",
     overview: "Übersicht",
     closeOverview: "Schließen",
@@ -110,6 +112,7 @@ export default {
       starterHint:
         "Jede Kopie der Lernenden beginnt mit diesen Dateien. Änderungen erreichen nur Kopien, die danach entstehen.",
       review: "Wer entscheidet",
+      kind: "Laborart",
       due: "Fällig am",
     },
     noLearners: "Die Klasse hat noch keine Lernenden.",

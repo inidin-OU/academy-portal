@@ -1,5 +1,5 @@
 // The workplace page (ADR 0549): tabs for mail, calendar, contacts, files, the assistant and its log.
-import { api, h, toast } from "./dom.js";
+import { api, confirmDialog, h, toast } from "./dom.js";
 import { setLanguage, t } from "./i18n.js";
 import { mailView } from "./mail.js";
 import { calendarView, contactsView, filesView } from "./office.js";
@@ -61,7 +61,12 @@ function renderBanner() {
 }
 
 async function reloadScenario(name) {
-  if (!confirm(t("scenario.reloadConfirm"))) {
+  const sure = await confirmDialog(t("scenario.reloadTitle"), t("scenario.reloadConfirm"), {
+    confirm: t("scenario.reload"),
+    cancel: t("mail.cancel"),
+    danger: true,
+  });
+  if (!sure) {
     renderHeader();
     return;
   }

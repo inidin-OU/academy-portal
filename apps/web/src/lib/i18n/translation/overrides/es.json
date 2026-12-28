@@ -6809,10 +6809,35 @@
     "source": "1268e1117e9866fe",
     "why": "DeepL (B8, 03.12.2026) lost the workplace lab's term or the portal's roles; the hand text before it is kept."
   },
+  "lab.workplaceClass.confirm": {
+    "text": "¿Desea enviar «{event}» ahora a {sessions, plural, one {la # sesión activa} other {las # sesiones activas}} de esta clase?",
+    "source": "877a2583defdb621",
+    "why": "ICU plurals; DeepL split the plural branches wrongly (\"#e\", \"#a\"), so written by hand with the workplace lab's terms."
+  },
+  "lab.workplaceClass.confirmQueue": {
+    "text": "¿Enviar «{event}» ahora a {sessions, plural, one {la # sesión activa} other {las # sesiones activas}} de esta clase y guardarlo para los alumnos sin sesión activa?",
+    "source": "b0feb2eb7def2a8e",
+    "why": "ICU plurals; DeepL split the plural branches wrongly (\"#e\", \"#a\"), so written by hand with the workplace lab's terms."
+  },
+  "lab.workplaceClass.copies": {
+    "text": "{count, plural, one {# copia} other {# copias}}",
+    "source": "f8c3b13bf5eb7e25",
+    "why": "ICU plurals; DeepL split the plural branches wrongly (\"#e\", \"#a\"), so written by hand with the workplace lab's terms."
+  },
   "lab.workplaceClass.eventsHint": {
-    "text": "Envíe uno de los eventos del escenario a todas las sesiones de puesto de trabajo en curso de esta clase a la vez, p. ej. la llegada de un correo nuevo. Ahora hay {sessions} sesiones en curso.",
-    "source": "7602e805163054c5",
-    "why": "DeepL (B8, 03.12.2026) lost the workplace lab's term or the portal's roles; the hand text before it is kept."
+    "text": "Envíe uno de los eventos del escenario a todas las sesiones de puesto de trabajo en curso de esta clase a la vez, p. ej. la llegada de un correo nuevo. {sessions, plural, =0 {Ahora no hay ninguna sesión en curso.} one {Ahora hay # sesión en curso.} other {Ahora hay # sesiones en curso.}}",
+    "source": "9dab199eada58ce4",
+    "why": "ICU plurals; DeepL split the plural branches wrongly (\"#e\", \"#a\"), so written by hand with the workplace lab's terms."
+  },
+  "lab.workplaceClass.passed": {
+    "text": "{passed} de {total, plural, one {# comprobación superada} other {# comprobaciones superadas}}",
+    "source": "18cbc96a51079911",
+    "why": "ICU plurals; DeepL split the plural branches wrongly (\"#e\", \"#a\"), so written by hand with the workplace lab's terms."
+  },
+  "lab.workplaceClass.sessions": {
+    "text": "{count, plural, one {# sesión en curso} other {# sesiones en curso}}",
+    "source": "3f2f81578a9690f1",
+    "why": "ICU plurals; DeepL split the plural branches wrongly (\"#e\", \"#a\"), so written by hand with the workplace lab's terms."
   },
   "lab.workplaceClass.title": {
     "text": "Laboratorio de puesto de trabajo de la clase",

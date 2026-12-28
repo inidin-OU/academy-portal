@@ -1,3 +1,4 @@
+// The workplace lab of a class for its trainers: each learner's checks and AI log, and events for the whole class.
 "use client";
 
 import { useEffect, useState } from "react";
@@ -106,7 +107,7 @@ function LearnerRow({
               onWithdrawn={() => onRow({ ...row, queued: Math.max(0, row.queued - 1) })}
             />
           ) : (
-            <LabModelLog token={token} projectId={row.projectId} />
+            <LabModelLog token={token} projectId={row.projectId} bridge />
           )}
         </div>
       )}
@@ -275,7 +276,7 @@ export function ClassWorkplace({ token, classId }: { token: string; classId: str
   return (
     <Fold
       title={t("lab.workplaceClass.title")}
-      meta={t("lab.workplaceClass.summary", { copies: rows.length, running: live })}
+      meta={`${t("lab.workplaceClass.copies", { count: rows.length })} · ${t("lab.workplaceClass.sessions", { count: live })}`}
       testId="class-workplace"
     >
       <div className="space-y-3">
