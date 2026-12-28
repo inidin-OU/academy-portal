@@ -303,6 +303,83 @@ export default {
       "Imágenes de curso creadas con IA mediante OpenAI GPT Image: sigue con precisión descripciones detalladas.",
     openaiWhere:
       "En la plataforma de OpenAI (platform.openai.com): API keys → crear una clave secreta. La generación de imágenes puede requerir una organización verificada.",
+    gemini_imageAbout:
+      "Imágenes de curso creadas por IA con los modelos de imagen Gemini de Google («Nano Banana»): fuertes en escenas detalladas y texto legible en la imagen.",
+    gemini_imageWhere:
+      "En Google AI Studio (aistudio.google.com/apikey): cree una clave en un proyecto de Google Cloud con facturación activada y restrínjala a la Gemini API.",
+    fireflyAbout:
+      "Imágenes de curso creadas por IA con Adobe Firefly, entrenado con contenidos que Adobe puede usar; cada imagen lleva las Content Credentials de Adobe.",
+    fireflyWhere:
+      "En Adobe Developer Console: su proyecto con la Firefly API → OAuth Server-to-Server → client secret. Introduzca el ID de cliente arriba.",
+    pictures: {
+      model: "Modelo",
+      modelHint: "Se puede cambiar después sin volver a introducir la clave.",
+      clientId: "ID de cliente",
+      secret: "Client secret",
+      price: "Precio por imagen (€)",
+      priceHint: "Lo que una imagen cuesta a su organización según su contrato con Adobe.",
+      guideTitle: "Cómo configurar {name}",
+      guideIntro:
+        "Cree la cuenta y el contrato con el proveedor en nombre de su organización y pegue usted mismo la clave aquí; no la comparta. Los nombres en las consolas de los proveedores pueden cambiar.",
+      steps: {
+        account: "Cuenta",
+        key: "Clave",
+        region: "Ubicación de los datos",
+        cost: "Costes",
+        dpa: "Contrato de encargo del tratamiento",
+      },
+      bfl: {
+        account: "Cree una cuenta para su organización en dashboard.bfl.ai y compre créditos (1 crédito = 0,01 $).",
+        key: "En API keys, cree una clave, cópiela y péguela abajo.",
+        region:
+          "La Academy usa el punto de acceso UE de Black Forest Labs (api.eu.bfl.ai); las solicitudes se procesan en la UE.",
+        cost: "Se factura por megapíxel; una imagen 16:9 de la Academy cuenta como 2 megapíxeles: FLUX.2 [pro] unos 0,05 €, [max] y [flex] unos 0,10 €, [klein] unos 0,02 €. Las imágenes llevan Content Credentials de Black Forest Labs.",
+        dpa: "Las condiciones de tratamiento de datos forman parte de las condiciones de la BFL API (bfl.ai/legal); archívelas con su documentación.",
+      },
+      openai: {
+        account:
+          "Cree una organización en platform.openai.com y añada crédito en Settings → Billing; GPT Image puede requerir una organización verificada.",
+        key: "En un proyecto propio para la Academy, cree una clave en API keys, cópiela y péguela abajo.",
+        region: "Por defecto, OpenAI también procesa solicitudes fuera de la UE.",
+        cost: "Por imagen según la calidad elegida: baja unos 0,02 €, media unos 0,07 €, alta unos 0,25 €. Con OpenAI conectado, su moderación gratuita revisa también las imágenes de los demás generadores.",
+        dpa: "Firme el Data Processing Addendum en openai.com/policies/data-processing-addendum con el formulario enlazado allí.",
+      },
+      gemini_image: {
+        account:
+          "Inicie sesión en aistudio.google.com con una cuenta de Google de su organización y active la facturación de un proyecto de Google Cloud: los modelos de imagen no tienen nivel gratuito y en la UE solo pueden usarse servicios de pago.",
+        key: "En Get API key, cree una clave en ese proyecto, restrínjala a la Gemini API, cópiela y péguela abajo.",
+        region:
+          "La Gemini API no permite elegir región; las solicitudes pueden procesarse fuera de la UE. Cada imagen lleva la marca de agua invisible SynthID de Google.",
+        cost: "Por imagen 16:9 según la lista de precios de Google: Nano Banana Pro unos 0,14 €, Nano Banana 3 unos 0,06 €, Nano Banana 2 unos 0,11 €, Nano Banana 2 Lite unos 0,04 €.",
+        dpa: "El uso de pago se rige por las condiciones de la Gemini API junto con el anexo de tratamiento de datos de Google; Google no usa los prompts ni las imágenes del uso de pago para mejorar sus productos.",
+      },
+      firefly: {
+        account:
+          "Adobe concede las licencias de Firefly Services por contrato. Si la Firefly API no aparece en Adobe Developer Console, consulte a su contacto de Adobe.",
+        key: "En Adobe Developer Console (developer.adobe.com/console), cree un proyecto, añada la Firefly API con «OAuth Server-to-Server» y copie el ID de cliente y el client secret («Retrieve client secret») en los campos de abajo.",
+        region:
+          "Adobe procesa las solicitudes en su propia nube; su contrato con Adobe indica dónde. Cada imagen lleva las Content Credentials de Adobe, que la Academy conserva.",
+        cost: "Adobe no publica un precio por imagen: indique lo que una imagen cuesta a su organización según su contrato.",
+        dpa: "Las condiciones de tratamiento de datos forman parte de su contrato con Adobe; archívelas con su documentación.",
+      },
+      order: {
+        title: "Orden de los generadores de imágenes",
+        intro:
+          "Qué generador conectado crea primero una imagen. Las fotos y portadas siguen una lista, las ilustraciones y diagramas la otra; un generador que no está en una lista no se usa para ese tipo. Sin un orden propio, se aplica el de la plataforma.",
+        photo: "Fotos y portadas",
+        drawing: "Ilustraciones y diagramas",
+        own: "Se aplica el orden propio de su organización.",
+        platform: "Se aplica el orden de la plataforma.",
+        notConnected: "no conectado",
+        up: "Subir",
+        down: "Bajar",
+        remove: "Quitar",
+        add: "Añadir {provider}",
+        save: "Guardar orden",
+        follow: "Usar el orden de la plataforma",
+        saved: "Orden guardado.",
+      },
+    },
     pexelsAbout:
       "Fotos gratuitas de Pexels para portadas de cursos. La foto elegida se descarga; el fotógrafo aparece bajo la portada.",
     pexelsWhere: "Gratis en pexels.com/api: solicite una clave API (sin coste).",

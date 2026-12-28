@@ -40,6 +40,7 @@ export * from "./likeness";
 export * from "./live-providers";
 export * from "./translation";
 export * from "./images";
+export * from "./picture-generators";
 export * from "./inbox";
 export * from "./notifications";
 export * from "./whiteboards";

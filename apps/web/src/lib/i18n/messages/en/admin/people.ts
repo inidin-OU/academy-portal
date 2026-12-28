@@ -336,6 +336,7 @@ export default {
       course_renamed: "Renamed a course",
       integration_connected: "Connected a service",
       integration_disconnected: "Disconnected a service",
+      integration_picture_order: "Changed the order of picture generators",
       live_tutor_updated: "Changed a course's live tutor",
       order_paid: "A course was bought",
       order_refunded: "A purchase was refunded",

@@ -10,7 +10,9 @@ import { checkEmbeddings } from "../../../integrations/embeddings.js";
 import { checkSpeech } from "../../../integrations/speech.js";
 import {
   deeplClient,
+  fireflyClient,
   fluxClient,
+  geminiImagesClient,
   heygenClient,
   openaiImagesClient,
   pexelsClient,
@@ -28,6 +30,8 @@ export interface KeySettings {
   vendor: LlmVendor | undefined;
   apiKey: string;
   server: { endpoint: string | null; model: string } | null;
+  /** A picture generator without a public price (Firefly): the organisation's price for one picture. */
+  pictureEur?: number | null;
 }
 
 /** What checking a key found: the account's name to show and the webhook the provider registered. */
@@ -67,7 +71,7 @@ async function checkMediaKey(
   { config, webhookUrl }: IntegrationContext,
   req: FastifyRequest,
   provider: Provider,
-  apiKey: string,
+  { apiKey, server }: KeySettings,
 ): Promise<Checked> {
   const user = req.user;
   let accountName: string | null = null;
@@ -86,6 +90,12 @@ async function checkMediaKey(
       provider
     ](config, apiKey);
     await client.check();
+  } else if (provider === "gemini_image") {
+    // Asking about the chosen model checks the key and that it may use the model (ADR 0661).
+    await geminiImagesClient(config, apiKey, server?.model).check();
+  } else if (provider === "firefly") {
+    // Adobe gives a token only for a valid client id and secret.
+    await fireflyClient(config, apiKey, server?.model).check();
   } else if (provider === "deepl") {
     // No webhooks: texts are translated while the trainer waits.
     await deeplClient(config, apiKey).usage();
@@ -111,5 +121,5 @@ export async function checkKey(
 ): Promise<Checked> {
   if (provider === "llm" || provider === "speech" || provider === "embeddings")
     return { accountName: await checkServerKey(ctx.config, provider, settings), webhook: null };
-  return checkMediaKey(ctx, req, provider, settings.apiKey);
+  return checkMediaKey(ctx, req, provider, settings);
 }

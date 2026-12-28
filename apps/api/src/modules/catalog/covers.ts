@@ -8,6 +8,7 @@ import {
   GenerateCoverRequest,
   imageGenerators,
   pageOf,
+  pictureOrderOf,
   PreviewVideoRequest,
   StockCoverRequest,
   StockSearchQuery,
@@ -29,21 +30,23 @@ import type { Config } from "../../config.js";
 import { markAiMedia } from "../../media/provenance.js";
 import type { Keyring } from "../../crypto/keyring.js";
 import { DECLINED_CODES, ProviderError } from "../../integrations/http.js";
-import { coverPrompt, OpenAiImages } from "../../integrations/images.js";
+import { coverPrompt } from "../../integrations/images.js";
+import {
+  generatePicture,
+  generatorLabel,
+  moderatePicture,
+  ownPictureOrder,
+  platformPictureOrder,
+} from "../../integrations/picture-generator.js";
 import { courseDesignOf } from "../presentations/course-designs.js";
 import type { AiGateway } from "../../ai/gateway.js";
 import { assertMediaText, providerFlagged } from "../../policy/media-safety.js";
-import {
-  credentials,
-  fluxClient,
-  openaiImagesClient,
-  pexelsClient,
-  pixabayClient,
-} from "../../integrations/settings.js";
+import { credentials, pexelsClient, pixabayClient } from "../../integrations/settings.js";
 import { assetPrefix } from "../../media/pipeline.js";
 import type { MediaProxy } from "../../media/proxy.js";
 import { lessonPictureRoutes } from "./lesson-pictures.js";
 import * as repo from "./repo.js";
+import { warnIgnored } from "../../logging/ignored.js";
 
 const IdParams = z.object({ id: z.uuid() });
 const MAX_COVER_BYTES = 5 * 1024 * 1024;
@@ -107,18 +110,20 @@ type CoverContext = {
 
 /** A provider's saved key, a photo library's client and the course check, bound to one installation. */
 function pictureHelpers(sql: Sql, keyring: Keyring, config: Config) {
-  const keyOf = async (tenantId: string, provider: ImageGenerator | StockProvider) => {
+  const credsOf = async (tenantId: string, provider: ImageGenerator | StockProvider) => {
     const creds = await withTenant(sql, { tenantId }, (tx) => credentials(tx, tenantId, keyring, provider));
     if (!creds) throw new HttpError(409, "not_connected", `connect ${provider} under Admin → Integrations first`);
-    return creds.apiKey;
+    return creds;
   };
+  const keyOf = async (tenantId: string, provider: ImageGenerator | StockProvider) =>
+    (await credsOf(tenantId, provider)).apiKey;
   const stockClient = async (tenantId: string, provider: StockProvider) =>
     (provider === "pexels" ? pexelsClient : pixabayClient)(config, await keyOf(tenantId, provider));
   const courseExists = async (tenantId: string, id: string) => {
     const exists = await withTenant(sql, { tenantId }, (tx) => repo.getCourse(tx, id));
     if (!exists) throw notFound("course");
   };
-  return { keyOf, stockClient, courseExists };
+  return { keyOf, credsOf, stockClient, courseExists };
 }
 
 /**
@@ -255,13 +260,23 @@ function registerStockPictures(
   { sql, proxy, store, authoring, stockClient, courseExists }: CoverContext,
 ) {
   app.get("/v1/images/sources", authoring, async (req): Promise<ImageSources> => {
-    const connected = await withTenant(
-      sql,
-      { tenantId: req.user.tid },
-      (tx) => tx<{ provider: string }[]>`select provider from integration_settings`,
+    const tenantId = req.user.tid;
+    const platform = await platformPictureOrder(sql).catch(
+      warnIgnored(
+        "integrations.picture-order",
+        "the platform's picture order couldn't be read: the default order holds",
+        null,
+      ),
     );
+    const { connected, own } = await withTenant(sql, { tenantId }, async (tx) => ({
+      connected: await tx<{ provider: string }[]>`select provider from integration_settings`,
+      own: await ownPictureOrder(tx, tenantId),
+    }));
     const has = new Set(connected.map((c) => c.provider));
-    return { generators: imageGenerators.filter((p) => has.has(p)), stock: stockProviders.filter((p) => has.has(p)) };
+    // Covers are photographs: the generators in the organisation's order for photographs first (ADR 0661).
+    const first = pictureOrderOf(own, platform).photo;
+    const generators = [...first, ...imageGenerators.filter((p) => !first.includes(p))].filter((p) => has.has(p));
+    return { generators, stock: stockProviders.filter((p) => has.has(p)) };
   });
 
   /**
@@ -307,7 +322,7 @@ function registerStockPictures(
 /** Pictures made with AI: a draft first, then taken as the cover. */
 function registerAiPictures(
   app: FastifyInstance,
-  { sql, store, config, gateway, authoring, keyOf, courseExists }: CoverContext,
+  { sql, store, config, gateway, authoring, credsOf, courseExists }: CoverContext,
 ) {
   /**
    * Makes a picture with AI and keeps it as a draft: the trainer sees it first and takes it as
@@ -318,25 +333,30 @@ function registerAiPictures(
     const body = parseBody(GenerateCoverRequest, req.body);
     const tenantId = req.user.tid;
     await courseExists(tenantId, id);
-    const apiKey = await keyOf(tenantId, body.provider);
+    const creds = await credsOf(tenantId, body.provider);
+    const g = { provider: body.provider, apiKey: creds.apiKey, model: creds.model, pictureEur: creds.pictureEur };
     // The Academy's own filter first, then the provider's (ADR 0288).
     await assertMediaText(gateway, { tenantId, userId: req.user.sub }, [body.prompt]);
-    const client = body.provider === "bfl" ? fluxClient(config, apiKey) : openaiImagesClient(config, apiKey);
     // The picture suits the course's look: its design's main and accent colour (ADR 0599).
     const page = await withTenant(sql, { tenantId }, (tx) => courseDesignOf(tx, id)).then((v) => v && pageOf(v.design));
     const colours = page ? [page.primary, page.accent] : [];
-    const bytes = await client.generate(coverPrompt(body.prompt, colours)).catch(providerFailure);
-    // A picture the provider's moderation flags is neither stored nor shown.
-    if (client instanceof OpenAiImages && (await client.moderate(bytes, body.prompt)) === true)
+    const prompt = coverPrompt(body.prompt, colours);
+    const bytes = await generatePicture(config, g, { prompt, kind: "photo", quality: 1 }).catch(providerFailure);
+    // A picture OpenAI's moderation flags is neither stored nor shown, whichever generator made it (ADR 0661).
+    const openai = await credsOf(tenantId, "openai").catch(
+      warnIgnored(
+        "catalog.openai-key",
+        "the OpenAI key for the moderation can't be opened: the picture is checked without it",
+        null,
+      ),
+    );
+    if ((await moderatePicture(config, openai?.apiKey ?? null, bytes, body.prompt)) === true)
       throw providerFlagged("OpenAI");
     const kind = imageTypeOf(bytes);
     if (!kind) throw new HttpError(502, "integration_provider", "the provider sent no usable picture");
     const key = newKey(tenantId, id, kind.ext);
     // Made by the AI: the IPTC label and Content Credentials go into the file (Art. 50 (2) AI Act, ADR 0290).
-    const marked = await markAiMedia(config, bytes, {
-      generator: body.provider === "bfl" ? "FLUX.2 [pro]" : "OpenAI GPT Image",
-      kind: "cover",
-    });
+    const marked = await markAiMedia(config, bytes, { generator: generatorLabel(g), kind: "cover" });
     await store.put(key, marked.data);
     const previous = await withTenant(sql, { tenantId }, async (tx) => {
       const [c] = await tx<
@@ -346,7 +366,7 @@ function registerAiPictures(
       return c?.coverDraftKey ?? null;
     });
     if (previous) await store.deletePrefix(previous);
-    return { draftUrl: `/v1/${key}`, generator: body.provider === "bfl" ? "FLUX.2" : "GPT Image" };
+    return { draftUrl: `/v1/${key}`, generator: generatorLabel(g) };
   });
 
   /** Takes the generated draft as the cover, marked as AI-generated. */

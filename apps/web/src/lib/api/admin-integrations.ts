@@ -8,8 +8,11 @@ import type {
   IntegrationProvider,
   IntegrationView,
   MyDeliveryView,
+  PictureOrder,
+  PictureOrderView,
   SaveHrConnectionRequest,
   SaveHrWebhookRequest,
+  SaveIntegrationRequest,
   SlackInstallView,
   UpdateWebhookRequest,
   WebhookCreated,
@@ -18,14 +21,19 @@ import type {
 } from "@academy/contracts";
 import { download, post, put, request } from "../api-core";
 
+/** The web app's calls for Admin → Integrations: provider keys, picture generators' order, Slack, Teams, HR, webhooks. */
 export const adminIntegrationsApi = {
   integrations: (token: string) => request<{ integrations: IntegrationView[] }>("/v1/admin/integrations", { token }),
-  saveIntegration: (token: string, provider: IntegrationProvider, apiKey: string) =>
+  saveIntegration: (token: string, provider: IntegrationProvider, settings: string | SaveIntegrationRequest) =>
     request<{ integration: IntegrationView }>(`/v1/admin/integrations/${provider}`, {
       method: "PUT",
-      body: JSON.stringify({ apiKey }),
+      body: JSON.stringify(typeof settings === "string" ? { apiKey: settings } : settings),
       token,
     }),
+  /** The order of the picture generators (ADR 0661): the organisation's own, the platform's and the one that applies. */
+  pictureOrder: (token: string) => request<PictureOrderView>("/v1/admin/picture-order", { token }),
+  setPictureOrder: (token: string, order: PictureOrder | null) =>
+    put<PictureOrderView>("/v1/admin/picture-order", { order }, token),
   disconnectIntegration: (token: string, provider: IntegrationProvider) =>
     request<{ integration: IntegrationView }>(`/v1/admin/integrations/${provider}`, { method: "DELETE", token }),
   slack: {

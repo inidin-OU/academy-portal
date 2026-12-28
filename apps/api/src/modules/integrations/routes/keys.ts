@@ -6,7 +6,11 @@ import type { FastifyInstance, FastifyRequest } from "fastify";
 import { z } from "zod";
 import {
   IntegrationProvider,
+  imageGenerators,
   integrationProviders,
+  PICTURE_MODELS,
+  pictureModel,
+  type ImageGenerator,
   ListModelsRequest,
   llmDefaultModels,
   SaveIntegrationRequest,
@@ -108,10 +112,43 @@ async function settingsOf(
           ? DEFAULT_SPEECH_MODEL
           : DEFAULT_EMBEDDINGS_MODEL;
     server = { endpoint: found.endpoint, model: body.model ?? fallback };
+  } else if (isImageGenerator(provider)) {
+    return generatorSettings(ctx, tenantId, provider, body);
   } else if (!body.apiKey) {
     throw new HttpError(400, "validation_failed", "apiKey: Required");
   }
   return { vendor, apiKey, server };
+}
+
+const isImageGenerator = (p: Provider): p is ImageGenerator => (imageGenerators as readonly string[]).includes(p);
+
+/**
+ * A picture generator's key, model and price (ADR 0661): the model one of the generator's own, its default unless
+ * chosen; without a new key the stored one, so the model can change without typing the key again. Firefly's key is
+ * its client id and secret together; it has no public price, so the organisation names its own.
+ */
+async function generatorSettings(
+  { sql, keyring }: IntegrationContext,
+  tenantId: string,
+  provider: ImageGenerator,
+  body: SaveIntegrationRequest,
+): Promise<KeySettings> {
+  if (body.model && !PICTURE_MODELS[provider].some((m) => m.id === body.model))
+    throw new HttpError(400, "validation_failed", `model: ${provider} has no model ${body.model}`);
+  const model = pictureModel(provider, body.model).id;
+  const stored = await withTenant(sql, { tenantId }, (tx) => credentials(tx, tenantId, keyring, provider));
+  let apiKey = body.apiKey ?? "";
+  if (provider === "firefly" && (body.apiKey || body.clientId)) {
+    if (!body.apiKey || !body.clientId)
+      throw new HttpError(400, "validation_failed", "clientId: Firefly needs its client id and secret");
+    apiKey = `${body.clientId}:${body.apiKey}`;
+  }
+  if (!apiKey) apiKey = stored?.apiKey ?? "";
+  if (!apiKey) throw new HttpError(400, "validation_failed", "apiKey: Required");
+  const pictureEur = provider === "firefly" ? (body.pictureEur ?? stored?.pictureEur ?? null) : null;
+  if (provider === "firefly" && pictureEur === null)
+    throw new HttpError(400, "validation_failed", "pictureEur: name what one Firefly picture costs you");
+  return { vendor: undefined, apiKey, server: { endpoint: null, model }, pictureEur };
 }
 
 /** A checked connection to store: who connects which provider, with what, and what the check found. */
@@ -126,7 +163,7 @@ interface Connection {
 async function storeConnected(
   tx: Parameters<typeof saveIntegration>[0],
   keyring: IntegrationContext["keyring"],
-  { user, provider, settings: { apiKey, vendor, server }, checked: { accountName, webhook } }: Connection,
+  { user, provider, settings: { apiKey, vendor, server, pictureEur }, checked: { accountName, webhook } }: Connection,
 ) {
   await saveIntegration(tx, user.tid, keyring, {
     provider,
@@ -138,10 +175,15 @@ async function storeConnected(
     endpoint: server?.endpoint ?? null,
     model: server?.model ?? null,
     vendor: vendor ?? null,
+    pictureEur: pictureEur ?? null,
     updatedBy: user.sub,
   });
   // No keys in the audit trail.
-  const details = vendor ? { provider, vendor, model: server!.model } : { provider };
+  const details = vendor
+    ? { provider, vendor, model: server!.model }
+    : server
+      ? { provider, model: server.model }
+      : { provider };
   await audit(tx, {
     tenantId: user.tid,
     actorId: user.sub,

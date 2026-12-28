@@ -32,8 +32,8 @@ export const coverPrompt = (description: string, colours: string[] = []) =>
   (colours.length ? `Subtle colour accents that go with ${colours.join(" and ")}. ` : "") +
   "No text, no letters, no logos, no watermarks.";
 
-/** Downloads a picture from a provider's address, at most MAX_PICTURE_BYTES. */
-export async function downloadPicture(provider: string, url: string): Promise<Buffer> {
+/** Downloads a picture from a provider's address, at most `maxBytes` (MAX_PICTURE_BYTES unless a generator says more). */
+export async function downloadPicture(provider: string, url: string, maxBytes = MAX_PICTURE_BYTES): Promise<Buffer> {
   let res: Response;
   try {
     res = await outboundFetch(url, { signal: AbortSignal.timeout(60_000) });
@@ -44,20 +44,21 @@ export async function downloadPicture(provider: string, url: string): Promise<Bu
     await res.body?.cancel().catch(ignoreCancelFailure);
     throw new ProviderError(provider, res.status, `download failed with ${res.status}`);
   }
-  return providerBytes(provider, res, MAX_PICTURE_BYTES);
+  return providerBytes(provider, res, maxBytes);
 }
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /**
- * Black Forest Labs FLUX.2 [pro]: photorealistic pictures. Asynchronous: the request returns a
- * polling address; the finished picture's signed address is valid for ten minutes, so it is
- * downloaded at once. Uses the EU endpoint by default (GDPR).
+ * Black Forest Labs FLUX.2: photorealistic pictures, with the model the organisation chose ([pro] unless it chose
+ * [max], [flex] or [klein], ADR 0661). Asynchronous: the request returns a polling address; the finished picture's
+ * signed address is valid for ten minutes, so it is downloaded at once. Uses the EU endpoint by default (GDPR).
  */
 export class Flux {
   constructor(
     private readonly baseUrl: string,
     private readonly apiKey: string,
+    private readonly model = "flux-2-pro",
   ) {}
 
   /** Checks the key: asking about an unknown task is "not found" with a valid key, 401/403 without. */
@@ -88,7 +89,7 @@ export class Flux {
   async generate(prompt: string, timeoutMs = 120_000): Promise<Buffer> {
     const task = await providerCall<{ id: string; polling_url?: string }>(
       "FLUX",
-      `${this.baseUrl}/v1/flux-2-pro`,
+      `${this.baseUrl}/v1/${encodeURIComponent(this.model)}`,
       { "x-key": this.apiKey },
       {
         body: { prompt, width: COVER_WIDTH, height: COVER_HEIGHT, output_format: "jpeg", safety_tolerance: 2 },
@@ -132,11 +133,18 @@ export class OpenAiImages {
     await providerCall("OpenAI", `${this.baseUrl}/v1/models?limit=1`, this.auth);
   }
 
-  /** A cover (16:9) by default; `square` for small pictures such as a material's (ADR 0210). */
-  async generate(prompt: string, shape: "cover" | "square" = "cover"): Promise<Buffer> {
+  /**
+   * A cover (16:9) by default; `square` for small pictures such as a material's (ADR 0210). Medium quality unless the
+   * caller asks for another.
+   */
+  async generate(
+    prompt: string,
+    shape: "cover" | "square" = "cover",
+    quality: "low" | "medium" | "high" = "medium",
+  ): Promise<Buffer> {
     const ask = (model: string, size: string) =>
       providerCall<{ data?: { b64_json?: string }[] }>("OpenAI", `${this.baseUrl}/v1/images/generations`, this.auth, {
-        body: { model, prompt, size, quality: "medium", output_format: "jpeg", n: 1 },
+        body: { model, prompt, size, quality, output_format: "jpeg", n: 1 },
         timeoutMs: 180_000,
         maxResponseBytes: MAX_IMAGE_JSON_BYTES,
       });

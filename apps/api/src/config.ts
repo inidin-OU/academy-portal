@@ -480,6 +480,10 @@ const Env = z.object({
   OPENAI_IMAGES_URL: z.string().default("https://api.openai.com"),
   PEXELS_API_URL: z.string().default("https://api.pexels.com"),
   PIXABAY_API_URL: z.string().default("https://pixabay.com"),
+  /** Gemini's image models ("Nano Banana") and Adobe Firefly with its sign-in service (ADR 0661). */
+  GEMINI_IMAGES_URL: z.string().default("https://generativelanguage.googleapis.com"),
+  FIREFLY_API_URL: z.string().default("https://firefly-api.adobe.io"),
+  ADOBE_IMS_URL: z.string().default("https://ims-na1.adobelogin.com"),
   /** Language model vendors' API bases, for listing the models a key may use (test doubles only). */
   ANTHROPIC_API_URL: z.string().default("https://api.anthropic.com"),
   OPENAI_API_URL: z.string().default("https://api.openai.com"),

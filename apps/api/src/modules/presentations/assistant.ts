@@ -14,7 +14,6 @@ import {
   SlideImageRequest,
   type CanvasDeck,
   type DeckItem,
-  type ImageGenerator,
   type SlideAssistantOutput as Output,
   type SlideImage,
   tableText,
@@ -28,8 +27,12 @@ import type { Keyring } from "../../crypto/keyring.js";
 import { withTenant, type Sql } from "../../db/client.js";
 import { HttpError, notFound, parseBody } from "../../errors.js";
 import { DECLINED_CODES, ProviderError } from "../../integrations/http.js";
-import { credentials, fluxClient, openaiImagesClient } from "../../integrations/settings.js";
-import { OpenAiImages } from "../../integrations/images.js";
+import {
+  generatePicture,
+  generatorLabel,
+  generatorsFor,
+  moderatePicture,
+} from "../../integrations/picture-generator.js";
 import { assertMediaText, providerFlagged } from "../../policy/media-safety.js";
 import { imageTypeOf } from "../../storage/images.js";
 import type { ObjectStore } from "../../storage/store.js";
@@ -240,44 +243,31 @@ function registerSlideImages(app: FastifyInstance, ctx: AssistantContext) {
     throw err;
   };
 
-  /** A picture for a slide from the organisation's generator (FLUX first, else OpenAI), stored as a picture of the deck. */
+  /**
+   * A picture for a slide from the organisation's generator (the one asked for, else the first in its order for drawn
+   * pictures, ADR 0661), stored as a picture of the deck.
+   */
   app.post("/v1/presentations/:id/images/generate", authoring, async (req, reply): Promise<SlideImage> => {
     const { id } = IdParams.parse(req.params);
     const body = parseBody(SlideImageRequest, req.body);
     const tenantId = req.user.tid;
     await deckOf(tenantId, id);
-    const order: ImageGenerator[] = body.provider ? [body.provider] : ["bfl", "openai"];
-    let chosen: { provider: ImageGenerator; apiKey: string } | null = null;
-    for (const provider of order) {
-      const creds = await withTenant(sql, { tenantId }, (tx) => credentials(tx, tenantId, keyring, provider));
-      if (creds) {
-        chosen = { provider, apiKey: creds.apiKey };
-        break;
-      }
-    }
+    const { generators, connected, openaiKey } = await generatorsFor(sql, keyring, tenantId, "drawing");
+    const chosen = body.provider ? connected.find((g) => g.provider === body.provider) : generators[0];
     if (!chosen)
       throw new HttpError(409, "not_connected", "connect a picture generator under Admin → Integrations first");
     // The Academy's own filter first, then the provider's (ADR 0288).
     await assertMediaText(gateway, { tenantId, userId: req.user.sub }, [body.prompt]);
-    const client =
-      chosen.provider === "bfl" ? fluxClient(config, chosen.apiKey) : openaiImagesClient(config, chosen.apiKey);
-    const bytes = await client
-      .generate(
-        `${body.prompt}\n\nAn illustration for a presentation slide in a professional training. Clean composition, no text, letters or logos in the picture.`,
-      )
-      .catch(providerFailure);
-    // A picture the provider's moderation flags is neither stored nor shown.
-    if (client instanceof OpenAiImages && (await client.moderate(bytes, body.prompt)) === true)
-      throw providerFlagged("OpenAI");
+    const prompt = `${body.prompt}\n\nAn illustration for a presentation slide in a professional training. Clean composition, no text, letters or logos in the picture.`;
+    const bytes = await generatePicture(config, chosen, { prompt, kind: "drawing", quality: 1 }).catch(providerFailure);
+    // A picture OpenAI's moderation flags is neither stored nor shown, whichever generator made it.
+    if ((await moderatePicture(config, openaiKey, bytes, body.prompt)) === true) throw providerFlagged("OpenAI");
     const kind = imageTypeOf(bytes);
     if (!kind) throw new HttpError(502, "integration_provider", "the provider sent no usable picture");
     const image = `${randomBytes(12).toString("base64url")}.${kind.ext}`;
     // Made by the AI: the IPTC label and Content Credentials go into the file (Art. 50 (2) AI Act, ADR 0290).
-    const marked = await markAiMedia(config, bytes, {
-      generator: chosen.provider === "bfl" ? "FLUX.2 [pro]" : "OpenAI GPT Image",
-      kind: "slide",
-    });
+    const marked = await markAiMedia(config, bytes, { generator: generatorLabel(chosen), kind: "slide" });
     await store.put(`presentations/${tenantId}/${id}/img/${image}`, marked.data);
-    return reply.status(201).send({ image, generator: chosen.provider === "bfl" ? "FLUX.2" : "GPT Image" });
+    return reply.status(201).send({ image, generator: generatorLabel(chosen) });
   });
 }

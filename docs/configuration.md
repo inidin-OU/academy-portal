@@ -2,7 +2,7 @@
 
 Generated from the settings schema in `apps/api/src/config.ts`; do not edit by hand. Regenerate with `corepack pnpm --filter @academy/api config:doc`.
 
-The API reads 161 settings from its environment (in production `/etc/Academy-api.env`). Annotated examples: [apps/api/.env.example](../apps/api/.env.example) for development, [deploy/api.env.example](../deploy/api.env.example) for a server, [deploy/connectors.env.example](../deploy/connectors.env.example) for the connector host. "↑ as above" marks a setting described together with the one above it.
+The API reads 164 settings from its environment (in production `/etc/Academy-api.env`). Annotated examples: [apps/api/.env.example](../apps/api/.env.example) for development, [deploy/api.env.example](../deploy/api.env.example) for a server, [deploy/connectors.env.example](../deploy/connectors.env.example) for the connector host. "↑ as above" marks a setting described together with the one above it.
 
 In production the API refuses to start without `JWT_SECRET`, `IDENTITY_PEPPER` and `KMS_MASTER_KEY`, and with `AUTH_MODE=dev` or `LAB_ISOLATION=none`.
 
@@ -193,6 +193,9 @@ These are what belongs to one server or deployment. What the platform's team cha
 | `OPENAI_IMAGES_URL` | text | `https://api.openai.com` | ↑ as above |
 | `PEXELS_API_URL` | text | `https://api.pexels.com` | ↑ as above |
 | `PIXABAY_API_URL` | text | `https://pixabay.com` | ↑ as above |
+| `GEMINI_IMAGES_URL` | text | `https://generativelanguage.googleapis.com` | Gemini's image models ("Nano Banana") and Adobe Firefly with its sign-in service (ADR 0661). |
+| `FIREFLY_API_URL` | text | `https://firefly-api.adobe.io` | ↑ as above |
+| `ADOBE_IMS_URL` | text | `https://ims-na1.adobelogin.com` | ↑ as above |
 | `ANTHROPIC_API_URL` | text | `https://api.anthropic.com` | Language model vendors' API bases, for listing the models a key may use (test doubles only). |
 | `OPENAI_API_URL` | text | `https://api.openai.com` | ↑ as above |
 | `MISTRAL_API_URL` | text | `https://api.mistral.ai` | ↑ as above |

@@ -18,6 +18,9 @@ interface ProvidersEnv {
   ADYEN_API_URL: string;
   VIVA_API_URL: string;
   BFL_API_URL: string;
+  GEMINI_IMAGES_URL: string;
+  FIREFLY_API_URL: string;
+  ADOBE_IMS_URL: string;
   OPENAI_IMAGES_URL: string;
   PEXELS_API_URL: string;
   PIXABAY_API_URL: string;
@@ -65,6 +68,9 @@ export function providerSettings(parsed: ProvidersEnv) {
       openaiUrl: parsed.OPENAI_IMAGES_URL.replace(/\/$/, ""),
       pexelsUrl: parsed.PEXELS_API_URL.replace(/\/$/, ""),
       pixabayUrl: parsed.PIXABAY_API_URL.replace(/\/$/, ""),
+      geminiUrl: parsed.GEMINI_IMAGES_URL.replace(/\/$/, ""),
+      fireflyUrl: parsed.FIREFLY_API_URL.replace(/\/$/, ""),
+      adobeImsUrl: parsed.ADOBE_IMS_URL.replace(/\/$/, ""),
     },
     /** Where the models a key may use are listed (Admin → Integrations → Prüfen); bases for test doubles. */
     modelLists: {

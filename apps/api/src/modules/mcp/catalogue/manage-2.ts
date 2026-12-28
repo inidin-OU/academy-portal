@@ -9,6 +9,7 @@ import {
   KnowledgeActivationRequest,
   KnowledgeConflictDecision,
   SaveDeliveryDefaultRequest,
+  SavePictureOrderRequest,
   SaveOutlookCalendarRequest,
   SaveTeamsAppRequest,
   UpdateKnowledgePrincipal,
@@ -18,6 +19,7 @@ import {
 import { id, confirm, aiBudget, empty, admin, NO_SECRETS, withId } from "./manage-fields.js";
 import type { ToolSpec } from "../tools.js";
 
+/** The second part of the manage tools: integrations (disconnecting, the picture generators' order), Slack, Teams and more. */
 export const manageTools2: ToolSpec[] = [
   {
     name: "disconnect_integration",
@@ -29,6 +31,26 @@ export const manageTools2: ToolSpec[] = [
     dangerous: true,
     description:
       "Disconnect an integration and forget its key; features using it stop until it is connected again in the portal.",
+  },
+  {
+    name: "picture_order",
+    title: "Order of the picture generators",
+    permission: admin,
+    method: "GET",
+    path: "/v1/admin/picture-order",
+    input: empty,
+    description:
+      "The order the organisation's picture generators (bfl, openai, gemini_image, firefly) are tried in, for photographs and for drawn pictures: its own, the platform's default and the one that applies.",
+  },
+  {
+    name: "set_picture_order",
+    title: "Set the order of the picture generators",
+    permission: admin,
+    method: "PUT",
+    path: "/v1/admin/picture-order",
+    input: SavePictureOrderRequest,
+    description:
+      "Set the order the organisation's picture generators are tried in, one list for photographs and covers and one for drawn pictures (a generator left out isn't used for that kind), or null to follow the platform's default.",
   },
   {
     name: "slack_installation",

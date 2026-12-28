@@ -15,6 +15,8 @@ import { Synthesia } from "./synthesia.js";
 import { LiveAvatar } from "./liveavatar.js";
 import { DeepL } from "./deepl.js";
 import { Flux, OpenAiImages, Pexels, Pixabay } from "./images.js";
+import { GeminiImages } from "./gemini-images.js";
+import { Firefly, fireflyCredentials } from "./firefly.js";
 
 const F_KEY = "integration_settings.api_key";
 const F_HOOK = "integration_settings.webhook_secret";
@@ -30,6 +32,8 @@ interface Row {
   endpoint: string | null;
   model: string | null;
   vendor: LlmVendor | null;
+  /** A picture generator without a public price: the organisation's own (numeric, as text). */
+  pictureEur?: string | null;
   updatedAt: Date;
 }
 
@@ -87,6 +91,7 @@ export function toView(provider: IntegrationProvider, row: Row | undefined): Int
     endpoint: row?.endpoint ?? null,
     model: row?.model ?? null,
     vendor: row?.vendor ?? null,
+    pictureEur: row?.pictureEur == null ? null : Number(row.pictureEur),
     updatedAt: row?.updatedAt.toISOString() ?? null,
   };
 }
@@ -101,6 +106,8 @@ export interface Credentials {
   model: string | null;
   /** The language model: who serves it. */
   vendor: LlmVendor | null;
+  /** A picture generator without a public price: what one picture costs the organisation, in euros. */
+  pictureEur: number | null;
   updatedAt: Date;
 }
 
@@ -121,6 +128,7 @@ export async function credentials(
     endpoint: row.endpoint,
     model: row.model,
     vendor: row.vendor,
+    pictureEur: row.pictureEur == null ? null : Number(row.pictureEur),
     updatedAt: row.updatedAt,
   };
 }
@@ -140,6 +148,7 @@ export async function saveIntegration(
     endpoint?: string | null;
     model?: string | null;
     vendor?: LlmVendor | null;
+    pictureEur?: number | null;
     updatedBy: string;
   },
 ): Promise<void> {
@@ -159,13 +168,13 @@ export async function saveIntegration(
   const key = await keyring.encrypt(tx, tenantId, F_KEY, input.apiKey);
   const hook = input.webhookSecret ? await keyring.encrypt(tx, tenantId, F_HOOK, input.webhookSecret) : null;
   await tx`
-    insert into integration_settings (tenant_id, provider, api_key, key_hint, account_name, webhook_id, webhook_secret, endpoint, model, vendor, updated_by)
+    insert into integration_settings (tenant_id, provider, api_key, key_hint, account_name, webhook_id, webhook_secret, endpoint, model, vendor, picture_eur, updated_by)
     values (${tenantId}, ${input.provider}, ${key}, ${input.keyHint}, ${input.accountName}, ${input.webhookId}, ${hook},
-            ${input.endpoint ?? null}, ${input.model ?? null}, ${input.vendor ?? null}, ${input.updatedBy})
+            ${input.endpoint ?? null}, ${input.model ?? null}, ${input.vendor ?? null}, ${input.pictureEur ?? null}, ${input.updatedBy})
     on conflict (tenant_id, provider) do update set
       api_key = excluded.api_key, key_hint = excluded.key_hint, account_name = excluded.account_name,
       webhook_id = excluded.webhook_id, webhook_secret = excluded.webhook_secret, endpoint = excluded.endpoint, model = excluded.model,
-      vendor = excluded.vendor, updated_by = excluded.updated_by, updated_at = now()
+      vendor = excluded.vendor, picture_eur = excluded.picture_eur, updated_by = excluded.updated_by, updated_at = now()
   `;
 }
 
@@ -188,8 +197,17 @@ export const synthesiaClient = (config: Config, apiKey: string) =>
     apiKey,
   );
 
-/** A Black Forest Labs (FLUX) client with this key. */
-export const fluxClient = (config: Config, apiKey: string) => new Flux(config.images.bflUrl, apiKey);
+/** A Black Forest Labs (FLUX) client with this key and model (FLUX.2 [pro] unless given). */
+export const fluxClient = (config: Config, apiKey: string, model?: string) =>
+  new Flux(config.images.bflUrl, apiKey, model);
+/** A client of Gemini's image models with this key and model (ADR 0661). */
+export const geminiImagesClient = (config: Config, apiKey: string, model?: string) =>
+  new GeminiImages(config.images.geminiUrl, apiKey, model);
+/** An Adobe Firefly client with these credentials (`<client id>:<secret>`) and model (ADR 0661). */
+export const fireflyClient = (config: Config, stored: string, model?: string) => {
+  const { clientId, secret } = fireflyCredentials(stored);
+  return new Firefly({ api: config.images.fireflyUrl, ims: config.images.adobeImsUrl }, clientId, secret, model);
+};
 /** An OpenAI images client with this key. */
 export const openaiImagesClient = (config: Config, apiKey: string) => new OpenAiImages(config.images.openaiUrl, apiKey);
 /** A Pexels client with this key. */

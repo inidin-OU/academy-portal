@@ -1,3 +1,4 @@
+// AI video providers and the organisation's own integrations (keys, models, webhooks): what the API and the web app share.
 import { z } from "zod";
 import type { LiveAvatarSessionView, LiveBlock } from "./live-providers";
 import type { LikenessStatus } from "./likeness";
@@ -14,6 +15,8 @@ export const integrationProviders = [
   "deepl",
   "bfl",
   "openai",
+  "gemini_image",
+  "firefly",
   "pexels",
   "pixabay",
   "speech",
@@ -60,6 +63,10 @@ export const SaveIntegrationRequest = z.object({
   endpoint: z.url().max(500).optional(),
   model: z.string().trim().min(1).max(100).optional(),
   vendor: LlmVendor.optional(),
+  /** Adobe Firefly: the OAuth client's id (the key is its secret). */
+  clientId: z.string().trim().min(8).max(200).optional(),
+  /** A picture generator without a public price (Adobe Firefly): what one picture costs the organisation, in euros. */
+  pictureEur: z.number().min(0).max(10).optional(),
 });
 export type SaveIntegrationRequest = z.infer<typeof SaveIntegrationRequest>;
 
@@ -67,9 +74,10 @@ export type SaveIntegrationRequest = z.infer<typeof SaveIntegrationRequest>;
  * Asks which models a key may use for one task (language model, embeddings, speech recognition):
  * the save body without the model. Without a key, the stored one is used, as when saving.
  */
-export const ListModelsRequest = SaveIntegrationRequest.omit({ model: true });
+export const ListModelsRequest = SaveIntegrationRequest.omit({ model: true, clientId: true, pictureEur: true });
 export type ListModelsRequest = z.infer<typeof ListModelsRequest>;
 
+/** One model a provider offers for a task: its id, and its display name and release where the provider gives them. */
 export interface ModelOption {
   id: string;
   /** The vendor's display name, where it gives one. */
@@ -78,6 +86,7 @@ export interface ModelOption {
   created?: string;
 }
 
+/** The models a key may use for a task, as the settings page offers them to choose. */
 export interface ListModelsResponse {
   /** Newest first; only models this task can use. */
   models: ModelOption[];
@@ -85,6 +94,7 @@ export interface ListModelsResponse {
   listed: boolean;
 }
 
+/** What the settings page shows of an organisation's integration: connected or not, its key's ends, account and model. */
 export interface IntegrationView {
   provider: IntegrationProvider;
   connected: boolean;
@@ -98,6 +108,8 @@ export interface IntegrationView {
   model: string | null;
   /** The language model's vendor (null for the other providers). */
   vendor: LlmVendor | null;
+  /** A picture generator without a public price: what one picture costs the organisation, in euros. */
+  pictureEur: number | null;
   updatedAt: string | null;
 }
 

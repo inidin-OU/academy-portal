@@ -1,5 +1,7 @@
 "use client";
 
+// Admin → Integrations → Other services: the organisation's own service keys, one window each, and the picture order.
+
 import { useCallback, useEffect, useState } from "react";
 import type { IntegrationProvider, IntegrationView, LlmVendor } from "@academy/contracts";
 import { Badge, Button, ErrorText, Field, Input } from "@/components/ui";
@@ -10,6 +12,13 @@ import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
 import { useErrorText } from "@/lib/use-error-text";
 import { askConfirm } from "@/components/dialogs";
+import {
+  GeneratorFields,
+  GeneratorGuide,
+  PictureOrderSettings,
+  useGeneratorInput,
+} from "@/components/picture-generator-settings";
+import { imageGenerators } from "@academy/contracts";
 
 /** Brand names, not translated. */
 export const PROVIDER_NAMES: Record<IntegrationProvider, string> = {
@@ -19,6 +28,8 @@ export const PROVIDER_NAMES: Record<IntegrationProvider, string> = {
   deepl: "DeepL",
   bfl: "FLUX (Black Forest Labs)",
   openai: "OpenAI GPT Image",
+  gemini_image: "Google Gemini (Nano Banana)",
+  firefly: "Adobe Firefly",
   pexels: "Pexels",
   pixabay: "Pixabay",
   speech: "Whisper",
@@ -35,7 +46,18 @@ export const LLM_VENDOR_NAMES: Record<Exclude<LlmVendor, "compatible">, string> 
 };
 
 /** The AI providers (language models, embeddings, speech recognition and output) are set up in the AI panel, not here. */
-const SHOWN = ["deepl", "heygen", "synthesia", "liveavatar", "bfl", "openai", "pexels", "pixabay"] as const;
+const SHOWN = [
+  "deepl",
+  "heygen",
+  "synthesia",
+  "liveavatar",
+  "bfl",
+  "gemini_image",
+  "firefly",
+  "openai",
+  "pexels",
+  "pixabay",
+] as const;
 
 /** A service's key, in a window: what it is for, how it is connected, a new key, disconnecting. */
 function ServiceDialog({
@@ -56,11 +78,12 @@ function ServiceDialog({
   const provider = PROVIDER_NAMES[view.provider];
   const [apiKey, setApiKey] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const { generator, input, setInput, changed, ready, body } = useGeneratorInput(view, apiKey);
 
   async function save() {
     setError(null);
     try {
-      const { integration } = await api.saveIntegration(token, view.provider, apiKey.trim());
+      const { integration } = await api.saveIntegration(token, view.provider, body());
       onChange(integration);
       onDone(t("admin.integrations.saved", { provider }));
     } catch (err) {
@@ -90,9 +113,9 @@ function ServiceDialog({
       intro={t(`admin.integrations.${view.provider}About`)}
       onSubmit={save}
       submitLabel={view.connected ? t("admin.integrations.replace") : t("admin.integrations.connect")}
-      submitDisabled={apiKey.trim().length < 8}
+      submitDisabled={!ready}
       error={error}
-      dirty={!!apiKey}
+      dirty={!!apiKey || changed}
       testId={`integration-${view.provider}`}
       extra={
         view.connected && (
@@ -124,8 +147,14 @@ function ServiceDialog({
           )}
         </div>
       )}
+      {generator && (
+        <>
+          <GeneratorGuide provider={generator} name={provider} open={!view.connected} />
+          <GeneratorFields provider={generator} value={input} onChange={setInput} />
+        </>
+      )}
       <Field
-        label={t("admin.integrations.apiKey")}
+        label={generator === "firefly" ? t("admin.integrations.pictures.secret") : t("admin.integrations.apiKey")}
         hint={
           view.connected
             ? t("admin.integrations.apiKeyReplace")
@@ -136,8 +165,8 @@ function ServiceDialog({
           type="password"
           autoComplete="off"
           spellCheck={false}
-          autoFocus
-          required
+          autoFocus={!generator}
+          required={!changed}
           minLength={8}
           value={apiKey}
           onChange={(e) => setApiKey(e.target.value)}
@@ -218,6 +247,13 @@ export function IntegrationSettings({ token }: { token: string }) {
             />
           ))}
         </SummaryList>
+      )}
+      {views && (
+        <PictureOrderSettings
+          token={token}
+          names={PROVIDER_NAMES}
+          connected={imageGenerators.filter((g) => views.some((v) => v.provider === g && v.connected))}
+        />
       )}
       {current && (
         <ServiceDialog

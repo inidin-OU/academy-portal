@@ -371,6 +371,7 @@ export default {
       course_renamed: "Hat einen Kurs umbenannt",
       integration_connected: "Hat einen Dienst verbunden",
       integration_disconnected: "Hat einen Dienst getrennt",
+      integration_picture_order: "Hat die Reihenfolge der Bildgeneratoren geändert",
       live_tutor_updated: "Hat den Live-Tutor eines Kurses geändert",
       order_paid: "Ein Kurs wurde gekauft",
       order_refunded: "Ein Kauf wurde erstattet",

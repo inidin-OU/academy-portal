@@ -294,6 +294,82 @@ export default {
     openaiAbout: "OpenAI GPT Image'iga loodud kursuse pildid: järgivad täpselt üksikasjalikke kirjeldusi.",
     openaiWhere:
       "OpenAI-platvormil (platform.openai.com): API-võtmed → loo salajane võti. Piltide genereerimiseks võib olla vaja kinnitatud organisatsiooni.",
+    gemini_imageAbout:
+      "Kursusepildid, mille teeb tehisintellekt Google'i Gemini pildimudelitega („Nano Banana“): tugevad detailsete stseenide ja pildis loetava teksti poolest.",
+    gemini_imageWhere:
+      "Google AI Studios (aistudio.google.com/apikey): looge võti arveldusega Google Cloudi projektis ja piirake see Gemini API-ga.",
+    fireflyAbout:
+      "Kursusepildid, mille teeb tehisintellekt Adobe Fireflyga, mida on treenitud sisuga, mida Adobe tohib kasutada; igal pildil on Adobe Content Credentials.",
+    fireflyWhere:
+      "Adobe Developer Consoles: teie Firefly API projekt → OAuth Server-to-Server → client secret. Kliendi ID sisestage ülal.",
+    pictures: {
+      model: "Mudel",
+      modelHint: "Saab hiljem muuta ilma võtit uuesti sisestamata.",
+      clientId: "Kliendi ID",
+      secret: "Client secret",
+      price: "Hind pildi kohta (€)",
+      priceHint: "Mida üks pilt teie organisatsioonile Adobe lepingu järgi maksab.",
+      guideTitle: "Kuidas seadistada {name}",
+      guideIntro:
+        "Looge konto ja leping teenusepakkujaga oma organisatsiooni nimel ning kleepige võti siia ise; ärge andke seda edasi. Nimetused pakkujate konsoolides võivad muutuda.",
+      steps: {
+        account: "Konto",
+        key: "Võti",
+        region: "Andmete asukoht",
+        cost: "Kulud",
+        dpa: "Andmetöötlusleping",
+      },
+      bfl: {
+        account: "Looge oma organisatsioonile konto aadressil dashboard.bfl.ai ja ostke krediiti (1 krediit = 0,01 $).",
+        key: "Looge jaotises API keys võti, kopeerige see ja kleepige allpool.",
+        region: "Academy kasutab Black Forest Labsi ELi otspunkti (api.eu.bfl.ai); päringuid töödeldakse ELis.",
+        cost: "Arveldatakse megapikslite järgi; üks Academy 16:9 pilt loeb 2 megapikslina: FLUX.2 [pro] umbes 0,05 €, [max] ja [flex] umbes 0,10 €, [klein] umbes 0,02 €. Piltidel on Black Forest Labsi Content Credentials.",
+        dpa: "Andmetöötluse tingimused on BFL API tingimuste osa (bfl.ai/legal); lisage need oma dokumentide juurde.",
+      },
+      openai: {
+        account:
+          "Looge organisatsioon aadressil platform.openai.com ja lisage krediiti jaotises Settings → Billing; GPT Image võib vajada kinnitatud organisatsiooni.",
+        key: "Looge Academy jaoks eraldi projektis jaotises API keys võti, kopeerige see ja kleepige allpool.",
+        region: "Vaikimisi töötleb OpenAI päringuid ka väljaspool ELi.",
+        cost: "Pildi kohta valitud kvaliteediga: madal umbes 0,02 €, keskmine umbes 0,07 €, kõrge umbes 0,25 €. Kui OpenAI on ühendatud, kontrollib selle tasuta modereerimine ka teiste generaatorite pilte.",
+        dpa: "Sõlmige Data Processing Addendum aadressil openai.com/policies/data-processing-addendum sealse vormi kaudu.",
+      },
+      gemini_image: {
+        account:
+          "Logige aadressil aistudio.google.com sisse oma organisatsiooni Google'i kontoga ja lülitage Google Cloudi projektil sisse arveldus: pildimudelitel pole tasuta taset ja ELis tohib kasutada ainult tasulisi teenuseid.",
+        key: "Looge jaotises Get API key selles projektis võti, piirake see Gemini API-ga, kopeerige ja kleepige allpool.",
+        region:
+          "Gemini API ei võimalda piirkonda valida; päringuid võidakse töödelda väljaspool ELi. Igal pildil on Google'i nähtamatu SynthID vesimärk.",
+        cost: "16:9 pildi kohta Google'i hinnakirja järgi: Nano Banana Pro umbes 0,14 €, Nano Banana 3 umbes 0,06 €, Nano Banana 2 umbes 0,11 €, Nano Banana 2 Lite umbes 0,04 €.",
+        dpa: "Tasulisele kasutusele kehtivad Gemini API tingimused koos Google'i andmetöötluse lisaga; Google ei kasuta tasulise kasutuse päringuid ega pilte oma toodete parandamiseks.",
+      },
+      firefly: {
+        account:
+          "Adobe litsentsib Firefly Services'i lepingu alusel. Kui Adobe Developer Console ei paku Firefly API-t, küsige oma Adobe kontaktisikult.",
+        key: "Looge Adobe Developer Consoles (developer.adobe.com/console) projekt, lisage Firefly API valikuga „OAuth Server-to-Server“ ning kopeerige kliendi ID ja client secret („Retrieve client secret“) allolevatesse väljadesse.",
+        region:
+          "Adobe töötleb päringuid oma pilves; kus, määrab teie leping Adobega. Igal pildil on Adobe Content Credentials, mille Academy säilitab.",
+        cost: "Adobe ei avalda pildi hinda: sisestage, mida üks pilt teie organisatsioonile lepingu järgi maksab.",
+        dpa: "Andmetöötluse tingimused on teie Adobe lepingu osa; lisage need oma dokumentide juurde.",
+      },
+      order: {
+        title: "Pildigeneraatorite järjekord",
+        intro:
+          "Milline ühendatud generaator teeb pildi esimesena. Fotod ja kaanepildid järgivad üht loendit, illustratsioonid ja diagrammid teist; loendist puuduvat generaatorit seda liiki piltide jaoks ei kasutata. Kui oma järjekorda pole, kehtib platvormi oma.",
+        photo: "Fotod ja kaanepildid",
+        drawing: "Illustratsioonid ja diagrammid",
+        own: "Kehtib teie organisatsiooni oma järjekord.",
+        platform: "Kehtib platvormi järjekord.",
+        notConnected: "ühendamata",
+        up: "Üles",
+        down: "Alla",
+        remove: "Eemalda",
+        add: "Lisa {provider}",
+        save: "Salvesta järjekord",
+        follow: "Kasuta platvormi järjekorda",
+        saved: "Järjekord salvestatud.",
+      },
+    },
     pexelsAbout:
       "Kursuse kaanepiltideks mõeldud tasuta fotod Pexelsist. Valitud foto laaditakse alla; fotograafi nimi on märgitud kaanepildi all.",
     pexelsWhere: "Tasuta aadressil pexels.com/api: taotlege API-võti (tasuta).",

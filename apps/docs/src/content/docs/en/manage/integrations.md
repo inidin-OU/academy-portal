@@ -28,7 +28,7 @@ What the section's sub-tabs do:
 - **AI for learners**: whether students and mentees may use the AI learning companion, whether it may answer from your organisation's knowledge, and how many minutes a day each person may talk with the AI.
 - **AI functions**: under **AI functions that assess people** and **Inform your employees**, placement, learning evidence and language feedback switched on or off one by one, and a text that tells your people which AI functions you use (see "AI functions and system cards").
 - **Providers & tasks**: your organisation's own AI accounts (Anthropic, OpenAI, Mistral AI, Google Gemini, your own OpenAI-compatible server, or Azure AI Speech or ElevenLabs for speech only), a model for each kind of work, and which provider does which task. Texts go only to the providers you choose, and usage is billed to your accounts there.
-- **Other services**: your accounts with DeepL, HeyGen, Synthesia, LiveAvatar, FLUX, OpenAI GPT Image, Pexels and Pixabay.
+- **Other services**: your accounts with DeepL, HeyGen, Synthesia, LiveAvatar, the picture generators (FLUX, Google Gemini, Adobe Firefly, OpenAI GPT Image), Pexels and Pixabay, and the order of the picture generators.
 - **Live providers**: the approval of each live mode that runs with your own provider account (step 7).
 - **Avatar & voice consents**: the consent of people shown as an own avatar or a cloned voice (step 6).
 
@@ -103,7 +103,12 @@ On the sub-tab **Other services**, each service has one line with its state. Cli
 - **DeepL:** translates texts, lessons, whole courses, subtitles and documents. Key: in DeepL, Account → API keys; free keys (ending in `:fx`) work, with a monthly character limit.
 - **HeyGen / Synthesia:** AI avatar videos and dubbing. AI videos are always marked for learners. The card shows "Notifications on", or that finished videos are checked every few minutes. Free HeyGen accounts are for private use only.
 - **LiveAvatar:** the talking live tutor in courses and the presenter of presentations; sessions use LiveAvatar credits. LiveAvatar only shows the avatar: it hears nobody and gets no course material. The voice that hears and answers is your speech-to-speech AI (OpenAI Realtime, under AI), so the live avatars need it too.
-- **FLUX (Black Forest Labs) / OpenAI GPT Image:** AI pictures for course covers; each picture uses credits with the provider.
+- **Picture generators:** AI pictures for course covers and slides in the presentation editor. Each picture is paid to the provider with your account. The window of each generator has a folded guide **How to set up …** with five steps (account, key, data location, costs, data processing agreement) and a **Model** to choose; you can change the model later without entering the key again (choose it and click **Replace key**).
+  - **FLUX (Black Forest Labs):** FLUX.2 [pro] (default, about 0.05 € a picture), [max] and [flex] (about 0.10 €) or [klein] (about 0.02 €). Runs on BFL's EU servers. Key: dashboard.bfl.ai → API keys.
+  - **Google Gemini (Nano Banana):** Nano Banana Pro (default, about 0.14 €), Nano Banana 3 (about 0.06 €), Nano Banana 2 (about 0.11 €) or Nano Banana 2 Lite (about 0.04 €). Key: aistudio.google.com/apikey, in a Google Cloud project with billing (the image models have no free tier), restricted to the Gemini API. Google offers no EU region here, and every picture carries its invisible SynthID watermark.
+  - **Adobe Firefly:** Image 5 (default), Image 4 Ultra, Image 4 or Image 3. Firefly Services is licensed by Adobe under a contract. In the Adobe Developer Console, create a project with the Firefly API and an **OAuth Server-to-Server** credential; enter its **Client ID** and **Client secret**. Adobe publishes no price per picture, so you also enter **Price per picture (€)**: what one picture costs you under your contract.
+  - **OpenAI GPT Image:** about 0.02 € (low), 0.07 € (medium) or 0.25 € (high quality) a picture. Key: platform.openai.com → API keys.
+- **Order of the picture generators:** below the list, which connected generator makes a picture first. One list is for photographs and covers, the other for illustrations and diagrams. Move a generator with **Up** and **Down**, take it out with **Remove** (it is then not used for that kind) or put it back with **Add …**, and click **Save order**. Without an order of your own the platform's applies (**Use the platform's order** goes back to it). By default photographs come from FLUX first, then Gemini, Firefly and GPT Image, and drawings from GPT Image first, then Gemini, Firefly and FLUX. When a trainer makes a cover, they can still choose any connected generator; the list starts with the first in your order.
 - **Pexels / Pixabay:** free photos for covers; the photographer is credited under the cover.
 
 #### 6. Consent of the people shown
@@ -150,12 +155,14 @@ Live modes on the **platform's AI** (used by the platform's own learners in your
 
 Before a picture, an avatar video or a Video Agent video is made, the academy checks the description and the scripts itself, in addition to the provider's own filter. It refuses anything sexual or nude involving minors, and sexual, nude or intimate depictions of real people (someone named, a celebrity, a colleague, a person from a photo). Single words don't decide: an anatomy diagram, a statue in a museum, sex education or a swimming lesson are fine. Your organisation's language model (task "Content checks") checks every description as well; where only the model can tell (a name together with something intimate), the description is refused while no model is set up.
 
-After the call, a picture OpenAI's moderation flags is not kept, and a video HeyGen or Synthesia rejects is not imported.
+After the call, a picture OpenAI's moderation flags is not kept, whichever generator made it, as long as OpenAI GPT Image is connected (the moderation costs nothing); a video HeyGen or Synthesia rejects is not imported. Every generated picture is marked as made by AI and carries Content Credentials: the provider's own where it sends them (Adobe, Black Forest Labs), else the academy's.
 
 | Provider | Its own filter |
 |---|---|
 | OpenAI GPT Image | checks the request; the academy also has the finished picture checked by OpenAI's moderation |
 | FLUX (Black Forest Labs) | checks the request and the picture (the academy uses its standard strictness); moderated pictures never arrive |
+| Google Gemini | checks the request and the picture; a blocked one never arrives |
+| Adobe Firefly | checks the request and the picture; a declined one never arrives |
 | HeyGen, LiveAvatar | check scripts and avatars; own avatars need HeyGen's consent step with the person |
 | Synthesia | checks scripts and can reject a video; custom avatars need the person's consent at Synthesia |
 | Pexels, Pixabay | stock photos, not generated; Pixabay is searched with safe search on |

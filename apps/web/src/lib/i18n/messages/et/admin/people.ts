@@ -365,6 +365,7 @@ export default {
       course_renamed: "Nimetas kursuse ümber",
       integration_connected: "Ühendas teenuse",
       integration_disconnected: "Ühendas teenuse lahti",
+      integration_picture_order: "Muutis pildigeneraatorite järjekorda",
       live_tutor_updated: "Muutis kursuse reaalajas juhendajat",
       order_paid: "Kursus osteti",
       order_refunded: "Ostu summa tagastati",
