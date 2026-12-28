@@ -40,7 +40,7 @@ const STATIC = {
 };
 const SECURITY = {
   "content-security-policy":
-    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors *",
+    "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'",
   "x-content-type-options": "nosniff",
   "referrer-policy": "no-referrer",
 };

@@ -15,7 +15,7 @@ When there are public classes you can join, they are in the tab “Open classes�
 ## How to
 
 1. Open “Classes” in the menu and click a class.
-2. The class page has the tabs “Courses”, “Coding tasks” (when the class has some) and “People” (teachers and learners). Click a course to open it. Overdue courses are marked.
+2. The class page has the tabs “Courses”, “Lab tasks” (when the class has some) and “People” (teachers and learners). Click a course to open it. Overdue courses are marked.
 3. Click “Start a study group” at the top. In the window, name the group, pick fellow learners and click “Start the group …”. The group opens, and everyone you picked is in it straight away.
 
 :::tip

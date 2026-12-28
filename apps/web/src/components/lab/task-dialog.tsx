@@ -1,3 +1,4 @@
+// The dialog in which a trainer sets or changes a class's lab task: its environment, starting files and checks.
 "use client";
 
 import { useEffect, useState } from "react";
@@ -34,10 +35,13 @@ const envLanguage = (env: EnvironmentView) =>
 function TaskEnvironmentField({
   token,
   environmentId,
+  files,
   onChoose,
 }: {
   token: string;
   environmentId: string;
+  /** The task's starting files: "Test the environment" starts from them (a workplace task's scenario). */
+  files: LabFiles;
   onChoose: (id: string, language: LabProjectLanguage | null) => void;
 }) {
   const { t } = useI18n();
@@ -100,6 +104,7 @@ function TaskEnvironmentField({
         <EnvironmentStatus
           token={token}
           environment={environment}
+          files={files}
           onChanged={(env) => setEnvironments((list) => list.map((x) => (x.id === env.id ? env : x)))}
         />
       )}
@@ -120,9 +125,12 @@ function TaskEnvironmentField({
   );
 }
 
-/** Review, due date and time limit, in one row. */
+/**
+ * Review, due date and time limit, in one row. Without tests of their own (`fixed`: a web page, a
+ * workplace lab) the trainer decides and there is no time limit per run.
+ */
 function TaskSettingsRow({
-  web,
+  fixed,
   review,
   onReview,
   due,
@@ -130,7 +138,7 @@ function TaskSettingsRow({
   seconds,
   onSeconds,
 }: {
-  web: boolean;
+  fixed: boolean;
   review: LabTaskReview;
   onReview: (r: LabTaskReview) => void;
   due: string;
@@ -143,8 +151,8 @@ function TaskSettingsRow({
     <div className="grid gap-3 sm:grid-cols-3">
       <Field label={t("lab.tasks.fields.review")}>
         <Select
-          value={web ? "trainer" : review}
-          disabled={web}
+          value={fixed ? "trainer" : review}
+          disabled={fixed}
           onChange={(e) => onReview(e.target.value as LabTaskReview)}
         >
           {(["trainer", "both", "auto"] as const).map((r) => (
@@ -157,7 +165,7 @@ function TaskSettingsRow({
       <Field label={t("lab.tasks.fields.due")} hint={t("common.zoneOfInput", { zone: zoneName(zone) })}>
         <Input type="datetime-local" value={due} onChange={(e) => onDue(e.target.value)} />
       </Field>
-      {!web && (
+      {!fixed && (
         <Field label={t("author.item.labSeconds")}>
           <Input
             type="number"
@@ -206,6 +214,8 @@ function useTaskDraft(task: LabTask | null) {
   // A lab environment (ADR 0198): the copies run in a session of it; its language is the task's.
   const [environmentId, setEnvironmentId] = useState(task?.environment?.environmentId ?? "");
   const web = language === "web";
+  // A workplace lab (ADR 0549) is checked by its scenario's checks, not by tests or a time limit.
+  const workplace = language === "workplace";
   const runs = labRunLanguage(language);
   const unit = !!runs && labUnitTestLanguages.includes(runs);
 
@@ -216,7 +226,7 @@ function useTaskDraft(task: LabTask | null) {
       setStarter(labStarterFiles(next));
       setStarterGeneration((g) => g + 1);
     }
-    if (next === "web") setReview("trainer");
+    if (next === "web" || next === "workplace") setReview("trainer");
   }
   const body = () => ({
     title: title.trim(),
@@ -224,9 +234,9 @@ function useTaskDraft(task: LabTask | null) {
     language,
     starter,
     tests: unit ? tests : "",
-    ioTests: web ? [] : ioTests,
+    ioTests: web || workplace ? [] : ioTests,
     timeoutMs: Math.round(Math.min(30, Math.max(0.5, Number(seconds) || 5)) * 1000),
-    review: web ? ("trainer" as const) : review,
+    review: web || workplace ? ("trainer" as const) : review,
     dueAt: fromZonedInput(due, zone),
     environmentId: environmentId || null,
   });
@@ -237,6 +247,7 @@ function useTaskDraft(task: LabTask | null) {
     setEnvironmentId,
     changeLanguage,
     web,
+    workplace,
     unit,
     body,
   };
@@ -262,7 +273,10 @@ export function TaskDialog({
   const { t } = useI18n();
   const errorText = useErrorText();
   const draft = useTaskDraft(task);
-  const { fields: f, set, web, unit } = draft;
+  const { fields: f, set, web, workplace, unit } = draft;
+  // A workplace lab comes only with its environment, so it is shown as the kind of lab, not offered as a choice.
+  const plain: readonly LabProjectLanguage[] = labPlainProjectLanguages;
+  const languages = plain.includes(f.language) ? plain : [...plain, f.language];
   const [dirty, setDirty] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -296,13 +310,13 @@ export function TaskDialog({
           <Field label={t("lab.tasks.fields.title")}>
             <Input required maxLength={200} value={f.title} onChange={(e) => set.setTitle(e.target.value)} />
           </Field>
-          <Field label={t("lab.language")}>
+          <Field label={workplace ? t("lab.tasks.fields.kind") : t("lab.language")}>
             <Select
               value={f.language}
               disabled={!!draft.environmentId}
               onChange={(e) => draft.changeLanguage(e.target.value as LabProjectLanguage)}
             >
-              {labPlainProjectLanguages.map((l) => (
+              {languages.map((l) => (
                 <option key={l} value={l}>
                   {projectLanguageName(l, t)}
                 </option>
@@ -313,6 +327,7 @@ export function TaskDialog({
         <TaskEnvironmentField
           token={token}
           environmentId={draft.environmentId}
+          files={f.starter}
           onChoose={(id, language) => {
             draft.setEnvironmentId(id);
             if (language) draft.changeLanguage(language);
@@ -346,9 +361,9 @@ export function TaskDialog({
             />
           </Field>
         )}
-        {!web && <IoTestsEditor value={f.ioTests} onChange={set.setIoTests} />}
+        {!web && !workplace && <IoTestsEditor value={f.ioTests} onChange={set.setIoTests} />}
         <TaskSettingsRow
-          web={web}
+          fixed={web || workplace}
           review={f.review}
           onReview={set.setReview}
           due={f.due}

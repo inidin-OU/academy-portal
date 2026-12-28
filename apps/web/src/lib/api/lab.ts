@@ -271,7 +271,9 @@ export const labApi = {
       post<{ environment: EnvironmentView }>("/v1/lab-environments", body, token),
     get: (id: string) => request<{ environment: EnvironmentView }>(`/v1/lab-environments/${id}`, { token }),
     build: (id: string) => post<{ environment: EnvironmentView }>(`/v1/lab-environments/${id}/build`, {}, token),
-    probe: (id: string) => post<{ project: LabProject }>(`/v1/lab-environments/${id}/probe`, {}, token),
+    /** A trainer's test project in the environment, from `files` (a task's starting files) or the language's starter. */
+    probe: (id: string, files?: LabFiles) =>
+      post<{ project: LabProject }>(`/v1/lab-environments/${id}/probe`, files ? { files } : {}, token),
     settings: () => request<{ settings: OrgEnvironmentSettings }>("/v1/admin/lab-environment-settings", { token }),
     saveSettings: (settings: OrgEnvironmentSettings) =>
       request<{ settings: OrgEnvironmentSettings }>("/v1/admin/lab-environment-settings", {

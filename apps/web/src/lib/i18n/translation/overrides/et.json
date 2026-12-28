@@ -11049,15 +11049,20 @@
     "source": "da426b4885aff46b",
     "why": "Case ending glued onto a placeholder; 'on otsustanud' wrong subject."
   },
-  "lab.tasks.empty": {
-    "text": "Programmeerimisülesandeid pole veel.",
-    "source": "c0fb0254e8c5fda1",
-    "why": "Inconsistent term (coding task = programmeerimisülesanne)."
+  "lab.tasks.editTitle": {
+    "text": "Muuda laborülesannet",
+    "source": "41838689cad4c5dd",
+    "why": "One term for lab tasks in the title, new, edit and empty texts (DeepL varied it)."
   },
   "lab.tasks.fields.instructionsHint": {
     "text": "Markdown. Mida peaksid õppijad tegema ja millal loetakse ülesanne tehtuks?",
     "source": "bf97f54385dc2382",
     "why": "Wrong person: it asks what the learners should do."
+  },
+  "lab.tasks.fields.kind": {
+    "text": "Labori tüüp",
+    "source": "0b12486e0a792ebb",
+    "why": "One term for lab tasks in the title, new, edit and empty texts (DeepL varied it)."
   },
   "lab.tasks.hours.none": {
     "text": "Piirangut pole: seansid kestavad nii kaua, kui teie sõlmed võimaldavad.",
@@ -11149,10 +11154,25 @@
     "source": "1268e1117e9866fe",
     "why": "DeepL (B8, 03.12.2026) lost the workplace lab's term or the portal's roles; the hand text before it is kept."
   },
+  "lab.workplaceClass.confirm": {
+    "text": "Kas soovite saata „{event}“ praegu {sessions, plural, one {selle klassi # käimasolevale sessioonile} other {selle klassi # käimasolevale sessioonile}}?",
+    "source": "877a2583defdb621",
+    "why": "ICU plurals; DeepL split the plural branches wrongly (\"#e\", \"#a\"), so written by hand with the workplace lab's terms."
+  },
+  "lab.workplaceClass.confirmQueue": {
+    "text": "Kas soovite saata „{event}“ praegu {sessions, plural, one {selle klassi # käimasolevale sessioonile} other {selle klassi # käimasolevale sessioonile}} ja säilitada see ka õppuritele, kellel pole käimasolevat sessiooni?",
+    "source": "b0feb2eb7def2a8e",
+    "why": "ICU plurals; DeepL split the plural branches wrongly (\"#e\", \"#a\"), so written by hand with the workplace lab's terms."
+  },
+  "lab.workplaceClass.copies": {
+    "text": "{count, plural, one {# koopia} other {# koopiat}}",
+    "source": "f8c3b13bf5eb7e25",
+    "why": "ICU plurals; DeepL split the plural branches wrongly (\"#e\", \"#a\"), so written by hand with the workplace lab's terms."
+  },
   "lab.workplaceClass.eventsHint": {
-    "text": "Saatke üks stsenaariumi sündmustest korraga kõikidesse selle klassi käimasolevatesse töökohalabori seanssidesse, nt uue kirja saabumine. Praegu käib {sessions} seanssi.",
-    "source": "7602e805163054c5",
-    "why": "DeepL (B8, 03.12.2026) lost the workplace lab's term or the portal's roles; the hand text before it is kept."
+    "text": "Saatke üks stsenaariumi sündmustest korraga kõikidesse selle klassi käimasolevatesse töökohalabori seanssidesse, nt uue kirja saabumine. {sessions, plural, =0 {Praegu ei käi ükski seanss.} one {Praegu käib # seanss.} other {Praegu käib # seanssi.}}",
+    "source": "9dab199eada58ce4",
+    "why": "ICU plurals; DeepL split the plural branches wrongly (\"#e\", \"#a\"), so written by hand with the workplace lab's terms."
   },
   "lab.workplaceClass.history": {
     "text": "Ajalugu",
@@ -11164,10 +11184,20 @@
     "source": "74295e3861b05e50",
     "why": "DeepL (B8, 03.12.2026) misread the label; written by hand in the workplace lab's terms."
   },
+  "lab.workplaceClass.passed": {
+    "text": "{passed} {total, plural, one {# kontrollist} other {# kontrollist}} läbitud",
+    "source": "18cbc96a51079911",
+    "why": "ICU plurals; DeepL split the plural branches wrongly (\"#e\", \"#a\"), so written by hand with the workplace lab's terms."
+  },
   "lab.workplaceClass.seenAt": {
     "text": "Sündmused, viimati loetud klassi sessioonist: {at}.",
     "source": "9afec1e79f6caae3",
     "why": "DeepL (B8, 03.12.2026) misread the label; written by hand in the workplace lab's terms."
+  },
+  "lab.workplaceClass.sessions": {
+    "text": "{count, plural, one {# töötav sessioon} other {# töötavat sessiooni}}",
+    "source": "3f2f81578a9690f1",
+    "why": "ICU plurals; DeepL split the plural branches wrongly (\"#e\", \"#a\"), so written by hand with the workplace lab's terms."
   },
   "lab.workplaceClass.title": {
     "text": "Klassi töökohalabor",

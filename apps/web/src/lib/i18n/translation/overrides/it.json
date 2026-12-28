@@ -8279,6 +8279,16 @@
     "source": "43be28c1f647f9b6",
     "why": "Tu instead of Lei; live preview is 'in tempo reale'."
   },
+  "lab.tasks.editTitle": {
+    "text": "Modifica compito di laboratorio",
+    "source": "41838689cad4c5dd",
+    "why": "One term for lab tasks in the title, new, edit and empty texts (DeepL varied it)."
+  },
+  "lab.tasks.empty": {
+    "text": "Non ci sono ancora compiti di laboratorio.",
+    "source": "cbe050e405abfedb",
+    "why": "One term for lab tasks in the title, new, edit and empty texts (DeepL varied it)."
+  },
   "lab.tasks.fields.instructionsHint": {
     "text": "Markdown. Cosa devono fare gli studenti e quando il compito si considera svolto?",
     "source": "bf97f54385dc2382",
@@ -8334,10 +8344,35 @@
     "source": "1268e1117e9866fe",
     "why": "DeepL (B8, 03.12.2026) lost the workplace lab's term or the portal's roles; the hand text before it is kept."
   },
+  "lab.workplaceClass.confirm": {
+    "text": "Inviare “{event}” {sessions, plural, one {alla sessione attualmente attiva} other {alle # sessioni attualmente attive}} di questa classe?",
+    "source": "877a2583defdb621",
+    "why": "ICU plurals; DeepL split the plural branches wrongly (\"#e\", \"#a\"), so written by hand with the workplace lab's terms."
+  },
+  "lab.workplaceClass.confirmQueue": {
+    "text": "Inviare “{event}” {sessions, plural, one {alla sessione attualmente attiva} other {alle # sessioni attualmente attive}} di questa classe e conservarlo per gli studenti che non dispongono di una sessione attiva?",
+    "source": "b0feb2eb7def2a8e",
+    "why": "ICU plurals; DeepL split the plural branches wrongly (\"#e\", \"#a\"), so written by hand with the workplace lab's terms."
+  },
+  "lab.workplaceClass.copies": {
+    "text": "{count, plural, one {# copia} other {# copie}}",
+    "source": "f8c3b13bf5eb7e25",
+    "why": "ICU plurals; DeepL split the plural branches wrongly (\"#e\", \"#a\"), so written by hand with the workplace lab's terms."
+  },
   "lab.workplaceClass.eventsHint": {
-    "text": "Invii uno degli eventi dello scenario a tutte le sessioni postazione di lavoro in corso di questa classe insieme, ad es. l’arrivo di una nuova email. Ora sono in corso {sessions} sessioni.",
-    "source": "7602e805163054c5",
-    "why": "DeepL (B8, 03.12.2026) lost the workplace lab's term or the portal's roles; the hand text before it is kept."
+    "text": "Invii uno degli eventi dello scenario a tutte le sessioni postazione di lavoro in corso di questa classe insieme, ad es. l’arrivo di una nuova email. {sessions, plural, =0 {Ora non è in corso nessuna sessione.} one {Ora è in corso # sessione.} other {Ora sono in corso # sessioni.}}",
+    "source": "9dab199eada58ce4",
+    "why": "ICU plurals; DeepL split the plural branches wrongly (\"#e\", \"#a\"), so written by hand with the workplace lab's terms."
+  },
+  "lab.workplaceClass.passed": {
+    "text": "{passed} su {total, plural, one {# controllo superato} other {# controlli superati}}",
+    "source": "18cbc96a51079911",
+    "why": "ICU plurals; DeepL split the plural branches wrongly (\"#e\", \"#a\"), so written by hand with the workplace lab's terms."
+  },
+  "lab.workplaceClass.sessions": {
+    "text": "{count, plural, one {# sessione attiva} other {# sessioni attive}}",
+    "source": "3f2f81578a9690f1",
+    "why": "ICU plurals; DeepL split the plural branches wrongly (\"#e\", \"#a\"), so written by hand with the workplace lab's terms."
   },
   "lab.workplaceClass.title": {
     "text": "Laboratorio postazione di lavoro della classe",

@@ -36,7 +36,7 @@ let win: Any;
 let doc: Any;
 let tmp: string;
 const saved: Record<string, unknown> = {};
-const GLOBALS = ["document", "window", "Node", "fetch", "history", "location", "confirm"] as const;
+const GLOBALS = ["document", "window", "Node", "fetch", "history", "location"] as const;
 
 /** What domino lacks of today's DOM, just enough for the page. */
 function shim(w: Any) {
@@ -155,7 +155,6 @@ beforeAll(async () => {
     Node: win.Node,
     history: { replaceState: () => {} },
     location: { hash: "" },
-    confirm: () => true,
     fetch: (path: string, init?: RequestInit) => realFetch(`http://127.0.0.1:${server.webPort}/${path}`, init),
   });
   (await load("ui/i18n.js")).setLanguage("de");
@@ -218,6 +217,39 @@ describe("the workplace page for screen readers and the keyboard", () => {
     expect(dialog.isConnected).toBe(false);
     expect(doc.activeElement).toBe(opener);
     app.stop?.();
+  });
+
+  it("asks before reloading the scenario in its own modal dialog, not the browser's confirm()", async () => {
+    const { confirmDialog } = await load("ui/dom.js");
+    const ask = () =>
+      confirmDialog("Szenario neu laden?", "Alles zurücksetzen?", {
+        confirm: "Neu laden",
+        cancel: "Abbrechen",
+        danger: true,
+      });
+    const opener = doc.createElement("button");
+    view().append(opener);
+    opener.focus();
+    const declined = ask();
+    let dialog = doc.querySelector("dialog");
+    expect(dialog.getAttribute("aria-modal")).toBe("true");
+    expect(nameOf(dialog)).toBe("Szenario neu laden?");
+    expect(unnamed(dialog)).toEqual([]);
+    // The first button has the focus: Enter alone doesn't reset the scenario.
+    expect(doc.activeElement).toBe(dialog.querySelector("button.ghost"));
+    dialog.querySelector("button.ghost").dispatchEvent(new win.Event("click"));
+    expect(await declined).toBe(false);
+    expect(dialog.isConnected).toBe(false);
+    expect(doc.activeElement).toBe(opener);
+    const accepted = ask();
+    dialog = doc.querySelector("dialog");
+    dialog.querySelector("button.danger").dispatchEvent(new win.Event("click"));
+    expect(await accepted).toBe(true);
+    // Escape closes it without an answer: the same as cancel.
+    const escaped = ask();
+    doc.querySelector("dialog").close();
+    expect(await escaped).toBe(false);
+    opener.remove();
   });
 
   it("names every control of the calendar (week and list), contacts and files", async () => {

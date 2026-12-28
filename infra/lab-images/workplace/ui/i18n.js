@@ -131,6 +131,7 @@ const de = {
   "log.denied": "abgelehnt",
   "scenario.label": "Szenario",
   "scenario.reload": "Neu laden",
+  "scenario.reloadTitle": "Szenario neu laden?",
   "scenario.reloadConfirm":
     "Alles auf den Startstand des Szenarios zurücksetzen? Mails, Termine und Dateien von dir gehen dabei verloren.",
   "scenario.errors": "Das Szenario hat Fehler und kann nicht starten:",
@@ -268,6 +269,7 @@ const en = {
   "log.denied": "declined",
   "scenario.label": "Scenario",
   "scenario.reload": "Reload",
+  "scenario.reloadTitle": "Reload the scenario?",
   "scenario.reloadConfirm": "Reset everything to the scenario's start? Your mails, appointments and files are lost.",
   "scenario.errors": "The scenario has errors and can't start:",
   "scenario.warnings": "Notes on the scenario:",

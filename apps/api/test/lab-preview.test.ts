@@ -47,6 +47,7 @@ async function sessionServer(): Promise<{ port: number; seen: IncomingHttpHeader
       "content-type": "text/html",
       "set-cookie": "PHPSESSID=abc; Domain=example.org; Path=/",
       "x-frame-options": "DENY",
+      "content-security-policy": "default-src 'self'; frame-ancestors *",
     });
     res.end(`hello from ${req.url}`);
   });
@@ -226,7 +227,10 @@ describe("the preview of a lab session", () => {
       expect(page.body).toBe("hello from /recipes?q=soup");
       // The session's cookie stays on its host, the platform's frame rule applies, and its own frame ban goes.
       expect(page.headers["set-cookie"]).toEqual(["PHPSESSID=abc; Path=/"]);
-      expect(page.headers["content-security-policy"]).toContain("frame-ancestors");
+      // Only the platform's frame rule stays: a second one would be ignored, and the session's `*` would win.
+      const csp = String(page.headers["content-security-policy"]);
+      expect(csp).toMatch(/^default-src 'self'; frame-ancestors (?!\*)/);
+      expect(csp.match(/frame-ancestors/g)).toHaveLength(1);
       expect(page.headers["x-frame-options"]).toBeUndefined();
       // The session's server sees its own cookies, not the preview's.
       expect(php.seen.at(-1)!.cookie).toBe("theirs=1");

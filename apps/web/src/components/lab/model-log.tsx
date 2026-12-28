@@ -1,7 +1,7 @@
 /** Displays project AI calls, content excerpts, token usage and cost. */
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { LabModelCallView, LabModelLogView } from "@academy/contracts";
 import { api } from "@/lib/api";
 import { useI18n } from "@/lib/i18n";
@@ -9,6 +9,7 @@ import { useErrorText } from "@/lib/use-error-text";
 import { Fold } from "@/components/fold";
 import { Badge, Button, ErrorText } from "../ui";
 import { WorkplaceAiNotice } from "./workplace-ai-notice";
+import { mergeNewest, useLiveRefresh } from "./live-refresh";
 
 type Message = { role?: string; content?: unknown; tool_calls?: ToolCall[]; tool_call_id?: string };
 type ToolCall = { function?: { name?: string; arguments?: string } };
@@ -97,22 +98,30 @@ function CallEntry({ call }: { call: LabModelCallView }) {
 /**
  * The agent log of a workplace lab project (ADR 0550): each call of the session's agent to its model,
  * newest first, read-only. Shown to the project's owner and editors and to the class's trainers; a
- * project without calls shows nothing.
+ * project without calls shows nothing. While it is open it reads again now and then, so a running
+ * session's calls show without reloading the page.
  */
 export function LabModelLog({
   token,
   projectId,
   embedded = false,
+  active = true,
+  bridge = false,
 }: {
   token: string;
   projectId: string;
   /** Inside a tab of its own (the learner's records): without the fold, and saying so when it is empty. */
   embedded?: boolean;
+  /** Embedded: whether the part around it is open (only then it reads again). */
+  active?: boolean;
+  /** The project's environment has the model bridge: while it has no calls yet, look again for the first. */
+  bridge?: boolean;
 }) {
   const { t, number } = useI18n();
   const errorText = useErrorText();
   const [log, setLog] = useState<LabModelLogView | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [foldOpen, setFoldOpen] = useState(false);
 
   // Older calls, after the ones shown.
   async function more(before: number) {
@@ -123,11 +132,25 @@ export function LabModelLog({
       setError(errorText(e));
     }
   }
+  // The newest page, in front of what is shown (older pages the reader loaded stay).
+  const load = useCallback(
+    () =>
+      api.labModelCalls(token, projectId).then(
+        (page) => {
+          setLog((prev) => mergeNewest(prev, page));
+          setError(null);
+        },
+        (e) => setError(errorText(e)),
+      ),
+    [token, projectId, errorText],
+  );
   useEffect(() => {
-    api.labModelCalls(token, projectId).then(setLog, (e) => setError(errorText(e)));
-  }, [token, projectId, errorText]);
+    void load();
+  }, [load]);
+  const empty = !log?.total.calls;
+  useLiveRefresh(() => void load(), embedded ? active : foldOpen || (bridge && empty));
 
-  if (!log?.total.calls) {
+  if (!log || empty) {
     if (error) return <ErrorText error={error} />;
     return embedded && log ? <p className="text-xs text-slate-500">{t("lab.aiLog.empty")}</p> : null;
   }
@@ -155,7 +178,15 @@ export function LabModelLog({
   );
   if (embedded) return body;
   return (
-    <Fold title={t("lab.aiLog.title")} meta={summary} testId="lab-ai-log">
+    <Fold
+      title={t("lab.aiLog.title")}
+      meta={summary}
+      testId="lab-ai-log"
+      onToggle={(open) => {
+        setFoldOpen(open);
+        if (open) void load();
+      }}
+    >
       {body}
     </Fold>
   );

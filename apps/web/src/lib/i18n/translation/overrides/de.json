@@ -3934,20 +3934,35 @@
     "source": "1268e1117e9866fe",
     "why": "DeepL (B8, 03.12.2026) lost the workplace lab's term or the portal's roles; the hand text before it is kept."
   },
+  "lab.workplaceClass.confirm": {
+    "text": "„{event}“ jetzt an {sessions, plural, one {die # laufende Sitzung} other {# laufende Sitzungen}} dieser Klasse senden?",
+    "source": "877a2583defdb621",
+    "why": "ICU plurals; DeepL split the plural branches wrongly (\"#e\", \"#a\"), so written by hand with the workplace lab's terms."
+  },
   "lab.workplaceClass.confirmQueue": {
-    "text": "„{event}“ jetzt an {sessions} laufende Sitzungen dieser Klasse senden und für Lernende ohne laufende Sitzung aufbewahren?",
-    "source": "e3ec931ad3fea4a7",
-    "why": "DeepL (B8, 03.12.2026) misread the label; written by hand in the workplace lab's terms."
+    "text": "„{event}“ jetzt an {sessions, plural, one {die # laufende Sitzung} other {# laufende Sitzungen}} dieser Klasse senden und für Lernende ohne laufende Sitzung aufbewahren?",
+    "source": "b0feb2eb7def2a8e",
+    "why": "ICU plurals; DeepL split the plural branches wrongly (\"#e\", \"#a\"), so written by hand with the workplace lab's terms."
+  },
+  "lab.workplaceClass.copies": {
+    "text": "{count, plural, one {# Kopie} other {# Kopien}}",
+    "source": "f8c3b13bf5eb7e25",
+    "why": "ICU plurals; DeepL split the plural branches wrongly (\"#e\", \"#a\"), so written by hand with the workplace lab's terms."
   },
   "lab.workplaceClass.eventsHint": {
-    "text": "Senden Sie eines der Ereignisse des Szenarios an alle laufenden Arbeitsplatz-Sitzungen dieser Klasse zugleich, z. B. eine neue Mail. Jetzt laufen {sessions} Sitzungen.",
-    "source": "7602e805163054c5",
-    "why": "DeepL (B8, 03.12.2026) lost the workplace lab's term or the portal's roles; the hand text before it is kept."
+    "text": "Senden Sie eines der Ereignisse des Szenarios an alle laufenden Arbeitsplatz-Sitzungen dieser Klasse zugleich, z. B. eine neue Mail. {sessions, plural, =0 {Gerade läuft keine Sitzung.} one {Gerade läuft # Sitzung.} other {Gerade laufen # Sitzungen.}}",
+    "source": "9dab199eada58ce4",
+    "why": "ICU plurals; DeepL split the plural branches wrongly (\"#e\", \"#a\"), so written by hand with the workplace lab's terms."
   },
   "lab.workplaceClass.outcome.already_queued": {
     "text": "wartet bereits",
     "source": "1e393d056be2ca0f",
     "why": "DeepL (B8, 03.12.2026) misread the label; written by hand in the workplace lab's terms."
+  },
+  "lab.workplaceClass.passed": {
+    "text": "{passed} von {total, plural, one {# Prüfung} other {# Prüfungen}} bestanden",
+    "source": "18cbc96a51079911",
+    "why": "ICU plurals; DeepL split the plural branches wrongly (\"#e\", \"#a\"), so written by hand with the workplace lab's terms."
   },
   "lab.workplaceClass.queueHint": {
     "text": "Sie bekommen es direkt nach dem Start ihrer nächsten Sitzung. Es wartet bis zu 7 Tage; Sie können es im Verlauf der lernenden Person zurückziehen.",
@@ -3958,6 +3973,11 @@
     "text": "Ereignisse, zuletzt aus einer Sitzung der Klasse gelesen: {at}.",
     "source": "9afec1e79f6caae3",
     "why": "DeepL (B8, 03.12.2026) misread the label; written by hand in the workplace lab's terms."
+  },
+  "lab.workplaceClass.sessions": {
+    "text": "{count, plural, one {# Sitzung läuft} other {# Sitzungen laufen}}",
+    "source": "3f2f81578a9690f1",
+    "why": "ICU plurals; DeepL split the plural branches wrongly (\"#e\", \"#a\"), so written by hand with the workplace lab's terms."
   },
   "lab.workplaceClass.title": {
     "text": "Arbeitsplatz-Labor der Klasse",

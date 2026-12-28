@@ -125,6 +125,23 @@ export function dialog(title, content, actions) {
   return d;
 }
 
+/**
+ * A question to confirm, in the page's own dialog: the browser's confirm() is suppressed in embedded
+ * browsers and looks foreign. Resolves true on the confirm button, false on cancel or Escape.
+ */
+export function confirmDialog(title, text, { confirm, cancel, danger = false }) {
+  return new Promise((resolve) => {
+    let answer = false;
+    const button = (cls, label, value) =>
+      h("button", { type: "button", class: cls, onclick: () => ((answer = value), d.close()) }, label);
+    const d = dialog(title, h("p", {}, text), [
+      button("ghost", cancel, false),
+      button(danger ? "danger" : "primary", confirm, true),
+    ]);
+    d.addEventListener("close", () => resolve(answer));
+  });
+}
+
 export const when = (iso, lang, zone) =>
   new Intl.DateTimeFormat(lang === "en" ? "en-GB" : "de-DE", {
     timeZone: zone,
