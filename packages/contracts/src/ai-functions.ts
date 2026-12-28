@@ -1,3 +1,4 @@
+// The AI functions an organisation can switch and the information about them: their services, purpose and data.
 import { z } from "zod";
 import type { AiPurpose, AiVendor } from "./ai-connections";
 
@@ -82,17 +83,22 @@ export const informServices = [
   "synthesia",
   "bfl",
   "openai",
+  "gemini_image",
+  "firefly",
   "deepl",
   "msteams",
   "slack",
 ] as const;
 export type InformService = (typeof informServices)[number];
+/** The services' names as the information about AI functions shows them. */
 export const informServiceNames: Record<InformService, string> = {
   liveavatar: "HeyGen LiveAvatar",
   heygen: "HeyGen",
   synthesia: "Synthesia",
   bfl: "Black Forest Labs (FLUX)",
   openai: "OpenAI (GPT Image)",
+  gemini_image: "Google Gemini (Nano Banana)",
+  firefly: "Adobe Firefly",
   deepl: "DeepL",
   msteams: "Microsoft Teams",
   slack: "Slack",
@@ -271,7 +277,7 @@ export const aiSystemCards = [
     assesses: false,
     data: ["media_input"],
     purposes: ["speech.narration"],
-    services: ["heygen", "synthesia", "bfl", "openai", "deepl"],
+    services: ["heygen", "synthesia", "bfl", "openai", "gemini_image", "firefly", "deepl"],
   },
   {
     // The workplace lab's AI agent (ADR 0550): runs on the course's organisation's AI, only in a session the

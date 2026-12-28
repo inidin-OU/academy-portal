@@ -309,6 +309,84 @@ export default {
     openaiAbout: "Kursbilder von einer KI mit OpenAI GPT Image: setzt ausführliche Beschreibungen sehr genau um.",
     openaiWhere:
       "Auf der OpenAI-Plattform (platform.openai.com): API keys → geheimen Schlüssel erstellen. Für Bilder kann eine verifizierte Organisation nötig sein.",
+    gemini_imageAbout:
+      "Kursbilder, von KI gemacht mit Googles Gemini-Bildmodellen („Nano Banana“): stark bei detailreichen Szenen und lesbarem Text im Bild.",
+    gemini_imageWhere:
+      "In Google AI Studio (aistudio.google.com/apikey): Schlüssel in einem Google-Cloud-Projekt mit aktivierter Abrechnung erstellen und auf die Gemini API beschränken.",
+    fireflyAbout:
+      "Kursbilder, von KI gemacht mit Adobe Firefly, trainiert mit Inhalten, die Adobe nutzen darf; jedes Bild trägt Adobes Content Credentials.",
+    fireflyWhere:
+      "In der Adobe Developer Console: Ihr Projekt mit der Firefly API → OAuth Server-to-Server → Client Secret. Die Client-ID tragen Sie oben ein.",
+    pictures: {
+      model: "Modell",
+      modelHint: "Lässt sich später ändern, ohne den Schlüssel erneut einzugeben.",
+      clientId: "Client-ID",
+      secret: "Client Secret",
+      price: "Preis pro Bild (€)",
+      priceHint: "Was ein Bild Ihre Organisation nach Ihrem Adobe-Vertrag kostet.",
+      guideTitle: "So richten Sie {name} ein",
+      guideIntro:
+        "Richten Sie Konto und Vertrag beim Anbieter im Namen Ihrer Organisation ein und fügen Sie den Schlüssel selbst hier ein; geben Sie ihn nicht weiter. Bezeichnungen in den Konsolen der Anbieter können sich ändern.",
+      steps: {
+        account: "Konto",
+        key: "Schlüssel",
+        region: "Speicherort der Daten",
+        cost: "Kosten",
+        dpa: "Auftragsverarbeitungsvertrag",
+      },
+      bfl: {
+        account:
+          "Legen Sie unter dashboard.bfl.ai ein Konto für Ihre Organisation an und kaufen Sie Guthaben (1 Credit = 0,01 $).",
+        key: "Erstellen Sie unter API keys einen Schlüssel, kopieren Sie ihn und fügen Sie ihn unten ein.",
+        region:
+          "Die Academy nutzt den EU-Endpunkt von Black Forest Labs (api.eu.bfl.ai); Anfragen werden in der EU verarbeitet.",
+        cost: "Abgerechnet pro Megapixel; ein 16:9-Bild der Academy zählt als 2 Megapixel: FLUX.2 [pro] etwa 0,05 €, [max] und [flex] etwa 0,10 €, [klein] etwa 0,02 €. Die Bilder tragen Content Credentials von Black Forest Labs.",
+        dpa: "Die Bedingungen zur Auftragsverarbeitung sind Teil der Bedingungen der BFL API (bfl.ai/legal); legen Sie sie zu Ihren Unterlagen.",
+      },
+      openai: {
+        account:
+          "Legen Sie unter platform.openai.com eine Organisation an und laden Sie unter Settings → Billing Guthaben auf; für GPT Image kann eine verifizierte Organisation nötig sein.",
+        key: "Erstellen Sie in einem eigenen Projekt für die Academy unter API keys einen Schlüssel, kopieren Sie ihn und fügen Sie ihn unten ein.",
+        region: "OpenAI verarbeitet Anfragen standardmäßig auch außerhalb der EU.",
+        cost: "Pro Bild in der gewählten Qualität: niedrig etwa 0,02 €, mittel etwa 0,07 €, hoch etwa 0,25 €. Ist OpenAI verbunden, prüft seine kostenlose Moderation auch die Bilder der anderen Generatoren.",
+        dpa: "Schließen Sie das Data Processing Addendum unter openai.com/policies/data-processing-addendum über das dort verlinkte Formular ab.",
+      },
+      gemini_image: {
+        account:
+          "Melden Sie sich unter aistudio.google.com mit einem Google-Konto Ihrer Organisation an und aktivieren Sie die Abrechnung für ein Google-Cloud-Projekt: Die Bildmodelle haben keine kostenlose Stufe, und in der EU dürfen nur kostenpflichtige Dienste genutzt werden.",
+        key: "Erstellen Sie unter Get API key einen Schlüssel in diesem Projekt, beschränken Sie ihn auf die Gemini API, kopieren Sie ihn und fügen Sie ihn unten ein.",
+        region:
+          "Die Gemini API bietet keine Wahl der Region; Anfragen können außerhalb der EU verarbeitet werden. Jedes Bild trägt Googles unsichtbares SynthID-Wasserzeichen.",
+        cost: "Pro 16:9-Bild nach Googles Preisliste: Nano Banana Pro etwa 0,14 €, Nano Banana 3 etwa 0,06 €, Nano Banana 2 etwa 0,11 €, Nano Banana 2 Lite etwa 0,04 €.",
+        dpa: "Für die kostenpflichtige Nutzung gelten die Gemini-API-Bedingungen mit Googles Auftragsverarbeitungsbedingungen; Google nutzt Prompts und Bilder bezahlter Nutzung nicht zur Verbesserung seiner Produkte.",
+      },
+      firefly: {
+        account:
+          "Adobe lizenziert Firefly Services per Vertrag. Wird die Firefly API in der Adobe Developer Console nicht angeboten, fragen Sie Ihren Ansprechpartner bei Adobe.",
+        key: "Legen Sie in der Adobe Developer Console (developer.adobe.com/console) ein Projekt an, fügen Sie die Firefly API mit „OAuth Server-to-Server“ hinzu und kopieren Sie Client-ID und Client Secret („Retrieve client secret“) in die Felder unten.",
+        region:
+          "Adobe verarbeitet Anfragen in seiner eigenen Cloud; wo, regelt Ihr Vertrag mit Adobe. Jedes Bild trägt Adobes Content Credentials, die die Academy beibehält.",
+        cost: "Adobe veröffentlicht keinen Preis pro Bild: Tragen Sie ein, was ein Bild Ihre Organisation nach ihrem Vertrag kostet.",
+        dpa: "Die Bedingungen zur Auftragsverarbeitung sind Teil Ihres Vertrags mit Adobe; legen Sie sie zu Ihren Unterlagen.",
+      },
+      order: {
+        title: "Reihenfolge der Bildgeneratoren",
+        intro:
+          "Welcher verbundene Generator ein Bild zuerst macht. Fotos und Titelbilder folgen der einen Liste, Illustrationen und Diagramme der anderen; ein Generator, der in einer Liste fehlt, wird für diese Art nicht genutzt. Ohne eigene Reihenfolge gilt die der Plattform.",
+        photo: "Fotos und Titelbilder",
+        drawing: "Illustrationen und Diagramme",
+        own: "Es gilt die eigene Reihenfolge Ihrer Organisation.",
+        platform: "Es gilt die Reihenfolge der Plattform.",
+        notConnected: "nicht verbunden",
+        up: "Nach oben",
+        down: "Nach unten",
+        remove: "Entfernen",
+        add: "{provider} hinzufügen",
+        save: "Reihenfolge speichern",
+        follow: "Reihenfolge der Plattform nutzen",
+        saved: "Reihenfolge gespeichert.",
+      },
+    },
     pexelsAbout:
       "Kostenlose Fotos für Kurs-Titelbilder von Pexels. Das gewählte Foto wird heruntergeladen; der Fotograf wird unter dem Titelbild genannt.",
     pexelsWhere: "Kostenlos unter pexels.com/api: API-Schlüssel anfordern.",

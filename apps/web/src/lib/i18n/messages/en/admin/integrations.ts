@@ -286,6 +286,83 @@ export default {
     openaiAbout: "Course pictures made by AI with OpenAI GPT Image: follows detailed descriptions closely.",
     openaiWhere:
       "In the OpenAI platform (platform.openai.com): API keys → create a secret key. Image generation may need a verified organisation.",
+    gemini_imageAbout:
+      "Course pictures made by AI with Google's Gemini image models (“Nano Banana”): strong at detailed scenes and legible text in pictures.",
+    gemini_imageWhere:
+      "In Google AI Studio (aistudio.google.com/apikey): create a key in a Google Cloud project with billing enabled and restrict it to the Gemini API.",
+    fireflyAbout:
+      "Course pictures made by AI with Adobe Firefly, trained on content Adobe is licensed to use; each picture carries Adobe's Content Credentials.",
+    fireflyWhere:
+      "In the Adobe Developer Console: your Firefly API project → OAuth Server-to-Server → client secret. Enter the client ID above.",
+    pictures: {
+      model: "Model",
+      modelHint: "Can be changed later without entering the key again.",
+      clientId: "Client ID",
+      secret: "Client secret",
+      price: "Price per picture (€)",
+      priceHint: "What one picture costs your organisation under its Adobe contract.",
+      guideTitle: "How to set up {name}",
+      guideIntro:
+        "Set up the account and contract with the provider on behalf of your organisation and paste the key here yourself; don't pass it on. Labels in the providers' consoles may change.",
+      steps: {
+        account: "Account",
+        key: "Key",
+        region: "Data location",
+        cost: "Costs",
+        dpa: "Data processing agreement",
+      },
+      bfl: {
+        account: "Create an account for your organisation at dashboard.bfl.ai and buy credits (1 credit = 0.01 $).",
+        key: "Under API keys, create a key, copy it and paste it below.",
+        region:
+          "The Academy uses the EU endpoint of Black Forest Labs (api.eu.bfl.ai), so requests are processed in the EU.",
+        cost: "Billed per megapixel; one 16:9 picture of the Academy counts as 2 megapixels: FLUX.2 [pro] about 0.05 €, [max] and [flex] about 0.10 €, [klein] about 0.02 €. Pictures come with Content Credentials of Black Forest Labs.",
+        dpa: "The data processing terms are part of the terms of the BFL API (bfl.ai/legal); file them with your records.",
+      },
+      openai: {
+        account:
+          "Create an organisation at platform.openai.com and add credit under Settings → Billing; GPT Image may need a verified organisation.",
+        key: "In a project of its own for the Academy, create a key under API keys, copy it and paste it below.",
+        region: "By default, OpenAI also processes requests outside the EU.",
+        cost: "Per picture at the chosen quality: low about 0.02 €, medium about 0.07 €, high about 0.25 €. With OpenAI connected, its free moderation also checks the pictures of the other generators.",
+        dpa: "Conclude the Data Processing Addendum at openai.com/policies/data-processing-addendum using the form linked there.",
+      },
+      gemini_image: {
+        account:
+          "Sign in at aistudio.google.com with a Google account of your organisation and enable billing for a Google Cloud project: the image models have no free tier, and in the EU only paid services may be used.",
+        key: "Under Get API key, create a key in that project, restrict it to the Gemini API, copy it and paste it below.",
+        region:
+          "The Gemini API offers no choice of region; requests may be processed outside the EU. Every picture carries Google's invisible SynthID watermark.",
+        cost: "Per 16:9 picture after Google's price list: Nano Banana Pro about 0.14 €, Nano Banana 3 about 0.06 €, Nano Banana 2 about 0.11 €, Nano Banana 2 Lite about 0.04 €.",
+        dpa: "Paid use is governed by the Gemini API terms together with Google's data processing addendum; Google doesn't use prompts or pictures of paid use to improve its products.",
+      },
+      firefly: {
+        account:
+          "Adobe licenses Firefly Services by contract. If the Firefly API isn't offered in the Adobe Developer Console, ask your Adobe contact.",
+        key: "In the Adobe Developer Console (developer.adobe.com/console), create a project, add the Firefly API with “OAuth Server-to-Server”, then copy the client ID and the client secret (“Retrieve client secret”) into the fields below.",
+        region:
+          "Adobe processes requests in its own cloud; your contract with Adobe says where. Every picture carries Adobe's Content Credentials, which the Academy keeps.",
+        cost: "Adobe publishes no price per picture: enter what one picture costs your organisation under its contract.",
+        dpa: "The data processing terms are part of your contract with Adobe; file them with your records.",
+      },
+      order: {
+        title: "Order of the picture generators",
+        intro:
+          "Which connected generator makes a picture first. Photographs and covers follow one list, illustrations and diagrams the other; a generator that isn't in a list isn't used for that kind. Without an order of your own, the platform's applies.",
+        photo: "Photographs and covers",
+        drawing: "Illustrations and diagrams",
+        own: "Your organisation's own order applies.",
+        platform: "The platform's order applies.",
+        notConnected: "not connected",
+        up: "Up",
+        down: "Down",
+        remove: "Remove",
+        add: "Add {provider}",
+        save: "Save order",
+        follow: "Use the platform's order",
+        saved: "Order saved.",
+      },
+    },
     pexelsAbout:
       "Free photos for course covers from Pexels. The chosen photo is downloaded; the photographer is credited under the cover.",
     pexelsWhere: "Free at pexels.com/api: request an API key (no cost).",

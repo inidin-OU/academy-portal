@@ -94,7 +94,15 @@ beforeAll(async () => {
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
   // The fake library runs here: the media proxy may fetch from it (tests only).
   ctx = await createTestApp({
-    images: { bflUrl: base, openaiUrl: base, pexelsUrl: base, pixabayUrl: base },
+    images: {
+      bflUrl: base,
+      openaiUrl: base,
+      pexelsUrl: base,
+      pixabayUrl: base,
+      geminiUrl: base,
+      fireflyUrl: base,
+      adobeImsUrl: base,
+    },
     mediaProxy: { hosts: ["127.0.0.1"], allowHttp: true, allowPrivate: true },
   });
 }, 60_000);
@@ -208,7 +216,7 @@ describe("course pictures", () => {
       prompt: "Studierende an Laptops in einem hellen Seminarraum",
     });
     expect(draft.statusCode).toBe(200);
-    expect(draft.json().generator).toBe("FLUX.2");
+    expect(draft.json().generator).toBe("FLUX.2 [pro]");
     const sent = JSON.parse(seen.filter((r) => r.url === "/v1/flux-2-pro").at(-1)!.body);
     expect(sent).toMatchObject({ width: 1536, height: 864, output_format: "jpeg" });
     expect(sent.prompt).toContain("Studierende an Laptops in einem hellen Seminarraum");
@@ -237,6 +245,6 @@ describe("course pictures", () => {
       await call(owner, "POST", `/v1/courses/${course.id}/cover/draft`, { generator: again.generator })
     ).json().course;
     expect(taken.coverUrl).toBe(again.draftUrl);
-    expect(taken.coverCredit).toEqual({ source: "ai", generator: "GPT Image" });
+    expect(taken.coverCredit).toEqual({ source: "ai", generator: "OpenAI GPT Image" });
   });
 });

@@ -16,6 +16,7 @@ import { synthesiaEventIds, verifySynthesia } from "../../integrations/synthesia
 import { credentials } from "../../integrations/settings.js";
 import type { IntegrationContext, IntegrationDeps, PermissionGuard } from "./routes/context.js";
 import { registerIntegrationKeys, registerIntegrationList } from "./routes/keys.js";
+import { registerPictureOrder } from "./routes/picture-order.js";
 import { registerAvatarJobs } from "./routes/jobs.js";
 
 /** AI connections: several vendors and models per purpose (ADR 0109). */
@@ -124,6 +125,7 @@ export async function integrationRoutes(
   // Keys (Admin → Integrations).
   registerIntegrationList(app, ctx);
   registerIntegrationKeys(app, ctx);
+  registerPictureOrder(app, ctx);
   await registerProviderWebhooks(app, ctx);
   // Jobs (Studio → AI avatars).
   registerAvatarJobs(app, ctx);

@@ -373,6 +373,7 @@ export default {
       course_renamed: "Cambió el nombre de un curso",
       integration_connected: "Conectó un servicio",
       integration_disconnected: "Desconectó un servicio",
+      integration_picture_order: "Cambió el orden de los generadores de imágenes",
       live_tutor_updated: "Cambió el tutor en directo de un curso",
       order_paid: "Se compró un curso",
       order_refunded: "Se reembolsó una compra",

@@ -103,7 +103,15 @@ beforeAll(async () => {
     liveAvatarUrl: base,
     workers: 0,
   };
-  const images = { bflUrl: base, openaiUrl: base, pexelsUrl: base, pixabayUrl: base };
+  const images = {
+    bflUrl: base,
+    openaiUrl: base,
+    pexelsUrl: base,
+    pixabayUrl: base,
+    geminiUrl: base,
+    fireflyUrl: base,
+    adobeImsUrl: base,
+  };
   ctx = await createTestApp({ aiVideo, images });
   const config = { ...loadConfig(), logLevel: "silent" as const, aiVideo };
   runner = new AvatarJobRunner({
