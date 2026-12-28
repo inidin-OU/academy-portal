@@ -37,6 +37,7 @@ import {
 } from "../../../kits/store.js";
 import { archiveTopic } from "../../../kits/topic-changes.js";
 import { IdParams, KeyParams, type KitRouteContext } from "./context.js";
+import { warnIgnored } from "../../../logging/ignored.js";
 
 /** Registers the routes of the area's topics: list, estimate, create, read, change, archive, delete, competencies. */
 export function registerKitTopics(app: FastifyInstance, ctx: KitRouteContext) {
@@ -50,7 +51,13 @@ export function registerKitTopics(app: FastifyInstance, ctx: KitRouteContext) {
    * be told.
    */
   app.get(`${p}/estimate`, side.read, async (req): Promise<{ estimate: KitBlockEstimate | null }> => ({
-    estimate: deps.estimate ? await deps.estimate(scope.owner(req)).catch(() => null) : null,
+    estimate: deps.estimate
+      ? await deps
+          .estimate(scope.owner(req))
+          .catch(
+            warnIgnored("kits.block-estimate", "the block estimate can't be counted now: the page shows none", null),
+          )
+      : null,
   }));
 
   app.post(`${p}`, side.write, async (req, reply) => {

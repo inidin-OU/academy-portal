@@ -41,6 +41,7 @@ import { knowledgeTurn, ownMeta, ownSource } from "./knowledge-sources.js";
 import { IdParams, MAX_MESSAGES, sourceMeta, type Material, type MessageRow } from "./messages.js";
 import { coverageBlock, languageBlock, partnerBlock, VOICE_TURN } from "./prompts.js";
 import { streamAnswer } from "./turn-stream.js";
+import { debugIgnored } from "../../logging/ignored.js";
 
 export type SendBody = z.output<typeof SendMentorMessageRequest>;
 
@@ -291,7 +292,7 @@ export function messageTurnRoutes(app: FastifyInstance, c: MentorContext) {
       const setup = await setUpTurn(t, at, prepared, draft);
       await streamAnswer(t, prepared, setup, openStream(reply));
     } finally {
-      await c.redis.del(lockKey).catch(() => {});
+      await c.redis.del(lockKey).catch(debugIgnored("mentor.lock-release", "the turn's lock runs out by itself"));
     }
   });
 }

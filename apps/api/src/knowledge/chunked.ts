@@ -1,3 +1,4 @@
+// Large knowledge files sent in parts: announced, taken part by part, and put together for the intake.
 import { createHash, randomUUID } from "node:crypto";
 import { createReadStream, createWriteStream } from "node:fs";
 import { mkdir, rm, stat, truncate, writeFile } from "node:fs/promises";
@@ -14,6 +15,7 @@ import { intakeDir, type KnowledgeIntake } from "./intake.js";
 import { tenantDaySql } from "../time/customer.js";
 import { knowledgeLimits } from "./limits.js";
 import { readable, receiveSaved } from "./receive.js";
+import { debugIgnored } from "../logging/ignored.js";
 
 /**
  * A file sent in parts (ADR 0475), by a person's upload or a connector, each under its own sign-in
@@ -88,10 +90,15 @@ export async function startParts(deps: Deps, doc: Doc, file: { size: number; sha
   await roomFor(deps, doc, ext);
   const before = await rowOf(deps.sql, doc);
   if (before && before.node === NODE && Number(before.size) === file.size && before.sha256 === file.sha256) {
-    const on = await stat(before.path).catch(() => null);
+    const on = await stat(before.path).catch(
+      debugIgnored("knowledge.chunk-stat", "a part file that is gone is written again", null),
+    );
     if (on) return state(before);
   }
-  if (before) await rm(before.path, { force: true }).catch(() => {});
+  if (before)
+    await rm(before.path, { force: true }).catch(
+      debugIgnored("knowledge.chunk-remove", "an old part file that can't be removed is swept at the next start"),
+    );
   const dir = intakeDir();
   await mkdir(dir, { recursive: true, mode: 0o700 });
   const path = join(dir, `parts-${randomUUID()}`);

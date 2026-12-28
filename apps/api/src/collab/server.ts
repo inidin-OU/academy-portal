@@ -1,3 +1,4 @@
+// The collaborative editing server: Yjs documents shared over WebSockets, kept in step across nodes through Redis.
 import { randomUUID } from "node:crypto";
 import type { Redis } from "ioredis";
 import type { WebSocket } from "ws";
@@ -9,6 +10,7 @@ import * as decoding from "lib0/decoding";
 import { COLLAB_MSG_AWARENESS, COLLAB_MSG_SYNC, LAB_COLLAB_FILES, LabFiles, type HubRole } from "@academy/contracts";
 import { asSystem, withTenant, type Sql } from "../db/client.js";
 import { appendEvent } from "../events/outbox.js";
+import { debugIgnored, warnIgnored } from "../logging/ignored.js";
 
 interface Logger {
   error(obj: unknown, msg?: string): void;
@@ -95,7 +97,15 @@ export class CollabServer {
       const name = ch.toString();
       if (!name.startsWith("collab:")) return;
       const live = this.docs.get(name.slice("collab:".length));
-      if (live) void live.then((d) => this.onNodeMessage(d, msg)).catch(() => {});
+      if (live)
+        void live
+          .then((d) => this.onNodeMessage(d, msg))
+          .catch(
+            warnIgnored(
+              "collab.node-message",
+              "another node's update couldn't be applied: the document's clients resync on their next change",
+            ),
+          );
     });
   }
 
@@ -150,7 +160,9 @@ export class CollabServer {
   }
 
   private async closeLocal(docId: string, code: number): Promise<void> {
-    const live = await this.docs.get(docId)?.catch(() => undefined);
+    const live = await this.docs
+      .get(docId)
+      ?.catch(debugIgnored("collab.close-unopened", "a document that failed to open has nothing to close"));
     if (!live) return;
     for (const c of live.conns.values())
       c.socket.close(code, code === COLLAB_REAUTHORIZE ? "access changed" : "document closed");
@@ -160,7 +172,9 @@ export class CollabServer {
   async shutdown(): Promise<void> {
     // A copy: the map changes while the loop waits.
     for (const p of Array.from(this.docs.values())) {
-      const live = await p.catch(() => undefined);
+      const live = await p.catch(
+        debugIgnored("collab.shutdown-unopened", "a document that failed to open has nothing to write at shutdown"),
+      );
       if (!live) continue;
       for (const c of live.conns.values()) c.socket.close(1001, "server shutting down");
       await this.unload(live, true);
@@ -452,7 +466,14 @@ export class CollabServer {
     // Someone reconnected while we were writing: keep the document.
     if (live.conns.size > 0) return;
     this.docs.delete(live.id);
-    await this.deps.sub.unsubscribe(channel(live.id)).catch(() => {});
+    await this.deps.sub
+      .unsubscribe(channel(live.id))
+      .catch(
+        debugIgnored(
+          "collab.unsubscribe",
+          "unsubscribing fails once Redis is gone; the channel ends with the connection",
+        ),
+      );
     live.awareness.destroy();
     live.doc.destroy();
   }

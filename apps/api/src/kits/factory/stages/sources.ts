@@ -5,6 +5,7 @@ import { describeSource, vetSource } from "../../scout.js";
 import { admitted, approveSource } from "../../sources.js";
 import type { FactoryHost } from "../host.js";
 import { type JobRow, SOURCE_CHARS } from "../types.js";
+import { debugIgnored } from "../../../logging/ignored.js";
 
 /**
  * Reads pages for the job, only sources in the register (ADR 0228). Pages a person gave when
@@ -74,7 +75,9 @@ export async function readSources(
   job.state.sources ??= {};
   for (const url of urls) {
     if (url in job.state.sources) continue;
-    const page = await f.deps.read(url, language).catch(() => null);
+    const page = await f.deps
+      .read(url, language)
+      .catch(debugIgnored("kits.page-read", "a page that can't be read is left out", null));
     const named = page ? { url, title: page.title, trust: page.trust, license: page.license } : null;
     if (named) await approveRead(f, job, named, given);
     // A page the writer named that isn't in the register yet: the source agent checks it first.

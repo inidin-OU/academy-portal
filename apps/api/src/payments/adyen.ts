@@ -7,6 +7,7 @@
  * balance platform webhooks over the raw body in a header. Idempotency keys go with every create.
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { unreadBody } from "../logging/ignored.js";
 
 /** The platform's Adyen account: its merchant and balance platform, the three keys and the APIs' addresses. */
 export interface AdyenConfig {
@@ -93,7 +94,7 @@ async function call(
     body: body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(20_000),
   });
-  const out = (await res.json().catch(() => ({}))) as Obj;
+  const out = (await res.json().catch(unreadBody("payments.adyen", {}))) as Obj;
   if (!res.ok) {
     const detail = Array.isArray(out.invalidFields)
       ? `: ${out.invalidFields.map((f: Obj) => `${f.name} ${f.message}`).join("; ")}`

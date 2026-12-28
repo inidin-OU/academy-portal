@@ -1,3 +1,4 @@
+// The silence limits of a streamed AI answer (ADR 0544): a model that stays silent too long is given up.
 import type { AiVendor } from "@academy/contracts";
 import type { JsonRequest, JsonResult, LlmProvider, RawCitation, TutorRequest, TutorResult } from "./provider.js";
 import type { Sql } from "../db/client.js";
@@ -91,6 +92,7 @@ function watch<E extends Error>() {
   let struck: E | null = null;
   let fail: (err: E) => void = () => {};
   const expired = new Promise<never>((_, reject) => (fail = reject));
+  // swallow-ok: the limit's promise only marks a rejection as handled; race() passes it on
   expired.catch(() => {});
   return {
     guard,
@@ -110,6 +112,7 @@ function watch<E extends Error>() {
     },
     /** The call under the watch: its own result, or the limit that struck (also when the provider doesn't listen to its signal). */
     async race<T>(running: Promise<T>): Promise<T> {
+      // swallow-ok: the call's promise only marks a rejection as handled; the race below passes it on
       running.catch(() => {});
       try {
         return await Promise.race([running, expired]);

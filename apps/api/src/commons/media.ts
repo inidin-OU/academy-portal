@@ -18,6 +18,7 @@ import { imageTypeOf } from "../storage/images.js";
 import type { ObjectStore } from "../storage/store.js";
 import { FETCH_AGENT } from "./fetch.js";
 import { outboundFetch } from "../integrations/http.js";
+import { debugIgnored } from "../logging/ignored.js";
 
 const folder = (tenantId: string, id: string) => `presentations/${tenantId}/${id}`;
 
@@ -355,7 +356,7 @@ async function download(url: string, base: string): Promise<Buffer | null> {
   const res = await outboundFetch(u, {
     headers: { "user-agent": FETCH_AGENT },
     signal: AbortSignal.timeout(20_000),
-  }).catch(() => null);
+  }).catch(debugIgnored("commons.media-fetch", "a picture that can't be fetched is left out", null));
   if (!res?.ok) return null;
   const bytes = Buffer.from(await res.arrayBuffer());
   return bytes.length <= 5 * 1024 * 1024 ? bytes : null;

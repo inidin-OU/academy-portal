@@ -15,6 +15,7 @@ import { creativeActor, withCreative, type CreativeActor } from "./access.js";
 import { loadArtifact } from "./artifact-access.js";
 import type { CreativeTextWorkers } from "./text-worker.js";
 import { resolveToken } from "../mcp/tokens.js";
+import { debugIgnored } from "../../logging/ignored.js";
 
 const Auth = z.object({ op: z.literal("auth"), ticket: z.uuid() });
 const Pull = z.object({ op: z.enum(["pull", "seen"]), vector: z.string().max(87_384).optional() });
@@ -290,7 +291,9 @@ export function registerTextSocket(
       if (c) {
         c.closed = true;
         connections.delete(c);
-        void redis.hdel(presenceKey(c.artifactId), c.id).catch(() => {});
+        void redis
+          .hdel(presenceKey(c.artifactId), c.id)
+          .catch(debugIgnored("creative.presence", "a presence entry runs out by itself"));
       }
     });
     socket.on("error", () => socket.close());

@@ -1,7 +1,9 @@
+// The workplace lab's queue of events: events planned for a class's copies, fired when each copy is ready.
 import { setTimeout as pause } from "node:timers/promises";
 import type { Sql, Tx } from "../db/client.js";
 import type { LabSessions, SessionRow } from "./sessions.js";
 import { fireWorkplaceEvent, WORKPLACE_NAME, workplaceEvents } from "./workplace-checks.js";
+import { warnIgnored } from "../logging/ignored.js";
 
 /**
  * Class events kept for a learner's next session (ADR 0557). A trainer's class event can wait for the copies whose
@@ -74,7 +76,13 @@ export async function fireQueuedEvents(
     if (i) await pause(opts.pauseMs ?? PAUSE_MS, undefined, { ref: false });
     const now = await sessions.active(session.projectId);
     if (now?.id !== session.id || now.status !== "running") return;
-    listed = await workplaceEvents(exec).catch(() => null);
+    listed = await workplaceEvents(exec).catch(
+      warnIgnored(
+        "labs.workplace-events",
+        "the workplace's events couldn't be read: the session's queue waits for the next look",
+        null,
+      ),
+    );
     if (listed?.ok) break;
   }
   if (!listed?.ok) return;

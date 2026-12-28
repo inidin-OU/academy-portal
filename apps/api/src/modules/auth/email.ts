@@ -31,6 +31,14 @@ import { notifyRecipients, type NoticeMember } from "../../compliance/recipients
 import { operatorSettings } from "../../operator/operator.js";
 import { platformStripe } from "../../premium/subscriptions.js";
 import { offerStripe } from "../../payments/offers-stripe.js";
+import { warnIgnored } from "../../logging/ignored.js";
+
+/** The operator's settings that can't be read: the contact configured for the platform holds. */
+const settingsUnread = warnIgnored(
+  "operator.settings",
+  "the operator's settings couldn't be read: the configured contact holds",
+  null,
+);
 
 interface Deps {
   sql: Sql;
@@ -384,7 +392,7 @@ function registerEmailConfirm(app: FastifyInstance, ctx: EmailCtx) {
     const fresh = (await loadAccount(sql, account.id))!;
     const locale = fresh.locale;
     // The old address hears of it, with whom to tell if it wasn't the person.
-    const contact = config.contact.email ?? (await operatorSettings(sql).catch(() => null))?.email ?? null;
+    const contact = config.contact.email ?? (await operatorSettings(sql).catch(settingsUnread))?.email ?? null;
     await mailer
       .send({
         ...renderMail("email_change_notice", locale, old, {

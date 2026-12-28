@@ -1,3 +1,4 @@
+// The remote sandbox: a lab run handed to a lab node through the database, waited for and its row removed.
 import WebSocket from "ws";
 import { nodeSocket } from "./node-tls.js";
 import type { LabLanguage } from "@academy/contracts";
@@ -5,6 +6,7 @@ import type { Sql } from "../db/client.js";
 import { makeTicket } from "./dispatch-ticket.js";
 import { poolLanguages, poolOf, queueExec, sweepExecs, terminalNode, type ExecRow } from "./nodes.js";
 import type { Sandbox, SandboxRequest, SandboxResult, TerminalRequest, TerminalSession } from "./sandbox.js";
+import { warnIgnored } from "../logging/ignored.js";
 
 /** How long an execution may wait for a node before the run counts as failed (and is retried). */
 const QUEUE_WAIT_MS = 60_000;
@@ -35,7 +37,9 @@ export class RemoteSandbox implements Sandbox {
     const { sql } = this.deps;
     if (Date.now() - this.lastSweep > 600_000) {
       this.lastSweep = Date.now();
-      void sweepExecs(sql).catch(() => {});
+      void sweepExecs(sql).catch(
+        warnIgnored("labs.exec-sweep", "the sweep of old remote runs failed: the next one tries again"),
+      );
     }
     const pool = await poolOf(sql, req.owner);
     const id = await queueExec(sql, pool, req);
@@ -56,7 +60,9 @@ export class RemoteSandbox implements Sandbox {
         await new Promise((resolve) => setTimeout(resolve, this.deps.pollMs ?? POLL_MS));
       }
     } finally {
-      await sql`delete from lab_execs where id = ${id}`.catch(() => {});
+      await sql`delete from lab_execs where id = ${id}`.catch(
+        warnIgnored("labs.exec-remove", "a finished remote run's row couldn't be removed: the sweep takes it"),
+      );
     }
   }
 

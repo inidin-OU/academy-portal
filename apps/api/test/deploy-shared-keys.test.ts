@@ -28,10 +28,10 @@ const KEY_A = Buffer.alloc(32, 1).toString("base64");
 const KEY_B = Buffer.alloc(32, 2).toString("base64");
 const KEY_C = Buffer.alloc(32, 3).toString("base64");
 
-/** update.sh's functions, without its main, beside its keys.sh (it sources that from its own folder). */
+/** update.sh's functions, without its main, beside its keys.sh and the other files it sources from its own folder. */
 function updateFunctions(dir: string) {
-  mkdirSync(join(dir, "deploy"), { recursive: true });
-  for (const f of ["keys.sh", "edge-tls.sh", "dump-notice.sh", "ui.sh"])
+  mkdirSync(join(dir, "deploy", "host-probe"), { recursive: true });
+  for (const f of ["keys.sh", "edge-tls.sh", "dump-notice.sh", "ui.sh", "host-probe/log-retention.sh"])
     copyFileSync(`${root}deploy/${f}`, join(dir, "deploy", f));
   writeFileSync(
     join(dir, "deploy", "update-functions.sh"),
@@ -400,8 +400,9 @@ describe("install.sh --db-setup: only the database's questions, the defaults fro
   function setUp() {
     const dir = mkdtempSync(join(tmpdir(), "db-setup-answers-"));
     mkdirSync(join(dir, "deploy", "db"), { recursive: true });
-    for (const f of ["deploy/answers.sh", "deploy/keys.sh", "deploy/edge-tls.sh", "deploy/db/ask.sh", "deploy/ui.sh"])
-      copyFileSync(`${root}${f}`, join(dir, f));
+    mkdirSync(join(dir, "deploy", "host-probe"), { recursive: true });
+    const parts = ["deploy/answers.sh", "deploy/keys.sh", "deploy/edge-tls.sh", "deploy/db/ask.sh", "deploy/ui.sh"];
+    for (const f of [...parts, "deploy/host-probe/log-retention.sh"]) copyFileSync(`${root}${f}`, join(dir, f));
     writeFileSync(join(dir, "install-functions.sh"), shellText(root, "install.sh").replace(/^main "\$@"\n?$/m, ""));
     // The setup itself stands in: it shows what it was given.
     writeFileSync(

@@ -1,8 +1,10 @@
+// An organisation's region for reading numbers (ADR 0507): read once in a while and kept per request or job.
 import type { FastifyInstance, RouteHandlerMethod } from "fastify";
 import { isSupportedCountry } from "libphonenumber-js/max";
 import { withTenant, type Sql } from "../db/client.js";
 import { HttpError } from "../errors.js";
 import { withRegion } from "./region-scope.js";
+import { warnIgnored } from "../logging/ignored.js";
 
 /**
  * The region an organisation's texts come from (ADR 0514), for reading numbers in them: the one in
@@ -57,7 +59,13 @@ export async function regionOf(sql: Sql, tenantId: string): Promise<string | nul
  */
 export async function inRegionOf<T>(sql: Sql, tenantId: string | null, fn: () => Promise<T>): Promise<T> {
   if (!tenantId) return fn();
-  const region = await regionOf(sql, tenantId).catch(() => null);
+  const region = await regionOf(sql, tenantId).catch(
+    warnIgnored(
+      "ai.region",
+      "the organisation's region couldn't be read: numbers are read by their shape (ADR 0507)",
+      null,
+    ),
+  );
   return withRegion(region, fn);
 }
 

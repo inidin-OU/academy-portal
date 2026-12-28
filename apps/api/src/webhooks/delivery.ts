@@ -1,3 +1,4 @@
+// Webhook delivery: signed events sent to an organisation's subscriptions, retried until they arrive.
 import { createHmac, randomBytes } from "node:crypto";
 import { lookup as dnsLookup, type LookupAddress } from "node:dns";
 import http from "node:http";
@@ -13,6 +14,7 @@ import type { Mailer } from "../mail/mailer.js";
 import { renderMail } from "../mail/templates.js";
 import { channelMessage, channelNames, slackBody, teamsBody } from "./channels.js";
 import { zoneOfTenant } from "../time/zones.js";
+import { debugIgnored } from "../logging/ignored.js";
 
 /** Field of the encrypted signing secret (`webhook_subscriptions.secret`). */
 export const F_WEBHOOK_SECRET = "webhook_subscriptions.secret";
@@ -209,7 +211,9 @@ export class WebhookDispatcher {
   async stop(): Promise<void> {
     this.stopped = true;
     clearTimeout(this.timer);
-    await this.inFlight.catch(() => {});
+    await this.inFlight.catch(
+      debugIgnored("webhooks.stop", "stopping waits for the round at work; its failure was said by the round"),
+    );
   }
 
   /** Sends up to 20 subscriptions' next due delivery; immediately drains further batches. */

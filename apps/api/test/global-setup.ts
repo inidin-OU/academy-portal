@@ -71,11 +71,21 @@ export default async function setup() {
   const consoleAi = await readFile(fileURLToPath(new URL("./console-ai.sql", import.meta.url)), "utf8");
   // The console's log of total AI outages and the portal's report into it (ADR 0547).
   const consoleOutages = await readFile(fileURLToPath(new URL("./console-ai-outages.sql", import.meta.url)), "utf8");
+  // The console's store of error events and the portal's report into it (ADR 0667).
+  const consoleEvents = await readFile(fileURLToPath(new URL("./console-ops-events.sql", import.meta.url)), "utf8");
+  // The console's mail log and the portal's entries into it (ADR 0668); after the events, which it reports into.
+  const consoleMailLog = await readFile(fileURLToPath(new URL("./console-mail-log.sql", import.meta.url)), "utf8");
   // Locally the migrated schema is shared between worktrees (schema-template.ts); otherwise migrate here.
   const template = templatesOn()
     ? await templateName(
         migrationsDir(),
-        CONSOLE_STAND_INS + TEST_OPERATOR + consoleTickets + consoleAi + consoleOutages,
+        CONSOLE_STAND_INS +
+          TEST_OPERATOR +
+          consoleTickets +
+          consoleAi +
+          consoleOutages +
+          consoleEvents +
+          consoleMailLog,
       )
     : undefined;
   if (template && (await copyTemplate(DATABASE_URL, template))) {
@@ -95,6 +105,8 @@ export default async function setup() {
       await sql.unsafe(consoleTickets);
       await sql.unsafe(consoleAi);
       await sql.unsafe(consoleOutages);
+      await sql.unsafe(consoleEvents);
+      await sql.unsafe(consoleMailLog);
       await sql`select set_config('search_path', 'public, platform', false)`;
       // A complete operator (ADR 0269), so organisations can accept their contracts as in production;
       // operator.test.ts changes it and puts it back.

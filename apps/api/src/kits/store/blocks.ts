@@ -31,6 +31,7 @@ import { REVISION_FORMAT } from "../revision.js";
 import { unitResultViews } from "../unit-review.js";
 import { iso } from "./common.js";
 import { topicOf, competencyIds } from "./topics.js";
+import { warnIgnored } from "../../logging/ignored.js";
 
 // ── Blocks and versions ──
 
@@ -323,7 +324,12 @@ export async function approveVersion(sql: Sql, id: string, by: string | null, ac
     where id = ${id} and status = 'draft'
   `;
   // Into the module catalogue (ADR 0228); the register's upkeep catches up on what fails here.
-  await catalogVersion(sql, id).catch(() => undefined);
+  await catalogVersion(sql, id).catch(
+    warnIgnored(
+      "kits.catalog-version",
+      "a version couldn't go into the module catalogue: the register's upkeep catches up",
+    ),
+  );
 }
 
 /**

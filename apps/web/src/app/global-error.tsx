@@ -1,6 +1,9 @@
 "use client";
 
+// The error page when the portal's frame itself failed, in the browser's language; the error is reported (ADR 0669).
+import { useEffect } from "react";
 import Link from "next/link";
+import { reportPageError } from "@/components/error-reports";
 import en from "@/lib/i18n/messages/en/mascot";
 import de from "@/lib/i18n/messages/de/mascot";
 import fr from "@/lib/i18n/messages/fr/mascot";
@@ -20,10 +23,12 @@ const languageOf = (): keyof typeof TEXTS => {
 
 /**
  * When even the frame of the portal failed (ADR 0368): its own page, without the portal's
- * providers, so it shows the neutral figure with its oops pose, a retry and a way back.
+ * providers, so it shows the neutral figure with its oops pose, a retry and a way back. The error
+ * goes to the console's events store without a session, which the failed frame held (ADR 0669).
  */
-export default function GlobalError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
+export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   const lang = languageOf();
+  useEffect(() => reportPageError(error, window.location.pathname, {}, false), [error]);
   const t = TEXTS[lang].error;
   return (
     <html lang={lang}>

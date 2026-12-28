@@ -30,6 +30,7 @@ import {
   type SlotRow,
   type WorkspaceRow,
 } from "./shared.js";
+import { ignorePublishFailure } from "../../logging/ignored.js";
 
 /** The services the mentoring routes are registered with. */
 export interface MentoringDeps {
@@ -88,7 +89,7 @@ export function mentoringContext(
   const mentors = { preHandler: [app.authenticate, requirePermission("mentor")] };
 
   const inbox = (tenantId: string, userId: string, data: unknown) =>
-    hub.publish(topics.user(tenantId, userId), data).catch(() => {});
+    hub.publish(topics.user(tenantId, userId), data).catch(ignorePublishFailure);
 
   const told = (tenantId: string, b: Booking) =>
     void tellBooking({ sql, mailer, webOrigin }, tenantId, b).catch((err) =>

@@ -31,6 +31,7 @@ import { HttpError, notFound } from "../../errors.js";
 import { checkServerEndpoint } from "../../integrations/http.js";
 import { modelChecks } from "./checks.js";
 import type { AiSetupSide, Server } from "./shared.js";
+import { warnIgnored } from "../../logging/ignored.js";
 
 /** What the registration hands the AI set-up routes. */
 export interface AiSetupDeps {
@@ -124,7 +125,15 @@ export function aiSetupContext(deps: AiSetupDeps, side: AiSetupSide) {
   ): Promise<void> {
     if (c.vendor !== "mistral" || !voice) return;
     const own =
-      (await listVoices({ ...c, apiKey }).catch(() => null))?.voices.find((v) => v.id === voice)?.own ?? false;
+      (
+        await listVoices({ ...c, apiKey }).catch(
+          warnIgnored(
+            "ai.voices-list",
+            "Mistral's voice list couldn't be read: the connection's voice isn't checked against it",
+            null,
+          ),
+        )
+      )?.voices.find((v) => v.id === voice)?.own ?? false;
     await inScope(sql, scope, (tx) =>
       assertLikenessUsable(tx, [{ provider: "mistral", kind: "voice", externalId: voice }], () => own),
     );

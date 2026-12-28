@@ -19,6 +19,7 @@ import {
   type Marked,
 } from "./provenance-types.js";
 import { mayCarryC2pa, mediaType, withXmp } from "./provenance-xmp.js";
+import { warnIgnored } from "../logging/ignored.js";
 
 /**
  * Marks a file the AI made: the XMP label, then Content Credentials over the labelled file. A file
@@ -75,7 +76,9 @@ async function markLocally(
 ): Promise<Marked & { reason?: string }> {
   const type = mediaType(data);
   const signable = !!type && C2PA_TYPES.has(type);
-  const seen = await inspectCredentials(config, data).catch(() => null);
+  const seen = await inspectCredentials(config, data).catch(
+    warnIgnored("media.c2pa-inspect", "a file's content credentials couldn't be read: it counts as having none", null),
+  );
   if (seen && seen.state !== "none") {
     // Switched on (ADR 0385): taken in as the parent of the portal's own manifest, its manifest kept inside.
     const taken = signable && type ? await takeIn(config, data, type, AI_MEDIA_KINDS[info.kind]) : null;

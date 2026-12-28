@@ -38,6 +38,7 @@ import {
   type UploadMarked,
 } from "./provenance-types.js";
 import { mayCarryC2pa, mediaType } from "./provenance-xmp.js";
+import { debugIgnored, warnIgnored } from "../logging/ignored.js";
 
 // The parts' exports, under the names callers import from this module.
 export { markAiMedia, markHere } from "./provenance-ai-media.js";
@@ -102,7 +103,10 @@ export async function markAiStream(
     size += chunk.length;
     if (size > SIGNER_MAX_BYTES) {
       const dir = await mkdtemp(join(tmpdir(), "c2pa-large-"));
-      const gone = () => void rm(dir, { recursive: true, force: true }).catch(() => undefined);
+      const gone = () =>
+        void rm(dir, { recursive: true, force: true }).catch(
+          debugIgnored("files.temp-remove", "a temporary folder that can't be removed is left to the system's cleanup"),
+        );
       try {
         const path = join(dir, "in");
         await pipeline(
@@ -149,7 +153,9 @@ async function markPath(
   const type = mediaType(await headOf(path));
   requireSupportedFormat(config, { info: plan.info, mediaType: type, bytes });
   const production = (config.contentCredentials.mode ?? "test") === "production";
-  const seen = await inspectCredentialsFile(config, path).catch(() => null);
+  const seen = await inspectCredentialsFile(config, path).catch(
+    warnIgnored("media.c2pa-inspect", "a file's content credentials couldn't be read: it counts as having none", null),
+  );
   if (seen && seen.state !== "none")
     return passOnFile(config, { path, out }, plan.ai, { info: plan.info, type, bytes, seen });
   if (!plan.ai) return { signed: null, credentials: "none", came: seen, ai: false };
@@ -162,7 +168,9 @@ async function markPath(
       return { signed: out, credentials: "ours", came: seen, ai: true };
     } catch (err) {
       why = (err as Error).message;
-      await rm(out, { force: true }).catch(() => undefined);
+      await rm(out, { force: true }).catch(
+        debugIgnored("files.temp-remove", "a temporary file that can't be removed is left to the system's cleanup"),
+      );
       console.warn(`Content Credentials not added to a file on disk (${plan.info.kind}): ${why}`);
     }
   }
@@ -256,7 +264,16 @@ export const markDerivedFile = (
         originals.map(async (p) => ({
           path: p,
           type: mediaType(await headOf(p)) ?? "video/mp4",
-          signed: ((await inspectCredentialsFile(config, p).catch(() => null))?.state ?? "none") !== "none",
+          signed:
+            ((
+              await inspectCredentialsFile(config, p).catch(
+                warnIgnored(
+                  "media.c2pa-inspect",
+                  "a file's content credentials couldn't be read: it counts as having none",
+                  null,
+                ),
+              )
+            )?.state ?? "none") !== "none",
         })),
       );
       const [first, ...rest] = described;
@@ -302,7 +319,9 @@ export async function markUploadedMedia(
   const info: AiMediaInfo = { generator: "uploaded", kind: "upload" };
   requireSupportedFormat(config, { info, mediaType: type, bytes: data.length });
   const production = (config.contentCredentials.mode ?? "test") === "production";
-  const seen = await inspectCredentials(config, data).catch(() => null);
+  const seen = await inspectCredentials(config, data).catch(
+    warnIgnored("media.c2pa-inspect", "a file's content credentials couldn't be read: it counts as having none", null),
+  );
   if (seen && seen.state !== "none")
     return passOnUpload(config, data, upload.declaredAi, { info, type, bytes: data.length, seen });
   if (!upload.declaredAi)

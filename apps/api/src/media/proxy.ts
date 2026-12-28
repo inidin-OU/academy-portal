@@ -5,6 +5,7 @@ import type { Sql } from "../db/client.js";
 import { isPrivateAddress, outboundFetch } from "../integrations/http.js";
 import { readCappedResponse } from "../integrations/response-body.js";
 import { imageTypeOf } from "../storage/images.js";
+import { ignoreCancelFailure } from "../logging/ignored.js";
 
 /**
  * Providers' preview pictures and sounds through the API (ADR 0336, 0334): avatar
@@ -160,7 +161,7 @@ export async function fetchPreview(
   if ("ok" in reached) return reached;
   const { res } = reached;
   if (!res.ok || !res.body) {
-    await res.body?.cancel().catch(() => {});
+    await res.body?.cancel().catch(ignoreCancelFailure);
     return {
       ok: false,
       status: res.status === 404 || res.status === 410 ? 404 : 502,
@@ -193,7 +194,7 @@ async function followRedirects(
     }
     const location = [301, 302, 303, 307, 308].includes(res.status) ? res.headers.get("location") : null;
     if (!location) break;
-    await res.body?.cancel().catch(() => {});
+    await res.body?.cancel().catch(ignoreCancelFailure);
     if (hop >= MAX_REDIRECTS) return { ok: false, status: 502, reason: "too many redirects" };
     const next = allowedSource(new URL(location, url).toString(), opts);
     if (!next) return { ok: false, status: 502, reason: "redirected away from the provider" };

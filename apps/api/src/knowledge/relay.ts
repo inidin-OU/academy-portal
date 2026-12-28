@@ -1,3 +1,4 @@
+// The knowledge connectors' relay: calls to an organisation's connector and its answers, across API nodes.
 import { randomUUID } from "node:crypto";
 import type { Redis } from "ioredis";
 import {
@@ -9,6 +10,7 @@ import {
 } from "@academy/contracts";
 import { HttpError } from "../errors.js";
 import { connectorMessageForPeople } from "./connector-message.js";
+import { warnIgnored } from "../logging/ignored.js";
 
 /**
  * A channel answer that says no; carries the connector's error code. Its message reaches the person
@@ -142,7 +144,12 @@ export class ConnectorRelay {
     if (replyTo) {
       this.forwarded.delete(id);
       // Redis gone: the asking node's request times out instead of this process failing (ADR 0519).
-      this.publish(replyTo, { type: "res", id, ...outcome }).catch(() => undefined);
+      this.publish(replyTo, { type: "res", id, ...outcome }).catch(
+        warnIgnored(
+          "knowledge.relay-reply",
+          "a connector's answer couldn't go back: the asking node's request times out (ADR 0519)",
+        ),
+      );
       return;
     }
     this.settle({ type: "res", id, ...outcome });
@@ -153,7 +160,13 @@ export class ConnectorRelay {
     if (!conn) {
       const res: Envelope = { type: "res", id, ok: false, code: "internal", message: "the connector is not connected" };
       if (replyTo === this.nodeId) this.settle(res);
-      else this.publish(replyTo, res).catch(() => undefined);
+      else
+        this.publish(replyTo, res).catch(
+          warnIgnored(
+            "knowledge.relay-reply",
+            "a connector's answer couldn't go back: the asking node's request times out (ADR 0519)",
+          ),
+        );
       return;
     }
     if (replyTo !== this.nodeId) {

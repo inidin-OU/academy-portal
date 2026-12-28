@@ -1,7 +1,9 @@
+// Lab project states: a project's files saved encrypted in the store between sessions, and forgotten with it.
 import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
 import type { Kms } from "../crypto/kms.js";
 import type { Sql } from "../db/client.js";
 import type { ObjectStore } from "../storage/store.js";
+import { ignoreDeleteFailure } from "../logging/ignored.js";
 
 /**
  * Saved states of lab projects (ADR 0187). Each archive gets a key of its own (AES-256-GCM),
@@ -13,6 +15,7 @@ const prefixOf = (projectId: string) => `lab-states/${projectId}/`;
 /** The key service's scope: the organisation, or the platform for a platform account's project. */
 const scopeOf = (tenantId: string | null) => tenantId ?? "platform-accounts";
 
+/** A lab project's saved states: archives encrypted with their own key, kept in the store, opened and forgotten. */
 export class LabStates {
   constructor(private readonly deps: { sql: Sql; store: ObjectStore; kms: Kms }) {}
 
@@ -57,7 +60,7 @@ export class LabStates {
     const [row] = await this.deps.sql<
       { storageKey: string }[]
     >`delete from lab_project_states where id = ${stateId} returning storage_key`;
-    if (row) await this.deps.store.deletePrefix(row.storageKey).catch(() => {});
+    if (row) await this.deps.store.deletePrefix(row.storageKey).catch(ignoreDeleteFailure);
   }
 
   private async open(
@@ -93,7 +96,7 @@ export class LabStates {
       values (${project.tenantId}, ${project.id}, 'latest', ${archive.length}, ${storageKey}, ${wrapped}, ${iv}, ${tag})
     `;
     // The one before is unreadable already (its key is gone); its file goes too.
-    if (before) await store.deletePrefix(before.storageKey).catch(() => {});
+    if (before) await store.deletePrefix(before.storageKey).catch(ignoreDeleteFailure);
   }
 
   /** The project's latest state, or null. */
@@ -116,6 +119,6 @@ export class LabStates {
   /** A deleted project's archives (their keys went with its rows). */
   async forget(projectId: string): Promise<void> {
     // The folder without its trailing slash: the store refuses a key with an empty part (ADR 0316).
-    await this.deps.store.deletePrefix(prefixOf(projectId).slice(0, -1)).catch(() => {});
+    await this.deps.store.deletePrefix(prefixOf(projectId).slice(0, -1)).catch(ignoreDeleteFailure);
   }
 }

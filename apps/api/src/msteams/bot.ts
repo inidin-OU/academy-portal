@@ -15,6 +15,7 @@ import { clientCredentialsToken } from "../auth/graph.js";
 import { F_SECRET, directoryOf } from "../modules/sso/repo.js";
 import { MICROSOFT_TOKEN_ALGORITHMS } from "../auth/jwt-algorithms.js";
 import { answer, botHelp, botName, botWord, markdown, type BotPerson } from "../bot/ask.js";
+import { debugIgnored, unreadBody } from "../logging/ignored.js";
 export { defaultBotFramework, type BotFrameworkEndpoints } from "./bot-endpoints.js";
 
 const BOT_SCOPE = "https://api.botframework.com/.default";
@@ -181,7 +182,7 @@ async function personOf(
     },
   );
   if (!res.ok) return null;
-  const m = (await res.json().catch(() => ({}))) as {
+  const m = (await res.json().catch(unreadBody("msteams.bot", {}))) as {
     email?: string;
     userPrincipalName?: string;
     aadObjectId?: string;
@@ -254,7 +255,7 @@ export async function handleActivity(server: FastifyInstance, deps: BotDeps, app
     await reply(botWord(fallback, "unknown"));
     return;
   }
-  await post({ type: "typing" }).catch(() => {});
+  await post({ type: "typing" }).catch(debugIgnored("msteams.typing", "the typing sign is only a courtesy"));
   const text = (a.text ?? "").replace(/<at>[^<]*<\/at>/g, "").trim();
   const result = await answer({ app: server, sql: deps.sql, cellId: deps.config.cell.id }, person, "teams", text);
   const res = await reply(markdown(result, person.locale));

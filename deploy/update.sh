@@ -81,6 +81,9 @@ declare -F ui_end >/dev/null || . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")
 . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/update/git-health.sh"
 # shellcheck source=deploy/edge-tls.sh
 . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/edge-tls.sh"
+# The logs' retention on this server (log_retention, ADR 0666): the same file on every server of the installation.
+# shellcheck source=deploy/host-probe/log-retention.sh
+. "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/host-probe/log-retention.sh"
 
 # Parsed in full before it runs, so a deploy that updates this file can't change it mid-run.
 main "$@"; exit $?

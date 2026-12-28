@@ -55,7 +55,62 @@ journalctl -u academy-relay                             # the relay node
 - **nginx** logs to `/var/log/nginx/`; certbot to `/var/log/letsencrypt/`.
 - **Docker installation:** `docker compose -f deploy/docker/compose.yml logs` in the portal's checkout.
 
-**How long:** the admin console's update sets the journal and nginx's logs on its machine to 30 days ([Retention](../retention.md#server-logs)). On servers without the console (lab nodes, media and TURN servers), the system's own defaults apply: set them to the same 30 days yourself.
+**One line per JSON object, the same fields everywhere** (ADR 0667): `time`, `level`, `component` (`portal-api`,
+`portal-worker`, `portal-factory`, `console-api` …), `host`, `requestId`, `job` (`{kind, id}`), `tenant` (an
+organisation's id only), `code`, `msg`, `stack`. Secrets, cookies, query strings, email addresses and content never
+reach a line. Every request has an id: nginx sets `X-Request-Id` when the request has none, the API checks it (or makes
+one) and answers with it, so a person's error report or a ticket can name it. Find a request's lines with
+`journalctl -u Academy-api -o cat | grep <id>`; a factory job's with `grep '"id":"<job id>"'`.
+
+**Errors in one place:** every error of the portal's API, its workers and the course factory, and of the console, also
+goes to the console's **Logs → Errors and events**, grouped by kind with a count, the last samples and their request
+ids (kept 90 days, then only the counts). An uncaught error that ends the API is noted in
+`<STORAGE_DIR>/.ops-events/ops-fatal.jsonl` and reported at the next start. The portal's pages report their uncaught
+errors there as `portal-web` (`POST /v1/client-errors`), the learning app its crashes as `companion`
+(`POST /v1/app/errors`), the console's pages as `console-web` and the website as `site-web` and `site-server`
+(ADR 0669).
+
+**Every mail:** each message the portal, the console and the site try to send is a line of the console's **Logs → Mail
+log** (ADR 0668): when, the kind, the recipient's domain (never the address), the organisation, the way, sent, deferred
+or failed with a short reason, and the SHA-256 of the Message-ID, to find the relay's own line (`journalctl -u postfix`
+shows `message-id=<…>`; hash it as it stands, with its brackets). A deferred or failed one is also an event under Errors and events (`portal-mail`, `console-mail`,
+`site-mail`). Kept 30 days.
+
+**Every server's warnings and errors too** (ADR 0670):
+a log shipper beside the host probe (`deploy/host-probe/log-ship.sh`, the timer `academy-log-ship.timer`) reads the
+journal and nginx's, PostgreSQL's and Redis's own log files every 20 seconds and sends their warnings and errors, the
+kernel's out-of-memory kills and systemd's reports of failed units to the console, redacted on the server. The API's
+own error lines it leaves out (the API sends them itself). It uses the host probe's certificate and the update helper's
+settings, so it is installed with the probe (`install.sh` with `log-ship.sh` beside it) and renewed with each portal
+deploy where the probe is. While the console can't be reached it keeps at most 20 000 lines, then drops the oldest and
+says how many; the console's server page shows when each server's shipper last delivered and opens a ticket after
+15 minutes of silence. Its state: `/var/lib/academy-log-ship`; its own log: `journalctl -u academy-log-ship`.
+
+**Info lines stay on the server** and the console fetches them when someone asks: a server's lines of the last minutes,
+or every server's lines of one request id, through the update helper's order `logs` (it runs `log-ship.sh lines` as
+root and answers with the newest 45 KB, redacted). A server's probe installed before the log shipper existed needs its `install.sh`
+run again with `host-update.sh` and `log-ship.sh` beside it for that.
+
+**Alerts** (ADR 0671, the console's ADR 0053): every five
+minutes the console looks at Errors and events. A kind of error (level error or fatal) never seen before, and a kind
+that in one window (15 minutes) happens at least 50 times and ten times its own baseline (the average window of the
+last 24 hours), each raise one alert. The alerts go to one platform ticket under **Tickets** (category Server, high;
+urgent when a kind is fatal) with a link to each kind; while it is open, further alerts are a message on it, and once
+it is resolved or closed the next alert opens a new one. The team changes the numbers under Errors and events,
+**Alerts**; each alert is also on its kind's page and in the console's log. Nothing else (no mail list, no chat) is
+alerted: the team's channel is the platform ticket, as for a silent server or shipper.
+
+**From a job to its errors:** every line and event of a course factory job names the job (`factory.<kind>` and its
+id), every platform job too (`platform.<kind>`). In the console, **Errors and events of this job** on a platform job's
+page and on each job of a course's Activity tab opens its kinds; that list links back to the job, its organisation and
+the request that started it (`kit_jobs.request_id`). On a server:
+`journalctl -u Academy-api -o cat | grep '"id":"<job id>"'`.
+
+**Following a request by hand on a server:** `journalctl -o cat --since -1h | grep <request id>` on each server; or in
+the console **Fetch this request's lines from every server** on the request's page, which asks every server's update
+helper for the lines and shows them within about a minute.
+
+**How long:** 30 days on every server: the journal, nginx's logs and the update helper's `/var/log/academy-host-update.log` ([Retention](../retention.md#server-logs)); in the console, a kind of error 90 days after it was last seen (then only its counts) and the mail log 30 days. What each of these holds, why and on which basis: [Records of processing](../retention.md#records-of-processing-logs-and-error-reports). Each role's installer or update sets it, and the host probe's installer too; on the database server, run `sudo bash deploy/host-probe/log-retention.sh` once if the probe was installed before this came.
 
 ## The data folder and the disks
 

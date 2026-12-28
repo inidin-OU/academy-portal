@@ -41,6 +41,7 @@ import {
 import { catalogReady, heygenAvatars, pageOfList, searchAvatars } from "../../integrations/avatar-catalog.js";
 import { withConsent } from "../../policy/likeness.js";
 import type { MediaProxy } from "../../media/proxy.js";
+import { debugIgnored } from "../../logging/ignored.js";
 
 const ProviderParams = z.object({ provider: VideoProvider });
 const PageQuery = z.object({ token: z.string().max(500).optional() });
@@ -164,6 +165,7 @@ function registerStudioCatalogue(app: FastifyInstance, ctx: StudioCtx) {
       // The first page of an unfiltered gallery comes straight from HeyGen while the whole list
       // loads in the background, so the gallery opens at once; searches wait for the whole list.
       if (!q.q && !q.gender && !q.token && !catalogReady(req.user.tid, apiKey, ownership)) {
+        // swallow-ok: the whole list loads in the background; a search awaits it and says its failure
         all.catch(() => {});
         const live = pageOf(await heygen.looks({ ownership }), toAvatar);
         // The whole list has the same order: "more" goes on after these.
@@ -273,7 +275,17 @@ function registerHeygenExtras(app: FastifyInstance, ctx: StudioCtx) {
       return withProvider(req, "heygen", async (heygen) => ({ remaining: creditsOf(await heygen.me()) }));
     // The credits endpoint needs Developer API access; without it the Studio just doesn't show a number.
     return withProvider(req, "synthesia", async (synthesia) => ({
-      remaining: creditsOf(await synthesia.credits().catch(() => null)),
+      remaining: creditsOf(
+        await synthesia
+          .credits()
+          .catch(
+            debugIgnored(
+              "integrations.synthesia-credits",
+              "without Developer API access the Studio shows no number",
+              null,
+            ),
+          ),
+      ),
     }));
   });
 }

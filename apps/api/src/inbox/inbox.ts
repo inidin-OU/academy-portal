@@ -1,3 +1,4 @@
+// The inbox: conversations, their members and messages, with live updates to the members' pages.
 import type { FastifyBaseLogger } from "fastify";
 import {
   isStaff,
@@ -14,6 +15,7 @@ import type { Keyring } from "../crypto/keyring.js";
 import type { Mailer } from "../mail/mailer.js";
 import { renderMail } from "../mail/templates.js";
 import type { RealtimeHub } from "../realtime/hub.js";
+import { ignorePublishFailure } from "../logging/ignored.js";
 
 export const F_SUBJECT = "conversations.subject";
 export const F_BODY = "messages.body";
@@ -119,7 +121,9 @@ export async function deliver(
     return { members, toMail, subject, author: c?.author ?? null, organisation: c?.organisation ?? "" };
   });
   await Promise.all(
-    members.map((m) => hub.publish(topics.user(tenantId, m.userId), { kind: "inbox", conversationId }).catch(() => {})),
+    members.map((m) =>
+      hub.publish(topics.user(tenantId, m.userId), { kind: "inbox", conversationId }).catch(ignorePublishFailure),
+    ),
   );
   const link = `${config.webUrl}/inbox?c=${conversationId}`;
   for (const u of toMail) {
@@ -247,5 +251,5 @@ export function tellMembers(
   userIds: string[],
   event: InboxEvent,
 ): Promise<unknown> {
-  return Promise.all(userIds.map((u) => hub.publish(topics.user(tenantId, u), event).catch(() => {})));
+  return Promise.all(userIds.map((u) => hub.publish(topics.user(tenantId, u), event).catch(ignorePublishFailure)));
 }

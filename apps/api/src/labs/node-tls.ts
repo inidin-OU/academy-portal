@@ -1,5 +1,6 @@
 // The API's TLS to a lab node's dispatch server: the pinned certificate, TLS 1.3 and the hybrid key exchange only.
 import { X509Certificate } from "node:crypto";
+import { requestIdHeaders } from "../logging/context.js";
 import { request as httpsRequest } from "node:https";
 import { checkServerIdentity, type PeerCertificate } from "node:tls";
 import type { ClientOptions } from "ws";
@@ -74,10 +75,12 @@ export interface NodeRequestInit {
 export async function nodeFetch(node: PinnedNode, path: string, init: NodeRequestInit): Promise<NodeResponse> {
   const url = `${node.address!.replace(/\/$/, "")}${path}`;
   const tls = nodeTls(node);
+  // The request's id goes along (ADR 0667), so the node's lines can name it; outside a request there is none.
+  const headers = { ...requestIdHeaders(), ...init.headers };
   if (!tls)
     return fetch(url, {
       method: init.method,
-      headers: init.headers,
+      headers,
       body: init.body as RequestInit["body"],
       signal: init.signal,
     });
@@ -90,7 +93,7 @@ export async function nodeFetch(node: PinnedNode, path: string, init: NodeReques
         port: target.port,
         path: `${target.pathname}${target.search}`,
         method: init.method,
-        headers: { ...init.headers, ...(body ? { "content-length": String(body.length) } : {}) },
+        headers: { ...headers, ...(body ? { "content-length": String(body.length) } : {}) },
         // The pinned certificate, TLS 1.3 and the hybrid only (nodeTls).
         ...tls,
         signal: init.signal,

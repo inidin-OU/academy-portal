@@ -10,6 +10,7 @@ import { Readable } from "node:stream";
 import { localDevelopment, type Config } from "../config.js";
 import { HttpError } from "../errors.js";
 import { readCappedResponse } from "./response-body.js";
+import { debugIgnored } from "../logging/ignored.js";
 
 /** A provider's error answer. `status` 0: it could not be reached. */
 export class ProviderError extends Error {
@@ -409,7 +410,13 @@ export async function checkServerEndpoint(
     throw new HttpError(400, `${area}_endpoint_insecure`, "the address must start with https://");
   if (!local) {
     const host = url.hostname.replace(/^\[|\]$/g, "");
-    const addresses = isIP(host) ? [host] : (await lookup(host, { all: true }).catch(() => [])).map((a) => a.address);
+    const addresses = isIP(host)
+      ? [host]
+      : (
+          await lookup(host, { all: true }).catch(
+            debugIgnored("integrations.endpoint-lookup", "a name that can't be resolved is refused as unreachable", []),
+          )
+        ).map((a) => a.address);
     if (!addresses.length)
       throw new HttpError(400, `${area}_endpoint_unreachable`, "the server's name could not be resolved");
     if (addresses.some((a) => (isIP(a) === 4 ? privateV4(a) : privateV6(a))))

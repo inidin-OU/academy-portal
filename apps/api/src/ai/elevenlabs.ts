@@ -1,7 +1,9 @@
+// ElevenLabs for speech: voices, speech output, two-voice dialogues and speech recognition (ADR 0436).
 import { readFile } from "node:fs/promises";
 import { basename } from "node:path";
 import type { AiVoiceOption, ModelOption, TranscriptSegment } from "@academy/contracts";
 import { outboundFetch, ProviderError } from "../integrations/http.js";
+import { unreadBody } from "../logging/ignored.js";
 
 /**
  * ElevenLabs over REST (ADR 0436), for speech only: speech output with a voice (`/v1/text-to-speech`),
@@ -36,7 +38,11 @@ async function call(url: string, init: RequestInit, timeoutMs = 120_000): Promis
     );
   }
   if (!res.ok)
-    throw new ProviderError(ELEVENLABS, res.status, (await res.text().catch(() => "")).slice(0, 300) || res.statusText);
+    throw new ProviderError(
+      ELEVENLABS,
+      res.status,
+      (await res.text().catch(unreadBody("ai.elevenlabs", ""))).slice(0, 300) || res.statusText,
+    );
   return res;
 }
 

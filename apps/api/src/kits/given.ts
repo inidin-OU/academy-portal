@@ -6,6 +6,8 @@ import type { JobRow } from "./factory.js";
 import type { ResearchTools } from "./research.js";
 import { markOwn } from "./own-material.js";
 import { approveSource, subjectWords } from "./sources-register.js";
+import { HttpError } from "../errors.js";
+import { debugIgnored } from "../logging/ignored.js";
 
 /**
  * Sources a person gives a topic (ADR 0230): the course is built from them, e.g. the platform's own
@@ -41,7 +43,7 @@ export async function addGivenSource(
     { kind: "person", account: by, basis: body.basis },
     topic?.tenantId ?? null,
   );
-  if (!id) throw new Error("not an address");
+  if (!id) throw new HttpError(400, "kit_source_address", "only http and https addresses");
   await sql`
     insert into kit_topic_sources (topic_id, source_id, scope, added_by) values (${topicId}, ${id}, ${body.scope}, ${by})
     on conflict (topic_id, source_id) do update set scope = excluded.scope, root_id = null, added_by = excluded.added_by, added_at = now()
@@ -122,7 +124,9 @@ export async function ensureGiven(t: ResearchTools, job: JobRow): Promise<GivenP
       const { url, depth } = queue.shift()!;
       if (seen.has(url)) continue;
       seen.add(url);
-      const page = await t.read(url, root.language).catch(() => null);
+      const page = await t
+        .read(url, root.language)
+        .catch(debugIgnored("kits.page-read", "a page that can't be read is left out", null));
       if (!page) continue;
       if (url !== root.url) {
         const [known] = await t.sql<{ status: string }[]>`select status from kit_sources where url = ${url}`;
@@ -140,7 +144,9 @@ export async function ensureGiven(t: ResearchTools, job: JobRow): Promise<GivenP
       pages.push({ url, title: page.title, headings: headingsOf(page.text) });
       if (page.own) markOwn(job, url);
       if (root.scope === "section" && depth < DEPTH && t.links) {
-        const links = await t.links(url).catch(() => []);
+        const links = await t
+          .links(url)
+          .catch(debugIgnored("kits.page-links", "a page whose links can't be read adds none", []));
         const next = links.filter((link) => below(root.url, link) && !seen.has(link));
         queue.push(...next.map((link) => ({ url: link, depth: depth + 1 })));
       }
@@ -190,7 +196,9 @@ export async function givenMaterial(t: ResearchTools, job: JobRow, language: str
   let left = MATERIAL_CHARS;
   for (const p of pages) {
     if (left <= 0) break;
-    const page = await t.read(p.url, language).catch(() => null);
+    const page = await t
+      .read(p.url, language)
+      .catch(debugIgnored("kits.page-read", "a page that can't be read is left out", null));
     if (!page) continue;
     const piece = page.text.slice(0, left);
     parts.push(frame("material", { url: p.url, title: p.title ?? "", own: page.own ? "yes" : null }, piece));

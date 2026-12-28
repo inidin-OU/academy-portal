@@ -17,6 +17,7 @@ import type { Keyring } from "../crypto/keyring.js";
 import type { Sql, Tx } from "../db/client.js";
 import { HttpError } from "../errors.js";
 import { CATALOG } from "./catalog.js";
+import { warnIgnored } from "../logging/ignored.js";
 
 const F_SECRETS = "knowledge_connectors.secrets";
 
@@ -210,7 +211,9 @@ export async function connectorView(
   online: boolean,
 ): Promise<KnowledgeConnectorView> {
   const manifest = manifestOf(row);
-  const secrets: Record<string, string> = await openSecrets(tx, keyring, tenantId, row.secrets).catch(() => ({}));
+  const secrets: Record<string, string> = await openSecrets(tx, keyring, tenantId, row.secrets).catch(
+    warnIgnored("knowledge.connector-secrets", "a connector's secrets can't be opened: it shows them as not set", {}),
+  );
   const missing = manifest
     ? manifest.settings
         .filter((f) => f.required && f.default === undefined)

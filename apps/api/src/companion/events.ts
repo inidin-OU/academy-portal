@@ -1,3 +1,4 @@
+// The learning app's event stream: server-sent events of what changed for the person, per allowed kind.
 import { randomUUID } from "node:crypto";
 import type { FastifyInstance } from "fastify";
 import { topics } from "@academy/contracts";
@@ -7,6 +8,7 @@ import { watchSession, type Claims } from "../auth/plugin.js";
 import type { Sql } from "../db/client.js";
 import { resolveToken } from "../modules/mcp/tokens.js";
 import type { Delivery, RealtimeHub } from "../realtime/hub.js";
+import { debugIgnored } from "../logging/ignored.js";
 
 /** Kinds that carry the person's conversations: only for a connection allowed "messages". */
 const MESSAGE_KINDS = /^(inbox|platform|message|mentoring\.chat|chat)/;
@@ -99,7 +101,15 @@ export async function companionEventRoutes(
       clearInterval(heartbeat);
       clearInterval(recheck);
       stopWatching();
-      for (const l of listeners) void hub.unsubscribe(l.topic, l.listener).catch(() => {});
+      for (const l of listeners)
+        void hub
+          .unsubscribe(l.topic, l.listener)
+          .catch(
+            debugIgnored(
+              "companion.unsubscribe",
+              "unsubscribing fails once Redis is gone; the stream is closed anyway",
+            ),
+          );
       const n = (open.get(who) ?? 1) - 1;
       if (n > 0) open.set(who, n);
       else open.delete(who);
@@ -110,7 +120,15 @@ export async function companionEventRoutes(
     for (const l of listeners) await hub.subscribe(l.topic, l.listener);
     // Gone while subscribing: close() ran before these listeners were in.
     if (closed) {
-      for (const l of listeners) void hub.unsubscribe(l.topic, l.listener).catch(() => {});
+      for (const l of listeners)
+        void hub
+          .unsubscribe(l.topic, l.listener)
+          .catch(
+            debugIgnored(
+              "companion.unsubscribe",
+              "unsubscribing fails once Redis is gone; the stream is closed anyway",
+            ),
+          );
       return;
     }
     write("resync", { organisations: followed.map((f) => f.organisation).filter(Boolean) });

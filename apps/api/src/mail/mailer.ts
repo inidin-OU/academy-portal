@@ -1,3 +1,6 @@
+// The mail the platform sends, the mailer every sender takes, and the ways it goes: kept in memory or Microsoft 365.
+import { unreadBody } from "../logging/ignored.js";
+/** One message: its recipient, subject, text and HTML, attachments and headers, and what only the platform keeps. */
 export interface Mail {
   /** Internal trusted organisation context, removed before handing the mail to a transport. */
   brandingTenantId?: string;
@@ -20,6 +23,10 @@ export interface Mail {
   replyTo?: string;
   /** Extra header lines, e.g. List-Unsubscribe of a promotional email (ADR 0297). SMTP and the relay send them. */
   headers?: Record<string, string>;
+  /** The kind of mail for the mail log, the template's key (ADR 0668); never sent. */
+  kind?: string;
+  /** The organisation the mail is about, for the mail log (an id); never sent. */
+  tenantId?: string;
 }
 
 export interface Mailer {
@@ -87,7 +94,7 @@ export class GraphMailer implements Mailer {
       }),
       signal: AbortSignal.timeout(15_000),
     });
-    const body = (await res.json().catch(() => ({}))) as {
+    const body = (await res.json().catch(unreadBody("mail.m365", {}))) as {
       access_token?: string;
       expires_in?: number;
       error_description?: string;
@@ -136,7 +143,9 @@ export class GraphMailer implements Mailer {
       res = await post(await this.accessToken());
     }
     if (res.status !== 202 && !res.ok) {
-      const body = (await res.json().catch(() => ({}))) as { error?: { code?: string; message?: string } };
+      const body = (await res.json().catch(unreadBody("mail.m365", {}))) as {
+        error?: { code?: string; message?: string };
+      };
       throw new Error(
         `Microsoft 365 sendMail failed (${res.status}${body.error?.code ? ` ${body.error.code}` : ""}): ${body.error?.message ?? ""}`,
       );

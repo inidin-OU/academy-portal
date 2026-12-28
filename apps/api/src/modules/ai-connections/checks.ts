@@ -21,6 +21,7 @@ import { HttpError } from "../../errors.js";
 import { checkEmbeddings } from "../../integrations/embeddings.js";
 import { providerFailure } from "../../integrations/http.js";
 import { embeddingsUrl, type Server } from "./shared.js";
+import { warnIgnored } from "../../logging/ignored.js";
 
 /** A speech output model reads one word, with the voice it is to read with. */
 async function checkSpeech(c: Server, apiKey: string | null, model: string, voice: string | null): Promise<void> {
@@ -30,9 +31,15 @@ async function checkSpeech(c: Server, apiKey: string | null, model: string, voic
     throw new HttpError(400, "validation_failed", "voice: choose the voice it reads with");
   // Mistral's older speech models read only its older voices ("voice is not supported for speech v1").
   if (c.vendor === "mistral" && voice && mistralReadsNewerVoices(model) === false) {
-    const newer = (await listVoices({ ...c, apiKey }).catch(() => null))?.voices.find(
-      (v) => v.id === voice && !v.moods?.length,
-    );
+    const newer = (
+      await listVoices({ ...c, apiKey }).catch(
+        warnIgnored(
+          "ai.voices-list",
+          "Mistral's voice list couldn't be read: the check takes the model's own voices",
+          null,
+        ),
+      )
+    )?.voices.find((v) => v.id === voice && !v.moods?.length);
     if (newer)
       throw new HttpError(
         400,

@@ -26,6 +26,7 @@ import { managedUserIds } from "./management.js";
 import { renderCertificatePdf, type CertificateValues } from "./certificate-pdf.js";
 import { zonesOfUsers } from "../../time/person-zone.js";
 import { platformTimeZone } from "../../time/platform-zone.js";
+import { warnIgnored } from "../../logging/ignored.js";
 
 interface RoundRow {
   id: string;
@@ -268,7 +269,13 @@ export function certificateHandler(sql: Sql, issuer: BadgeIssuer, mail?: { maile
       const r = await round(tx, recordId);
       if (r) await issue(tx, issuer, r);
     });
-    if (mail) await mailCertificate(sql, issuer, mail, event.tenantid, recordId).catch(() => undefined);
+    if (mail)
+      await mailCertificate(sql, issuer, mail, event.tenantid, recordId).catch(
+        warnIgnored(
+          "teams.certificate-mail",
+          "a certificate's mail couldn't be sent: the certificate is issued and shows in the portal",
+        ),
+      );
   };
 }
 

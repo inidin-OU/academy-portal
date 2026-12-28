@@ -7,6 +7,7 @@ import { PassThrough, type Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { gateSpawn } from "./gate.js";
 import type { GitServerConfig, PushLimits, BundleOutcome } from "./server-types.js";
+import { warnIgnored } from "../logging/ignored.js";
 
 /** Milestone tags stay where they are once set (labs/session-git.ts sets them). */
 export const PROTECTED_REFS = "refs/tags/milestone-*";
@@ -38,7 +39,10 @@ export class GitCore {
     const incoming = join(resolve(this.config.root), ".incoming");
     await mkdir(incoming, { recursive: true });
     // The container's git runs as 10001, or as the API's own user behind the gate (ADR 0265).
-    if (this.config.server === "container" && !this.config.gate) await chown(incoming, 10001, 10001).catch(() => {});
+    if (this.config.server === "container" && !this.config.gate)
+      await chown(incoming, 10001, 10001).catch(
+        warnIgnored("git.chown", "the incoming folder couldn't be handed to the Git container's user"),
+      );
     const staging = join(incoming, `${randomBytes(12).toString("hex")}.git`);
     const inside =
       this.config.server === "container" ? `${CONTAINER_ROOT}/.incoming/${staging.split(/[\\/]/).pop()}` : staging;

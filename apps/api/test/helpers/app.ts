@@ -9,6 +9,7 @@ import { ProcessSandbox } from "../process-sandbox.js";
 import { createServices, type Services } from "../../src/services.js";
 import type { Sql } from "../../src/db/client.js";
 import { PLATFORM_TABLES } from "../../src/db/platform-tables.js";
+import type { OpsEvent } from "../../src/http/log-redaction.js";
 
 /** The running test app, its services and settings, and how to close them after the file. */
 export interface TestContext {
@@ -27,16 +28,17 @@ export const rememberServices = (app: FastifyInstance, services: Services) => vo
 /**
  * An app on the test database. Lab runs go to a sandbox in this process (test/process-sandbox.ts) unless
  * `{ nodes: true }`: then to lab nodes, as on a server, which a test brings itself (test/lab-node/, ADR 0497).
+ * `onClientEvent` receives the errors browsers and the learning app report (ADR 0669).
  */
 export async function createTestApp(
   overrides: Partial<ReturnType<typeof loadConfig>> = {},
-  { nodes = false }: { nodes?: boolean } = {},
+  { nodes = false, onClientEvent }: { nodes?: boolean; onClientEvent?: (event: OpsEvent, count: number) => void } = {},
 ): Promise<TestContext> {
   const config = { ...loadConfig(), logLevel: "silent" as const, ...overrides };
   // Strict isolation needs root (CI runs labs.test.ts again as root).
   const sandbox = nodes ? undefined : new ProcessSandbox({ isolate: process.getuid?.() === 0 });
   const services = createServices(config, console, sandbox ? { sandbox } : {});
-  const app = await buildApp(config, services);
+  const app = await buildApp(config, services, { onClientEvent });
   await app.ready();
   servicesOf.set(app, services);
   return {

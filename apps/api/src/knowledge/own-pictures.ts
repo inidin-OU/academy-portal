@@ -14,6 +14,7 @@ import type { PictureNote } from "./pictures.js";
  * (`![…](knowledge-picture:<id>)`); when a course is made, each becomes a lesson picture under the
  * portal's own address. A new version of the document replaces them, deleting it deletes them.
  */
+import { ignoreDeleteFailure, warnIgnored } from "../logging/ignored.js";
 
 const F_KEY = "knowledge_document_pictures.data_key";
 /** Origins whose pictures stay with the document. */
@@ -73,7 +74,7 @@ export async function dropPictures(deps: Deps, tenantId: string, documentId: str
     delete from knowledge_document_pictures where document_id = ${documentId} returning storage_key
   `,
   );
-  for (const g of gone) await deps.store.deletePrefix(g.storageKey).catch(() => undefined);
+  for (const g of gone) await deps.store.deletePrefix(g.storageKey).catch(ignoreDeleteFailure);
 }
 
 /**
@@ -132,7 +133,15 @@ export async function lessonPictures(
   if (!ids.size) return markdown;
   const done = new Map<string, string | null>();
   for (const id of ids) {
-    const picture = deps ? await openPicture(deps, tenantId, id, kitTopic).catch(() => null) : null;
+    const picture = deps
+      ? await openPicture(deps, tenantId, id, kitTopic).catch(
+          warnIgnored(
+            "knowledge.own-picture",
+            "a picture of own material couldn't be opened: the course shows its description",
+            null,
+          ),
+        )
+      : null;
     done.set(id, deps && picture ? await keepKnowledgePicture(deps, tenantId, courseId, picture.png) : null);
   }
   return markdown.replace(PICTURE_REF, (_all, alt: string, id: string) => {

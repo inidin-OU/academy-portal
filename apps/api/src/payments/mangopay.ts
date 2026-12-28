@@ -9,6 +9,7 @@
  */
 
 import type { KlarnaPayer } from "@academy/contracts";
+import { unreadBody } from "../logging/ignored.js";
 
 export interface MangopayConfig {
   clientId: string;
@@ -54,7 +55,7 @@ async function accessToken(cfg: MangopayConfig, fresh = false): Promise<string> 
     body: "grant_type=client_credentials",
     signal: AbortSignal.timeout(20_000),
   });
-  const out = (await res.json().catch(() => ({}))) as Obj;
+  const out = (await res.json().catch(unreadBody("payments.mangopay", {}))) as Obj;
   if (!res.ok || typeof out.access_token !== "string") {
     throw new MangopayError(
       res.status === 400 ? 401 : res.status,
@@ -88,7 +89,7 @@ async function call(
   });
   // A token that ran out early: once more with a new one.
   if (res.status === 401 && !retried) return call(cfg, method, path, body, true);
-  const out = (await res.json().catch(() => ({}))) as Obj;
+  const out = (await res.json().catch(unreadBody("payments.mangopay", {}))) as Obj;
   if (!res.ok) {
     const fields = out.errors ?? out.Errors;
     const detail =

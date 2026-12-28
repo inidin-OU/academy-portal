@@ -25,6 +25,7 @@ import { withTenant, type Sql, type Tx } from "../../db/client.js";
 import { HttpError, parseBody } from "../../errors.js";
 import type { Mailer } from "../../mail/mailer.js";
 import { renderMail } from "../../mail/templates.js";
+import { warnIgnored } from "../../logging/ignored.js";
 
 const CODE_TTL = 15 * 60;
 const REQUEST_TTL = 10 * 60;
@@ -142,7 +143,12 @@ export async function linkedLaunch(
           link: `${config.webUrl}/account#security/lms-links`,
         }),
       )
-      .catch(() => {});
+      .catch(
+        warnIgnored(
+          "lms.link-request-mail",
+          "the mail about an LMS link request couldn't be sent: the request shows on the account page",
+        ),
+      );
   }
   return `${config.webUrl}${launch.launchPage}#request=${encodeURIComponent(id)}${fragment}`;
 }

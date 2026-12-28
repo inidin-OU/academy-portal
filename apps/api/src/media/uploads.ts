@@ -22,6 +22,7 @@ import {
   SIGNER_MAX_BYTES,
   type ContentCredentialsConfig,
 } from "./provenance.js";
+import { debugIgnored, ignoreDeleteFailure } from "../logging/ignored.js";
 
 /** The header a raw upload says it with: `1` or `true`. */
 export const AI_GENERATED_HEADER = "x-ai-generated";
@@ -124,7 +125,7 @@ async function readAndMark(
     const put = await deps.store.put(key, marked.data);
     return { ai: marked.ai, bytes: put.bytes, sha256: createHash("sha256").update(marked.data).digest("hex") };
   } catch (err) {
-    await deps.store.deletePrefix(key).catch(() => undefined);
+    await deps.store.deletePrefix(key).catch(ignoreDeleteFailure);
     throw err;
   }
 }
@@ -148,10 +149,12 @@ async function markOnDisk(
     const put = await deps.store.put(key, createReadStream(marked.signed));
     return { ai: marked.ai, bytes: put.bytes, sha256: hash.digest("hex") };
   } catch (err) {
-    await deps.store.deletePrefix(key).catch(() => undefined);
+    await deps.store.deletePrefix(key).catch(ignoreDeleteFailure);
     throw err;
   } finally {
-    await rm(dir, { recursive: true, force: true }).catch(() => undefined);
+    await rm(dir, { recursive: true, force: true }).catch(
+      debugIgnored("files.temp-remove", "a temporary folder that can't be removed is left to the system's cleanup"),
+    );
   }
 }
 

@@ -1,3 +1,4 @@
+// The retrieval evaluation: a case's passages stored in a scratch database and the passages a question gets.
 import { randomBytes } from "node:crypto";
 import type { Keyring } from "../crypto/keyring.js";
 import { withTenant, type Sql } from "../db/client.js";
@@ -11,6 +12,7 @@ import { withdrawnPassages, type StoredTurn } from "../modules/mentor/history-ac
 import { outcome, type Outcome } from "./checks.js";
 import type { RetrieveEvalCase } from "./sets.js";
 import { passageInput, queryInput, type VectorSearch } from "./vectors.js";
+import { warnIgnored } from "../logging/ignored.js";
 
 /**
  * The retrieve stage (ADR 0543; RET-01 to RET-03, ACL-01, ACL-02): a question's passages found as the
@@ -142,7 +144,9 @@ async function importVectors(deps: ScratchDeps, vectors: VectorSearch, made: Mad
 /** Everything the case made goes again, also when it failed. */
 async function remove(sql: Sql, made: Partial<Made>) {
   for (const id of [made.own, made.other].filter((x): x is string => !!x))
-    await sql`delete from tenants where id = ${id}`.catch(() => undefined);
+    await sql`delete from tenants where id = ${id}`.catch(
+      warnIgnored("eval.cleanup", "an evaluation's organisation couldn't be removed after its case"),
+    );
 }
 
 /** The question's vector as `embedQuery` gives it; null: full text. */

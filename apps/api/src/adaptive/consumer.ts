@@ -1,7 +1,9 @@
+// The adaptivity consumer: course events move a learner's skill mastery, and their open pages hear of it live.
 import { isEventType, topics, type CloudEvent, type DomainEvent, type SkillMastery } from "@academy/contracts";
 import { withTenant, type Sql } from "../db/client.js";
 import type { RealtimeHub } from "../realtime/hub.js";
 import { recordEvidence } from "./mastery.js";
+import { ignorePublishFailure } from "../logging/ignored.js";
 
 /** Tells a learner's open pages that their mastery moved, so paths re-plan live. */
 export async function notifyMastery(
@@ -11,7 +13,7 @@ export async function notifyMastery(
   skills: SkillMastery[],
 ): Promise<void> {
   if (!skills.length) return;
-  await hub.publish(topics.user(tenantId, userId), { kind: "mastery", skills }).catch(() => {});
+  await hub.publish(topics.user(tenantId, userId), { kind: "mastery", skills }).catch(ignorePublishFailure);
 }
 
 /**

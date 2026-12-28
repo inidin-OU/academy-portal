@@ -1,6 +1,8 @@
+// The outbox relay: events written with their change are published in order, at least once.
 import type { CloudEvent } from "@academy/contracts";
 import type { Sql } from "../db/client.js";
 import type { EventPublisher } from "./bus.js";
+import { debugIgnored } from "../logging/ignored.js";
 
 interface Logger {
   error(obj: unknown, msg?: string): void;
@@ -63,6 +65,8 @@ export class OutboxRelay {
   async stop(): Promise<void> {
     this.stopped = true;
     clearTimeout(this.timer);
-    await this.inFlight.catch(() => {});
+    await this.inFlight.catch(
+      debugIgnored("events.relay-stop", "stopping waits for the round at work; its failure was said by the round"),
+    );
   }
 }

@@ -9,6 +9,7 @@ import { createHash } from "node:crypto";
 import type { LearningWish } from "@academy/contracts";
 import type { Sql } from "../db/client.js";
 import type { CommonsStore } from "../commons/store.js";
+import { warnIgnored } from "../logging/ignored.js";
 
 /** How close a course has to be to count, on normalised vectors (cosine). */
 const NEAR = 0.35;
@@ -71,7 +72,11 @@ export async function nearCourses(
 ): Promise<{ id: string; tenantId: string; score: number }[]> {
   const query = [wish.topic, wish.area, ...wish.technologies].filter(Boolean).join(", ");
   if (!query) return [];
-  const done = await store.embed([query], "catalog_search").catch(() => null);
+  const done = await store
+    .embed([query], "catalog_search")
+    .catch(
+      warnIgnored("companion.catalog-embed", "the catalogue search's embedding failed: no courses are suggested", null),
+    );
   const q = done?.vectors[0];
   if (!q) return [];
   const rows = await sql<{ id: string; tenantId: string; embedding: number[] }[]>`

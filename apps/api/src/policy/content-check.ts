@@ -1,6 +1,8 @@
+// The companion's content check for minors (ADR 0217): each sentence checked before it is shown or spoken.
 import { z } from "zod";
 import type { AiGateway } from "../ai/gateway.js";
 import { sentenceEnd } from "../modules/voice/sentences.js";
+import { warnIgnored } from "../logging/ignored.js";
 
 /**
  * What the companion says to a minor is checked sentence by sentence before it is shown or spoken
@@ -40,7 +42,11 @@ export class CheckedText {
   private pass(piece: string) {
     this.queue = this.queue.then(async () => {
       if (this.stopped) return;
-      const ok = !/[\p{L}\p{N}]/u.test(piece) || (await this.check(piece).catch(() => false));
+      const ok =
+        !/[\p{L}\p{N}]/u.test(piece) ||
+        (await this.check(piece).catch(
+          warnIgnored("policy.content-check", "a piece the check can't judge is held back", false),
+        ));
       if (this.stopped) return;
       if (ok) {
         this.shown += piece;

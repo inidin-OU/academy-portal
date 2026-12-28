@@ -23,6 +23,7 @@ import { accountIdOf } from "../auth/accounts.js";
 import type { Redis } from "ioredis";
 import { socketClaims, type SocketTarget } from "../auth/socket-auth.js";
 import { audienceOf, tellMembers } from "../inbox/inbox.js";
+import { debugIgnored, warnIgnored } from "../logging/ignored.js";
 
 const AUTH_TIMEOUT_MS = 5_000;
 const HEARTBEAT_MS = 25_000;
@@ -330,7 +331,15 @@ export async function realtimeRoutes(app: FastifyInstance, { hub, sql, redis, ap
     const heartbeat = setInterval(() => {
       if (!c.member) return;
       for (const [topic, s] of c.subscriptions) {
-        if (s.presence) hub.join(topic, c.connId, c.member, false).catch(() => {});
+        if (s.presence)
+          hub
+            .join(topic, c.connId, c.member, false)
+            .catch(
+              warnIgnored(
+                "realtime.presence",
+                "a presence couldn't be renewed: the member may show as away for a moment",
+              ),
+            );
       }
     }, HEARTBEAT_MS);
 
@@ -357,7 +366,10 @@ export async function realtimeRoutes(app: FastifyInstance, { hub, sql, redis, ap
       // Runs after any in-flight frame, so a subscribe that was mid-way is cleaned up too.
       c.queue = c.queue.then(async () => {
         // A copy: dropping a topic deletes it from the map.
-        for (const topic of Array.from(c.subscriptions.keys())) await drop(c, topic).catch(() => {});
+        for (const topic of Array.from(c.subscriptions.keys()))
+          await drop(c, topic).catch(
+            debugIgnored("realtime.drop", "a topic that can't be dropped ends with the connection"),
+          );
       });
     });
   });

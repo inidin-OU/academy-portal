@@ -1,6 +1,8 @@
+// Pictures inside a whiteboard's scene (ADR 0320): those made by a model keep the mark `ai: true`.
 import type { WhiteboardScene } from "@academy/contracts";
 import type { Tx } from "../db/client.js";
 import { inspectCredentials, mediaType, type ContentCredentialsConfig } from "./provenance.js";
+import { warnIgnored } from "../logging/ignored.js";
 
 /**
  * Pictures inside a whiteboard's scene (ADR 0320). They travel as data URLs in the scene's `files`,
@@ -58,7 +60,15 @@ export async function sceneWithAiMarks(
         declared ||
         (!!bytes &&
           (type === "image/png" || type === "image/jpeg") &&
-          !!(await inspectCredentials(config, bytes).catch(() => null))?.ai);
+          !!(
+            await inspectCredentials(config, bytes).catch(
+              warnIgnored(
+                "media.c2pa-inspect",
+                "a file's content credentials couldn't be read: it counts as having none",
+                null,
+              ),
+            )
+          )?.ai);
     }
     // Nobody but this function sets the mark: one sent in is dropped unless the board had it.
     const { ai: _sent, ...rest } = file;

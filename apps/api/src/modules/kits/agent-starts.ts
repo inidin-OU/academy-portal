@@ -1,3 +1,4 @@
+// Course factory starts by an agent (MCP or OAuth): the estimate shown, confirmed and then started.
 import type { FastifyInstance, FastifyReply, FastifyRequest, onSendHookHandler, preHandlerHookHandler } from "fastify";
 import { z } from "zod";
 import type { KitBlockEstimate } from "@academy/contracts";
@@ -6,6 +7,7 @@ import { HttpError } from "../../errors.js";
 import { inScope } from "../../kits/scope.js";
 import { topicView } from "../../kits/store.js";
 import { orgHasDeepL, translationsView } from "../../kits/translate.js";
+import { warnIgnored } from "../../logging/ignored.js";
 
 /**
  * Runs an agent starts in the organisation's course factory (ADR 0530 part 2): only with the estimate
@@ -53,7 +55,17 @@ function checksOf(deps: Deps): Map<string, Check> {
 
   /** The block estimate as it is now; refused when it can't be counted (ADR 0505 part 4: issues). */
   async function blockEstimate(req: FastifyRequest) {
-    const estimate = deps.estimate ? await deps.estimate(deps.owner(req)).catch(() => null) : null;
+    const estimate = deps.estimate
+      ? await deps
+          .estimate(deps.owner(req))
+          .catch(
+            warnIgnored(
+              "kits.block-estimate",
+              "the block estimate can't be counted now: the start is refused as without one",
+              null,
+            ),
+          )
+      : null;
     if (!estimate || !estimate.complete || estimate.issues?.length || estimate.eur <= 0)
       throw new HttpError(
         409,

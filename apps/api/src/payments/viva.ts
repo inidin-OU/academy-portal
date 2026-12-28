@@ -8,6 +8,7 @@
  * transaction is read back before it is booked. Payment order codes are 16-digit numbers, beyond
  * JavaScript's safe integers: they are read from the raw answer and kept as text.
  */
+import { unreadBody } from "../logging/ignored.js";
 
 export interface VivaMarketplace {
   merchantId: string;
@@ -91,7 +92,7 @@ async function token(c: { urls: VivaUrls }, id: string, secret: string): Promise
     body: "grant_type=client_credentials",
     signal: AbortSignal.timeout(20_000),
   });
-  const out = (await res.json().catch(() => ({}))) as Obj;
+  const out = (await res.json().catch(unreadBody("payments.viva", {}))) as Obj;
   if (!res.ok || typeof out.access_token !== "string")
     throw new VivaError(
       res.status === 200 ? 502 : res.status,

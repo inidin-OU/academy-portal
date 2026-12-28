@@ -81,7 +81,8 @@ export function startKits({ services, log, config }: JobContext) {
       const found = await services.commons.search.search(q, { count: 8, language });
       return { hits: found.hits, costEur: found.costEur };
     },
-    log,
+    // Its lines name the factory as their component, and each job's its kind and id (ADR 0667).
+    log: log.child({ component: "portal-factory" }),
     // As many at once as the platform's setting says, never above this node's ceiling (ADR 0397).
     workers: () => factoryWorkers(services.sql, config.commons.workers),
   });

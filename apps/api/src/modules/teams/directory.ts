@@ -20,6 +20,7 @@ import { F_DIRECTORY, F_SECRET, directoryOf, type ConnectionRow } from "../sso/r
 import { addMember, companyAccount, membershipOf } from "../sso/people.js";
 import { grantRole, reconcile, withdrawRole } from "./records.js";
 import { updateEmployment, withoutHrFields } from "./management.js";
+import { unreadBody } from "../../logging/ignored.js";
 
 const GOOGLE_SCOPES = [
   "https://www.googleapis.com/auth/admin.directory.group.readonly",
@@ -196,7 +197,7 @@ async function googleReader(deps: DirectoryDeps, c: ConnectionRow): Promise<Dire
     body: new URLSearchParams({ grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer", assertion }),
     signal: AbortSignal.timeout(15_000),
   });
-  const body = (await res.json().catch(() => ({}))) as {
+  const body = (await res.json().catch(unreadBody("teams.graph", {}))) as {
     access_token?: string;
     error?: string;
     error_description?: string;
@@ -211,7 +212,7 @@ async function googleReader(deps: DirectoryDeps, c: ConnectionRow): Promise<Dire
       headers: { authorization: `Bearer ${body.access_token}`, accept: "application/json" },
       signal: AbortSignal.timeout(20_000),
     });
-    const out = (await r.json().catch(() => ({}))) as T & { error?: { message?: string } };
+    const out = (await r.json().catch(unreadBody("teams.graph", {}))) as T & { error?: { message?: string } };
     if (!r.ok) throw new GraphError(r.status, `Google Directory ${r.status}: ${out.error?.message ?? ""}`);
     return out;
   };

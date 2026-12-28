@@ -26,6 +26,7 @@ import { renderMail } from "../../mail/templates.js";
 import { TooLargeError, type ObjectStore } from "../../storage/store.js";
 import { activeOnly, member } from "./access.js";
 import { trashInOrganisation } from "../../trash/trash.js";
+import { ignorePublishFailure } from "../../logging/ignored.js";
 
 const IdParams = z.object({ id: z.uuid() });
 const PageQuery = z.object({
@@ -95,7 +96,7 @@ function mentoringChatContext(
   const authed = { preHandler: [app.authenticate] };
   const scoped = (user: { tid: string; sub: string }) => ({ tenantId: user.tid, userId: user.sub });
   const push = (tenantId: string, userIds: string[], event: MentoringEvent) =>
-    Promise.all(userIds.map((u) => hub.publish(topics.user(tenantId, u), event).catch(() => {})));
+    Promise.all(userIds.map((u) => hub.publish(topics.user(tenantId, u), event).catch(ignorePublishFailure)));
 
   const toMessage = async (tx: Tx, tenantId: string, m: MessageRow): Promise<MentoringMessage> => {
     const deleted = m.deletedAt !== null;

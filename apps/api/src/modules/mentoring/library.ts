@@ -25,6 +25,7 @@ import type { CollabServer } from "../../collab/server.js";
 import { EMPTY_DIAGRAM, diagramJson, diagramSums, loadDiagram } from "../diagrams/load.js";
 import { activeOnly, member, type Member } from "./access.js";
 import { trashInOrganisation, type TenantTrashKind } from "../../trash/trash.js";
+import { ignorePublishFailure } from "../../logging/ignored.js";
 
 const IdParams = z.object({ id: z.uuid() });
 const ItemParams = z.object({ id: z.uuid(), itemId: z.uuid() });
@@ -58,7 +59,7 @@ function mentoringLibraryContext(app: FastifyInstance, { sql, hub, collab, confi
   const changed = (tenantId: string, w: Member, item?: { kind: MentoringLibraryKind; id: string; by: string }) => {
     const event: MentoringEvent = { kind: "mentoring.library", workspaceId: w.id, ...(item ? { changed: item } : {}) };
     return Promise.all(
-      [w.mentorId, w.menteeId].map((u) => hub.publish(topics.user(tenantId, u), event).catch(() => {})),
+      [w.mentorId, w.menteeId].map((u) => hub.publish(topics.user(tenantId, u), event).catch(ignorePublishFailure)),
     );
   };
 

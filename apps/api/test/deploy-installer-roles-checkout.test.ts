@@ -15,11 +15,14 @@ const bash =
     ? "C:/Program Files/Git/bin/bash.exe"
     : "bash";
 
-/** install.sh's functions without its main, beside the files it sources (deploy/answers.sh, keys.sh, edge-tls.sh). */
+/**
+ * install.sh's functions without its main, beside the files it sources (deploy/answers.sh, keys.sh, edge-tls.sh,
+ * host-probe/log-retention.sh).
+ */
 function installFunctions(script: string) {
   const dir = mkdtempSync(join(tmpdir(), "academy-install-"));
-  mkdirSync(join(dir, "deploy"));
-  for (const f of ["answers.sh", "keys.sh", "edge-tls.sh", "ui.sh"])
+  mkdirSync(join(dir, "deploy", "host-probe"), { recursive: true });
+  for (const f of ["answers.sh", "keys.sh", "edge-tls.sh", "ui.sh", "host-probe/log-retention.sh"])
     copyFileSync(`${root}deploy/${f}`, join(dir, "deploy", f));
   const file = join(dir, "install-functions.sh");
   writeFileSync(file, script.replace(/^main "\$@"\n?$/m, ""));

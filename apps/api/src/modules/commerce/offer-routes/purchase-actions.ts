@@ -8,6 +8,7 @@ import { invoiceMolliePurchase, linkMollieInvoices } from "../offers-mollie.js";
 import { confirmOfferCancellation, confirmOfferPurchase } from "../confirmation.js";
 import { isConsumer } from "../../terminations/withdrawable.js";
 import { Id, orgRef, type OfferRoutesContext } from "./shared.js";
+import { failedWith, warnIgnored } from "../../../logging/ignored.js";
 
 /** Registers refresh, cancel and billing on the account's course purchases, in this order. */
 export function registerPurchaseActionRoutes(ctx: OfferRoutesContext) {
@@ -59,10 +60,23 @@ export function registerPurchaseActionRoutes(ctx: OfferRoutesContext) {
           void confirmOfferCancellation({ ...deps, mailer: deps.mailer }, target.tenantId, accountId!, cancelled).catch(
             (err) => req.log.warn({ err }, "cancellation confirmation mail failed"),
           );
-        if (buyer !== undefined) await invoiceMolliePurchase(sql, target.tenantId, id, buyer).catch(() => undefined);
+        if (buyer !== undefined)
+          await invoiceMolliePurchase(sql, target.tenantId, id, buyer).catch(
+            failedWith(
+              "commerce.mollie-invoice",
+              "Academy's invoice for a Mollie payment couldn't be made: the next check of the purchase tries again",
+              undefined,
+              { fields: { purchase: id } },
+            ),
+          );
         // Back from paying, the page's refresh may be the first to see it active (ADR 0254).
         if (deps.mailer)
-          void confirmOfferPurchase({ ...deps, mailer: deps.mailer }, target.tenantId, id).catch(() => undefined);
+          void confirmOfferPurchase({ ...deps, mailer: deps.mailer }, target.tenantId, id).catch(
+            warnIgnored(
+              "commerce.purchase-mail",
+              "a purchase's confirmation mail couldn't be sent: the next check of the purchase tries again",
+            ),
+          );
         return { ...answer, purchases: await linkMollieInvoices(deps, answer.purchases) };
       } catch (err) {
         if (err instanceof HttpError) throw err;

@@ -54,6 +54,7 @@ export const mailKinds = (): TemplateKind[] =>
       "subject" in ((T.en as Record<string, object>)[k] ?? {}),
   ) as TemplateKind[];
 
+/** One mail of a kind in the person's language, as text and HTML, with its kind and organisation for the mail log. */
 export function renderMail(kind: TemplateKind, locale: Locale | null | undefined, to: string, vars: Vars): Mail {
   const lang = T[textLocale(locale ?? "en")] ?? T.en;
   const c = lang[kind];
@@ -88,6 +89,8 @@ ${vars.unsubscribe ? `<p style="margin:12px 0 0;font-size:13px;color:#64748b">${
     text,
     html,
     ...(headers ? { headers } : {}),
-    ...(vars.tenantId ? { brandingTenantId: vars.tenantId } : {}),
+    ...(vars.tenantId ? { brandingTenantId: vars.tenantId, tenantId: vars.tenantId } : {}),
+    // For the mail log only (ADR 0668): the routed mailer takes it off before the mail goes.
+    kind,
   };
 }

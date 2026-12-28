@@ -3,6 +3,7 @@ import { withTenant } from "../db/client.js";
 import { HttpError } from "../errors.js";
 import { audit } from "../compliance/audit.js";
 import { platformAudit } from "../auth/platform.js";
+import { withLogContext } from "../logging/context.js";
 
 /*
  * Platform jobs (ADR 0262, the contract in docs/platform-jobs.md): the admin console has no portal
@@ -16,6 +17,7 @@ import { Handler, JobLog, JobRefused, KEEP, LOCK, LONG, PlatformJob, PlatformJob
 import { accountJobs } from "./platform-jobs/account-jobs.js";
 import { signupJobs } from "./platform-jobs/signup-jobs.js";
 import { switchJobs } from "./platform-jobs/switch-jobs.js";
+import { debugIgnored } from "../logging/ignored.js";
 
 export { JobRefused, type PlatformJob, type PlatformJobDeps } from "./platform-jobs/common.js";
 
@@ -35,6 +37,7 @@ function failureOf(err: unknown): { code: string; detail: string } {
   return { code: "internal", detail: "the portal could not do this job; its log has the details" };
 }
 
+/** Runs the console's platform jobs one at a time, each with its kind and id in the log context, and writes the outcome back. */
 export class PlatformJobRunner {
   private running = false;
   private loop: Promise<void> | null = null;
@@ -79,7 +82,9 @@ export class PlatformJobRunner {
     this.running = false;
     this.wake?.();
     await this.loop;
-    await this.listening?.unlisten().catch(() => {});
+    await this.listening
+      ?.unlisten()
+      .catch(debugIgnored("ops.unlisten", "unlistening fails once the database connection is gone"));
   }
 
   /** Takes the next queued job and does it; false when none was waiting. */
@@ -96,7 +101,8 @@ export class PlatformJobRunner {
       returning j.id, j.kind, j.payload, j.blob, j.requested_by
     `;
     if (!job) return false;
-    await this.run(job);
+    // Every line of the job names it (ADR 0667): `platform.<kind>` and its id.
+    await withLogContext({ job: { kind: `platform.${job.kind}`, id: job.id } }, () => this.run(job));
     return true;
   }
 

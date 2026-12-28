@@ -238,6 +238,15 @@ companions() {
   portal_domains "$dir"
   api_user "$dir" "$services"
   system_updates
+  log_retention || warn "the logs' retention could not be set (above)" 2>&1
+  log_shipper
+}
+
+# The log shipper beside the host probe (ADR 0670), renewed with each deploy where the probe and its update helper are.
+log_shipper() {
+  local ship
+  ship="$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/../host-probe/log-ship.sh"
+  [ ! -f "$ship" ] || bash "$ship" --install || warn "the log shipper could not be renewed (above)" 2>&1
 }
 
 # The companions of a runtime in APP_DIR (deploy/app-update.sh switched to it): its folder is read-only,

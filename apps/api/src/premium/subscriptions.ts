@@ -17,6 +17,7 @@ import { platformCoupon, platformVoucherFor, recordRedemption } from "../payment
 import { checkoutNotice, trialEndFor } from "./texts.js";
 import { notify } from "./notify.js";
 import { httpsUrl, portalUrl, readSession, syncSubscription, type Synced } from "./stripe-sync.js";
+import { failedWith, warnIgnored } from "../logging/ignored.js";
 
 /**
  * Premium subscriptions in the platform's Stripe account (ADR 0089, 0092): hosted Checkout in subscription
@@ -162,8 +163,21 @@ async function closeOpenCheckout(
       `checkout/sessions/${encoded(existing.checkoutId)}/expire`,
       {},
       `expire-premium-${existing.id}`,
-    ).catch(() => null);
-    await refresh(deps, existing.id).catch(() => null);
+    ).catch(
+      failedWith(
+        "premium.checkout-expire",
+        "the open Pro Checkout couldn't be ended at Stripe: it can still be paid until it runs out",
+        null,
+        { fields: { premium: existing.id } },
+      ),
+    );
+    await refresh(deps, existing.id).catch(
+      warnIgnored(
+        "premium.refresh",
+        "the Pro subscription couldn't be synced with Stripe: it is marked for the next sync",
+        null,
+      ),
+    );
     const still = await currentSubscription(deps.sql, accountId);
     if (still && still.status !== "pending") throw new HttpError(409, "premium_subscribed", "you already have Pro");
   }
@@ -366,13 +380,16 @@ export async function reconcile(
   return { url: session.status === "open" ? p.checkoutUrl : null, refundedCents: st.refundedCents };
 }
 
+/** Syncs one Pro subscription with Stripe under its row lock; a failed sync marks the row and is passed on. */
 export async function refresh(deps: PremiumDeps, id: string, opts: Parameters<typeof reconcile>[3] = {}) {
   try {
     const result = await deps.sql.begin(async (tx) => {
       const [p] = await tx<PremiumRow[]>`select * from premium_subscriptions where id = ${id} for update`;
       return p ? reconcile(tx, p, deps, opts) : null;
     });
-    await notify(deps, id).catch(() => null);
+    await notify(deps, id).catch(
+      warnIgnored("premium.notice", "the notice about a Pro subscription's change couldn't be sent", null),
+    );
     return result;
   } catch (err) {
     await deps.sql`update premium_subscriptions set sync_error = true, synced_at = now() where id = ${id}`;

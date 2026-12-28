@@ -1,3 +1,4 @@
+// The on-device models of the learning app (ADR 0392): fetched from their source into the store and offered.
 import { createHash, randomBytes } from "node:crypto";
 import { statfs } from "node:fs/promises";
 import { Readable, Transform } from "node:stream";
@@ -15,6 +16,7 @@ import type { Sql } from "../db/client.js";
 import { outboundFetch } from "../integrations/http.js";
 import type { ObjectStore } from "../storage/store.js";
 import { holdErrors, pipeOn } from "../storage/streams.js";
+import { debugIgnored, failedWith, ignoreCancelFailure, warnIgnored } from "../logging/ignored.js";
 
 /**
  * The learning app's model catalog (ADR 0378). The platform team lists models in the console; the
@@ -239,7 +241,9 @@ export async function fetchNextModel(deps: FetchDeps): Promise<boolean> {
   `;
   if (!m) return false;
   const fail = async (message: string) => {
-    await deps.store.deletePrefix(modelPrefix(m)).catch(() => undefined);
+    await deps.store
+      .deletePrefix(modelPrefix(m))
+      .catch(warnIgnored("companion.model-files", "a failed model's fetched files couldn't be removed from the store"));
     await sql`update companion_models set state = 'failed', error = ${message.slice(0, 500)}
       where id = ${m.id} and sha256 = ${m.sha256} and state = 'fetching'`;
   };
@@ -261,7 +265,7 @@ export async function fetchNextModel(deps: FetchDeps): Promise<boolean> {
     }
     const length = res.headers.get("content-length");
     if (length !== null && Number(length) !== size) {
-      await res.body.cancel().catch(() => undefined);
+      await res.body.cancel().catch(ignoreCancelFailure);
       await fail(`the source sends ${length} bytes, ${size} expected`);
       return true;
     }
@@ -278,7 +282,7 @@ export async function fetchNextModel(deps: FetchDeps): Promise<boolean> {
           const n = received;
           reporting = reporting
             .then(() => sql`update companion_models set fetched_bytes = ${n} where id = ${m.id} and state = 'fetching'`)
-            .catch(() => undefined);
+            .catch(debugIgnored("companion.model-progress", "the fetch's progress couldn't be noted; the next one is"));
         }
         cb(null, chunk);
       },
@@ -304,7 +308,14 @@ export async function fetchNextModel(deps: FetchDeps): Promise<boolean> {
     if (!done) deps.log.warn({ model: m.id }, "model changed while it was fetched; the fetched file is dropped");
   } catch (err) {
     deps.log.error({ err, model: m.id }, "model fetch failed");
-    await fail(err instanceof Error ? err.message : String(err)).catch(() => undefined);
+    await fail(err instanceof Error ? err.message : String(err)).catch(
+      failedWith(
+        "companion.model-fail-note",
+        "a failed model fetch couldn't be noted: the model stays in fetching",
+        undefined,
+        { log: deps.log, fields: { model: m.id } },
+      ),
+    );
   }
   return true;
 }

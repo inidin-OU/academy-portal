@@ -27,6 +27,7 @@ import * as catalog from "../catalog/repo.js";
 import { canEdit, catalogLearner, hubRole } from "./access.js";
 import { audit } from "../../compliance/audit.js";
 import { trashInOrganisation } from "../../trash/trash.js";
+import { ignorePublishFailure } from "../../logging/ignored.js";
 
 const IdParams = z.object({ id: z.uuid() });
 const MemberParams = z.object({ id: z.uuid(), userId: z.uuid() });
@@ -129,7 +130,7 @@ export async function hubRoutes(
   const authed: HubContext["authed"] = { preHandler: [app.authenticate] };
 
   const notifyHub = (tenantId: string, hubId: string, data: unknown) =>
-    hub.publish(topics.hub(tenantId, hubId), data).catch(() => {});
+    hub.publish(topics.hub(tenantId, hubId), data).catch(ignorePublishFailure);
 
   /** After a membership change, live editors reconnect and are authorised again. */
   async function reauthorize(tenantId: string, hubId: string) {

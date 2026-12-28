@@ -11,6 +11,7 @@ import type { Keyring } from "../../../crypto/keyring.js";
 import { buildExport } from "../export.js";
 import { dayInZone } from "../switch-dates.js";
 import { DAY, contractsLink, type Admin, type Deps } from "./common.js";
+import { ignoreDeleteFailure } from "../../../logging/ignored.js";
 
 const EXPORT_DAYS = 30;
 
@@ -72,7 +73,7 @@ export async function sweepExports(
   await sql`update organisation_exports set status = 'failed', error = 'interrupted', finished_at = now() where status = 'running' and started_at < now() - interval '1 hour'`;
   for (const old of await sql<{ id: string; objectKey: string }[]>`
     select id, object_key from organisation_exports where status = 'ready' and expires_at < now() and object_key is not null`) {
-    await store.deletePrefix(old.objectKey).catch(() => undefined);
+    await store.deletePrefix(old.objectKey).catch(ignoreDeleteFailure);
     await sql`update organisation_exports set object_key = null where id = ${old.id}`;
   }
   const [job] = await sql<{ id: string; tenantId: string; requestedBy: string | null }[]>`

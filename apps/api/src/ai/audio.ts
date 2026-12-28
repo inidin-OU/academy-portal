@@ -29,6 +29,7 @@ import { auth, served, v1, type AudioServed } from "./audio/common.js";
 import { mistralVoices } from "./audio/mistral-voices.js";
 import { OPENAI_VOICES, speak, type RoutedAudio, type SpokenAudio } from "./audio/speech.js";
 import { pickVoice, speakers, VOXTRAL2_SPEAKER, type PickedVoice } from "./audio/voices.js";
+import { warnIgnored } from "../logging/ignored.js";
 // The cost record of a speech call lives beside it (its callers import it from here).
 export { recordAudio } from "./audio-usage.js";
 export type { AudioServed } from "./audio/common.js";
@@ -100,7 +101,18 @@ export const forgetVoices = (connectionId: string) => kept.delete(connectionId);
 
 /** Checks the model reads with this key and voice: one word. */
 export async function checkSpeechOutput(c: Parameters<typeof speak>[0]): Promise<void> {
-  const listed = c.vendor === "mistral" ? ((await listVoices(c).catch(() => null))?.voices ?? null) : null;
+  const listed =
+    c.vendor === "mistral"
+      ? ((
+          await listVoices(c).catch(
+            warnIgnored(
+              "ai.voices-list",
+              "Mistral's voice list couldn't be read: the check takes the model's own voices",
+              null,
+            ),
+          )
+        )?.voices ?? null)
+      : null;
   const catalog = listed && voicesForModel(c.vendor, c.model, listed);
   const picked = pickVoice(c.vendor, c.voice, catalog);
   await speak({ ...c, voice: picked.voice }, "Hallo.");

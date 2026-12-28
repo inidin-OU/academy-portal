@@ -17,6 +17,7 @@ import { HttpError, forbidden, notFound, parseBody } from "../../errors.js";
 import type { RealtimeHub } from "../../realtime/hub.js";
 import { memberTodaySql } from "../../time/deadlines.js";
 import { activeOnly, member, type Member } from "./access.js";
+import { ignorePublishFailure } from "../../logging/ignored.js";
 
 const IdParams = z.object({ id: z.uuid() });
 const TaskParams = z.object({ id: z.uuid(), taskId: z.uuid() });
@@ -94,7 +95,7 @@ function mentoringPlanContext(app: FastifyInstance, { sql, hub }: { sql: Sql; hu
   const changed = (tenantId: string, w: Member) => {
     const event: MentoringEvent = { kind: "mentoring.plan", workspaceId: w.id };
     return Promise.all(
-      [w.mentorId, w.menteeId].map((u) => hub.publish(topics.user(tenantId, u), event).catch(() => {})),
+      [w.mentorId, w.menteeId].map((u) => hub.publish(topics.user(tenantId, u), event).catch(ignorePublishFailure)),
     );
   };
   const mentorOnly = (w: Member, userId: string) => {

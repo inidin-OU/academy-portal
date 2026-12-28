@@ -21,6 +21,7 @@ import {
   type UploadMarked,
 } from "./provenance-types.js";
 import { mediaType } from "./provenance-xmp.js";
+import { warnIgnored } from "../logging/ignored.js";
 
 /** What is known of a file before it is marked: what it is, and the Content Credentials it came with. */
 interface Found {
@@ -84,8 +85,20 @@ export async function originCredentials(
   return !original
     ? null
     : Buffer.isBuffer(original)
-      ? await inspectCredentials(config, original).catch(() => null)
-      : await inspectCredentialsFile(config, original.path).catch(() => null);
+      ? await inspectCredentials(config, original).catch(
+          warnIgnored(
+            "media.c2pa-inspect",
+            "a file's content credentials couldn't be read: it counts as having none",
+            null,
+          ),
+        )
+      : await inspectCredentialsFile(config, original.path).catch(
+          warnIgnored(
+            "media.c2pa-inspect",
+            "a file's content credentials couldn't be read: it counts as having none",
+            null,
+          ),
+        );
 }
 
 /** The media type of a derived file's original, where it is at hand. */

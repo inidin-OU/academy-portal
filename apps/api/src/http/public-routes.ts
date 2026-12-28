@@ -302,6 +302,13 @@ export const OPEN_ROUTES: readonly OpenRoute[] = [
     "POST /git/:owner/:repo/git-receive-pack",
   ),
 
+  // The pages' own errors (central logging, ADR 0669).
+  ...open(
+    "machine",
+    "the browser reports the portal's own uncaught errors, also those of the sign-in page before anyone signed in: write-only, it answers nothing and changes nothing, masked, limited per address and for everyone together",
+    "POST /v1/client-errors",
+  ),
+
   // WebSockets: the first frame carries the session or a ticket.
   ...open(
     "socket",

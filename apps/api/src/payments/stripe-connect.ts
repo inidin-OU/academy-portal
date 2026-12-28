@@ -1,6 +1,8 @@
+// Stripe Connect for organisations that sell: connected accounts, their status, fees and charges.
 import type { MarketplacePayouts } from "@academy/contracts";
 import type { StripeConfig } from "./stripe.js";
 import { StripeError } from "./stripe.js";
+import { unreadBody } from "../logging/ignored.js";
 
 /**
  * Stripe Connect for the marketplace (ADR 0205), over plain HTTPS like the rest of
@@ -45,7 +47,7 @@ async function v2(
     body: body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(20_000),
   });
-  const out = (await res.json().catch(() => ({}))) as Obj;
+  const out = (await res.json().catch(unreadBody("payments.stripe-connect", {}))) as Obj;
   if (!res.ok) throw new StripeError(res.status, out.error?.message ?? `Stripe answered ${res.status}`);
   return out;
 }
@@ -67,7 +69,7 @@ async function v1(
     body: new URLSearchParams(form).toString(),
     signal: AbortSignal.timeout(20_000),
   });
-  const out = (await res.json().catch(() => ({}))) as Obj;
+  const out = (await res.json().catch(unreadBody("payments.stripe-connect", {}))) as Obj;
   if (!res.ok) throw new StripeError(res.status, out.error?.message ?? `Stripe answered ${res.status}`);
   return out;
 }
@@ -190,7 +192,7 @@ export async function returnApplicationFee(
     headers: { authorization: `Bearer ${cfg.secretKey}`, "Stripe-Version": "2024-06-20" },
     signal: AbortSignal.timeout(20_000),
   });
-  const fee = (await res.json().catch(() => ({}))) as Obj;
+  const fee = (await res.json().catch(unreadBody("payments.stripe-connect", {}))) as Obj;
   if (!res.ok) throw new StripeError(res.status, fee.error?.message ?? `Stripe answered ${res.status}`);
   const amount = Number(fee.amount ?? 0);
   const returned = Number(fee.amount_refunded ?? 0);
@@ -220,7 +222,7 @@ export async function reverseChargeTransfer(
     headers: { authorization: `Bearer ${cfg.secretKey}`, "Stripe-Version": "2024-06-20" },
     signal: AbortSignal.timeout(20_000),
   });
-  const charge = (await res.json().catch(() => ({}))) as Obj;
+  const charge = (await res.json().catch(unreadBody("payments.stripe-connect", {}))) as Obj;
   if (!res.ok) throw new StripeError(res.status, charge.error?.message ?? `Stripe answered ${res.status}`);
   const transfer = typeof charge.transfer === "string" ? charge.transfer : charge.transfer?.id;
   if (!transfer) throw new StripeError(409, "the charge has no transfer to reverse");

@@ -12,6 +12,7 @@ import { withTenant, type Sql, type Tx } from "../../db/client.js";
 import type { Mailer } from "../../mail/mailer.js";
 import { renderMail } from "../../mail/templates.js";
 import type { RealtimeHub } from "../../realtime/hub.js";
+import { ignorePublishFailure } from "../../logging/ignored.js";
 
 /** What an entry stores (ADR 0425): ids, titles and the verdict, never the feedback or the work. */
 export interface NotificationData {
@@ -108,7 +109,7 @@ const MAILED: Partial<Record<NotificationKind, MailedNotificationKind>> = { subm
  */
 export async function deliverNotification(deps: NotifyDeps, n: PendingNotification | null): Promise<void> {
   if (!n) return;
-  await deps.hub.publish(topics.user(n.tenantId, n.userId), { kind: "notification" }).catch(() => {});
+  await deps.hub.publish(topics.user(n.tenantId, n.userId), { kind: "notification" }).catch(ignorePublishFailure);
   const mailed = MAILED[n.kind];
   if (!mailed) return;
   const to = await withTenant(deps.sql, { tenantId: n.tenantId }, async (tx) => {

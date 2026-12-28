@@ -1,3 +1,4 @@
+// The analysis of a knowledge document: what it is, its language and its topics, read by the organisation's model.
 import type postgres from "postgres";
 import { z } from "zod";
 import { knowledgeDocTypes, type KnowledgeDocType } from "@academy/contracts";
@@ -22,6 +23,7 @@ import { linkTopics } from "./topics.js";
 import type { NameFinder } from "./names.js";
 import { inRegionOf } from "../ai/region.js";
 import { confirmedSql } from "./validity.js";
+import { warnIgnored } from "../logging/ignored.js";
 
 const F_TEXT = "knowledge_document_chunks.text";
 const F_SUMMARY = "knowledge_documents.summary";
@@ -235,7 +237,9 @@ export class KnowledgeAnalyser {
       );
     } finally {
       // Done, failed, waiting or read anew: the analysis is doing nothing with it any more.
-      await setStage(this.deps.sql, doc, null).catch(() => {});
+      await setStage(this.deps.sql, doc, null).catch(
+        warnIgnored("knowledge.stage-clear", "a document's analysis stage couldn't be cleared: it shows the last one"),
+      );
     }
   }
 

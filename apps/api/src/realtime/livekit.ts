@@ -1,5 +1,7 @@
+// LiveKit: join tokens for live rooms and the room service's calls (rooms, participants, grants).
 import { createHmac, randomUUID } from "node:crypto";
 import type { TrackSource } from "@academy/contracts";
+import { unreadBody } from "../logging/ignored.js";
 
 /**
  * The parts of a self-hosted LiveKit media server (SFU) Academy needs, over plain
@@ -144,7 +146,7 @@ export class LiveKitRooms {
       body: JSON.stringify({ room, ...body }),
       signal: AbortSignal.timeout(5_000),
     });
-    const json = (await res.json().catch(() => ({}))) as { code?: string; msg?: string } & T;
+    const json = (await res.json().catch(unreadBody("realtime.livekit", {}))) as { code?: string; msg?: string } & T;
     if (!res.ok) throw new LiveKitError(res.status, json.code ?? "unknown", json.msg ?? res.statusText);
     return json;
   }
@@ -194,7 +196,10 @@ export class LiveKitRooms {
       body: "{}",
       signal: AbortSignal.timeout(5_000),
     });
-    const json = (await res.json().catch(() => ({}))) as { rooms?: { num_participants?: number }[]; msg?: string };
+    const json = (await res.json().catch(unreadBody("realtime.livekit", {}))) as {
+      rooms?: { num_participants?: number }[];
+      msg?: string;
+    };
     if (!res.ok) throw new LiveKitError(res.status, "list_rooms", json.msg ?? res.statusText);
     const rooms = json.rooms ?? [];
     return { rooms: rooms.length, participants: rooms.reduce((n, r) => n + (r.num_participants ?? 0), 0) };

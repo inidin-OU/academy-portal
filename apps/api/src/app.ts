@@ -2,10 +2,11 @@
  * Builds the API: one Fastify instance with every route, registered in a fixed order by the groups in
  * register/ (each a file of its own; the order of the calls below is the order the routes always had).
  */
-import Fastify, { type FastifyInstance } from "fastify";
+import Fastify, { LogController, type FastifyInstance } from "fastify";
 import { takeMediaPass } from "./auth/media-session.js";
 import type { Config } from "./config.js";
-import { loggerOptions } from "./http/log-redaction.js";
+import { genReqId, loggerOptions, type OpsEvent } from "./http/log-redaction.js";
+import { installRequestContext, logContext } from "./logging/context.js";
 import type { Services } from "./services.js";
 import { appContext } from "./register/context.js";
 import { registerBasics } from "./register/basics.js";
@@ -28,10 +29,22 @@ import { registerCompliance } from "./register/compliance.js";
 
 export { APP_API_PER_MINUTE, APP_MEDIA_PER_MINUTE } from "./register/sign-in.js";
 
-export async function buildApp(config: Config, services: Services): Promise<FastifyInstance> {
+/**
+ * Builds the API; `onEvent` takes its errors as events for the console's store (logging/events.ts, ADR 0667),
+ * `onClientEvent` the errors browsers and the learning app report (logging/client-errors.ts, ADR 0669).
+ */
+export async function buildApp(
+  config: Config,
+  services: Services,
+  opts: { onEvent?: (event: OpsEvent) => void; onClientEvent?: (event: OpsEvent, count: number) => void } = {},
+): Promise<FastifyInstance> {
   const app = Fastify({
-    // Routes by their template, errors without row values: no tokens or personal data in the log.
-    logger: loggerOptions(config.logLevel),
+    // Routes by their template, errors without row values: no tokens or personal data in the log. Every line in the
+    // common format, with its request, job and organisation (ADR 0667).
+    logger: loggerOptions(config.logLevel, { component: "portal-api", context: logContext, onEvent: opts.onEvent }),
+    // The request's id from nginx (X-Request-Id), checked, or a new one; every line of the request names it.
+    genReqId,
+    logController: new LogController({ requestIdLogLabel: "requestId" }),
     bodyLimit: 1024 * 1024,
     // Signed media tokens travel in the path and exceed the default 100 characters.
     routerOptions: { maxParamLength: 512 },
@@ -44,10 +57,12 @@ export async function buildApp(config: Config, services: Services): Promise<Fast
     rewriteUrl: (req) => takeMediaPass(req as { url?: string; mediaPass?: string }),
   });
 
+  // First: every hook and route after it runs in the request's context, and the answer names its id.
+  installRequestContext(app);
   const c = appContext(app, config, services);
   await registerBasics(app, c);
   await registerSignIn(app, c);
-  await registerOps(app, c);
+  await registerOps(app, c, opts.onClientEvent);
   await registerContent(app, c);
   await registerAccounts(app, c);
   await registerCommerce(app, c);

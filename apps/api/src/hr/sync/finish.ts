@@ -4,6 +4,7 @@ import { withTenant } from "../../db/client.js";
 import { notFound } from "../../errors.js";
 import { renderMail } from "../../mail/templates.js";
 import { toRun, type ConnectionRow, type HrDeps, type RunOptions, type RunRow } from "./types.js";
+import { warnIgnored } from "../../logging/ignored.js";
 
 /** The run being finished: who started it, its connection as read at the start, and its id. */
 export interface RunCtx {
@@ -66,7 +67,10 @@ async function notifyFailure(deps: HrDeps, tenantId: string, c: ConnectionRow): 
   } catch (err) {
     deps.log?.error({ err, tenantId }, "HR failure notification failed");
     await deps.sql`update hr_connections set failure_alerted_at = now() - interval '23 hours 55 minutes' where tenant_id = ${tenantId} and id = ${c.id}`.catch(
-      () => {},
+      warnIgnored(
+        "hr.failure-alert-note",
+        "the time of the HR failure notice couldn't be reset: it may come again sooner",
+      ),
     );
   }
 }

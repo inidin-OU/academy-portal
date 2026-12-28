@@ -11,6 +11,7 @@ import { ProviderError } from "../integrations/http.js";
 import { trainingsForPeople } from "../modules/teams/management.js";
 import { memberZoneSql } from "../time/deadlines.js";
 import { slackCall } from "./api.js";
+import { warnIgnored } from "../logging/ignored.js";
 
 /** The sealed field of an installation's bot token. */
 export const F_SLACK_TOKEN = "slack_installations.bot_token";
@@ -252,7 +253,13 @@ export async function memberOf(
     token,
     { user: slackUserId },
     true,
-  ).catch(() => null);
+  ).catch(
+    warnIgnored(
+      "slack.user-info",
+      "Slack's profile of the person couldn't be read: they are not matched by address",
+      null,
+    ),
+  );
   const email = info?.user?.profile?.email?.toLowerCase();
   const [person] = email
     ? await tx<

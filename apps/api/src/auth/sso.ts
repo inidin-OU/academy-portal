@@ -4,6 +4,7 @@ import { createRemoteJWKSet, customFetch, jwtVerify, type JWTPayload } from "jos
 import type { SsoProvider } from "@academy/contracts";
 import { outboundFetch } from "../integrations/http.js";
 import { OIDC_ID_TOKEN_ALGORITHMS } from "./jwt-algorithms.js";
+import { unreadBody } from "../logging/ignored.js";
 
 /** The parts of an OpenID provider's discovery document the code flow needs. */
 export interface OidcProvider {
@@ -135,7 +136,7 @@ export async function signedInClaims(
     redirect: "error",
     signal: AbortSignal.timeout(10_000),
   });
-  const body = (await res.json().catch(() => ({}))) as { id_token?: string };
+  const body = (await res.json().catch(unreadBody("auth.sso", {}))) as { id_token?: string };
   if (!res.ok || !body.id_token) throw new SsoError("sso_failed");
   let keys = keySets.get(p.jwksUri);
   if (!keys)

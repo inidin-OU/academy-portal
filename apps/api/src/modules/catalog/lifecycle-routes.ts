@@ -20,6 +20,7 @@ import {
   type LifecycleCols,
   removerOf,
 } from "./lifecycle.js";
+import { ignorePublishFailure } from "../../logging/ignored.js";
 
 /**
  * Deactivating, archiving and deleting a course (ADR 0566). A trainer does all three for their own courses, the
@@ -54,7 +55,9 @@ export async function courseLifecycleRoutes(app: FastifyInstance, { sql, hub }: 
       const [row] = await tx<CourseRow[]>`select * from courses where id = ${id}`;
       return row ? toSummary(row) : toSummary(c);
     });
-    await hub.publish(topics.course(tenantId, id), { kind: "course.updated", courseId: id }).catch(() => {});
+    await hub
+      .publish(topics.course(tenantId, id), { kind: "course.updated", courseId: id })
+      .catch(ignorePublishFailure);
     return { course };
   }
 
