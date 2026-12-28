@@ -53,6 +53,7 @@ worker counts, the lab's runtime, the abuse limits (`INVITE_QUOTA_*`, `SIGNUP_OR
 | `HOST_PROBE_CERT_FILE` | – | The console's probe client certificate (`deploy/update.sh`: `/etc/academy/admin/host-probe/client.crt`). Without it and its key, no probe is read. |
 | `HOST_PROBE_KEY_FILE` | – | Its key, readable by the console's user only. |
 | `HOST_PROBE_PORT` | `9100` | The probes' port. |
+| `HOST_UPDATE_LISTEN` | – | Where the console takes the servers' update helpers (ADR 0029): `address:port` on the private network, e.g. `10.0.0.2:9101`. `deploy/update.sh` writes `THIS_ADDR:9101` (`HOST_UPDATE_PORT` in roles.env). TLS with the probe client certificate and key above; only a server whose probe certificate is pinned gets in. Without it, or without the certificate, no order reaches a server. |
 | `REDIS_TLS_PORT` | `6380` | Redis's TLS port on the database server. The console only checks that it answers with a certificate of the database server's CA (`DATABASE_SSL_CA_FILE`); it holds no Redis password. |
 | `FLEET_EXPORTER_LISTEN` | – | The fleet's export (`fleet-export.ts`): where `GET /metrics` answers, a loopback address only, e.g. `127.0.0.1:9464`. It holds the portal's `ops_*` views (read through the core role) and every server as the console read its probe, by role and number. Unset: no export. |
 | `FLEET_EXPORTER_READY_URL` | – | The portal API's `/readyz` for the export (`academy_up{component="api_ready"}`), e.g. `https://api.academy.example.com/readyz`. |

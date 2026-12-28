@@ -123,6 +123,19 @@ export function convertHandbookPage(source, id) {
   );
 }
 
+/**
+ * A console handbook page with its chapters in place: a line that is only a link to `<page>.<chapter>.section.md`
+ * is that chapter's text, as the console itself reads it (its apps/api/src/handbook-source.ts).
+ */
+export function expandChapters(dir, file) {
+  const prefix = file.slice(0, -3) + ".";
+  const page = readFileSync(resolve(dir, file), "utf8").replace(/\r\n/g, "\n");
+  return page.replace(/^\[[^\]\n]+\]\(([a-z0-9-]+\.[a-z0-9-]+\.section\.md)\)$/gm, (_, chapter) => {
+    if (!chapter.startsWith(prefix)) throw new Error(`console handbook chapter ${chapter} belongs to another page`);
+    return readFileSync(resolve(dir, chapter), "utf8").replace(/\r\n/g, "\n").replace(/\n$/, "");
+  });
+}
+
 /** The console's handbook from the snapshot into "Administer the server", with its pictures; how many pages. */
 export function copyConsoleHandbook() {
   const from = resolve(snapshots, "console", CONSOLE_HANDBOOK);
@@ -133,9 +146,9 @@ export function copyConsoleHandbook() {
     if (name !== "index.md") rmSync(resolve(dir, name), { recursive: true, force: true });
   rmSync(pictures, { recursive: true, force: true });
   if (!existsSync(from)) return 0;
-  const files = readdirSync(from).filter((f) => f.endsWith(".md"));
-  for (const f of files)
-    writeFileSync(resolve(dir, f), convertHandbookPage(readFileSync(resolve(from, f), "utf8"), f.slice(0, -3)));
+  // The pages only; a chapter (`<page>.<chapter>.section.md`) is part of its page.
+  const files = readdirSync(from).filter((f) => /^[a-z0-9-]+\.md$/.test(f));
+  for (const f of files) writeFileSync(resolve(dir, f), convertHandbookPage(expandChapters(from, f), f.slice(0, -3)));
   if (existsSync(resolve(from, "images"))) {
     mkdirSync(pictures, { recursive: true });
     cpSync(resolve(from, "images"), pictures, { recursive: true });
