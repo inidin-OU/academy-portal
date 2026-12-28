@@ -1,9 +1,11 @@
+// A lab milestone's tests: run against the person's work in the lab, by HTTP or by input and output.
 import { request } from "node:http";
 import type { Duplex } from "node:stream";
 import type { KitTest, KitTestAdapter, LabHttpRequest, LabCheckResult } from "@academy/contracts";
 import type { ExecResult } from "./session-host.js";
 import { workplaceTest } from "./workplace-checks.js";
 import type { ChecksRead } from "./workplace-history.js";
+import { debugIgnored } from "../logging/ignored.js";
 
 /**
  * The test adapters of lab sessions (ADR 0190). A milestone's tests run in the project's running
@@ -291,7 +293,10 @@ export async function runMilestoneTests(target: CheckTarget, tests: KitTest[]): 
       results.push({ key: test.key, title: test.title, adapter, ...outcome });
     }
   } finally {
-    if (server && typeof server !== "string") await server.stop().catch(() => {});
+    if (server && typeof server !== "string")
+      await server
+        .stop()
+        .catch(debugIgnored("labs.test-server-stop", "a test server that is gone already can't be stopped"));
   }
   return results;
 }

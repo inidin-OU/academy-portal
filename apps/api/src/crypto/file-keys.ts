@@ -6,6 +6,7 @@ import type { Keyring } from "./keyring.js";
 import { KeyCache } from "./key-cache.js";
 import { KeyUnavailableError, open, seal } from "./kms.js";
 import { OkmsCipher, type OkmsConnection, OkmsError } from "./okms.js";
+import { warnIgnored } from "../logging/ignored.js";
 
 /**
  * The file key (ADR 0448): one key of 32 bytes that wraps every stored file's own data key. It lies in
@@ -155,7 +156,12 @@ export class FileKeys implements FileKeyring {
 
   /** Every ten minutes, from the start; the timer doesn't keep the process alive. */
   start(): () => void {
-    void this.ready().catch(() => undefined);
+    void this.ready().catch(
+      warnIgnored(
+        "crypto.file-keys-first",
+        "the file keys couldn't be read at the start: the timer tries again in ten minutes",
+      ),
+    );
     const timer = setInterval(() => void this.refresh(), REFRESH_MS);
     timer.unref();
     return () => clearInterval(timer);

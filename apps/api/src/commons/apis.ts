@@ -1,3 +1,4 @@
+// Knowledge APIs of open sources (Wikipedia, EUR-Lex, OpenAlex, Microsoft Learn and others): hits with their licence.
 import type { KnowledgeApiKind, SourceLicense, SourceTrust, TopicDomain } from "@academy/contracts";
 import type { PlatformKms } from "../crypto/kms.js";
 import type { Sql } from "../db/client.js";
@@ -5,6 +6,9 @@ import { htmlToMarkdown } from "./extract.js";
 import { FETCH_AGENT } from "./fetch.js";
 import { KNOWLEDGE_APIS } from "./api-catalogue.js";
 import { DEFAULT_API_URLS, EU3, keywords, textOf, type KnowledgeApiUrls, type Row } from "./api-urls.js";
+import { warnIgnored } from "../logging/ignored.js";
+/** A Learn article whose page or licence can't be checked: it is left out, not the whole source. */
+const licenceUnchecked = warnIgnored("commons.learn-licence", "a Learn article left out, unchecked", false);
 
 /**
  * Knowledge sources by API (ADR 0168). Some sources answer through an interface of their own, under
@@ -28,6 +32,7 @@ export interface ApiHit {
 export { KNOWLEDGE_APIS } from "./api-catalogue.js";
 export { DEFAULT_API_URLS, type KnowledgeApiUrls } from "./api-urls.js";
 
+/** The open sources' APIs the platform has switched on: searched for a question, with their licences checked. */
 export class KnowledgeApis {
   private rows: { at: number; list: Row[] } | null = null;
   private last = new Map<KnowledgeApiKind, number>();
@@ -376,7 +381,7 @@ SELECT DISTINCT ?celex ?title WHERE {
     for (const url of urls) {
       if (out.length >= o.limit) break;
       // An article whose page or licence can't be checked is left out, not the whole source.
-      if (!(await this.learnIsFree(url, o.contact).catch(() => false))) continue;
+      if (!(await this.learnIsFree(url, o.contact).catch(licenceUnchecked))) continue;
       const title = results.find((r) => (r.contentUrl ?? r.url ?? "").startsWith(url))?.title ?? url;
       let markdown: string | undefined;
       if (tools.includes("microsoft_docs_fetch"))

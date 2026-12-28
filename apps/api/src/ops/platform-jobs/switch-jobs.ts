@@ -27,6 +27,7 @@ import {
 } from "../../community/platform-decisions.js";
 
 import { Handler, JobRefused, decided, refusedAs } from "./common.js";
+import { warnIgnored } from "../../logging/ignored.js";
 
 // ── Extensions for the switch ──────────────────────────────────────────
 
@@ -35,6 +36,7 @@ const RunId = z.object({ runId: z.uuid() }).strict();
 /** Releases what the portal pays through a provider's API; the console releases Stripe and manual runs itself. */
 const PROVIDER_RUNS = ["mollie", "mangopay", "adyen", "viva"];
 
+/** Platform jobs the console orders (payout releases, notices, moderation): each one's run, by its kind. */
 export const switchJobs = {
   /**
    * Releases a prepared marketplace payout run through Mollie, Mangopay, Adyen or Viva, exactly as
@@ -165,7 +167,9 @@ export const switchJobs = {
       receivedAt,
       enteredBy: job.requestedBy,
       link: p.link ?? item.link,
-      excerpt: await excerptOf(deps.sql, deps.keyring, item).catch(() => null),
+      excerpt: await excerptOf(deps.sql, deps.keyring, item).catch(
+        warnIgnored("ops.switch-excerpt", "an item's excerpt can't be opened: it is listed without one", null),
+      ),
     });
     const [n] = await deps.sql<
       { receiptSentAt: Date | null; handler: string }[]

@@ -1,7 +1,9 @@
+// Public pages' metadata from the API, fetched on the server with the page request's id.
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { apiUrlFor } from "./api-base";
 import { getPortalContext } from "./portal-server";
+import { requestIdHeader } from "./request-id";
 
 /**
  * Server side only: page metadata (title, description, preview image) for the public pages, read
@@ -22,7 +24,12 @@ async function apiBase(): Promise<string> {
 export async function fetchPublic<T>(path: string): Promise<{ data: T; api: string } | null> {
   const api = await apiBase();
   try {
-    const res = await fetch(`${api}${path}`, { signal: AbortSignal.timeout(3000), cache: "no-store" });
+    // The page's request id goes along, so the API's lines name it too (ADR 0667).
+    const res = await fetch(`${api}${path}`, {
+      signal: AbortSignal.timeout(3000),
+      cache: "no-store",
+      headers: requestIdHeader(await headers()),
+    });
     if (!res.ok) return null;
     return { data: (await res.json()) as T, api };
   } catch {

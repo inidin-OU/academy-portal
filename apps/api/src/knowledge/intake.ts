@@ -1,3 +1,4 @@
+// The knowledge intake: received files wait in a folder, are read in turn and their passages stored.
 import { createHash } from "node:crypto";
 import { mkdir, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -27,6 +28,7 @@ import { storePassages, type StoreCheckpoint } from "./passage-store.js";
 import type { PictureDescriber } from "./pictures.js";
 import type { RecordingTranscriber } from "./recordings.js";
 import { inRegionOf } from "../ai/region.js";
+import { debugIgnored, failedWith } from "../logging/ignored.js";
 
 export type { ReadOutcome } from "./intake-read.js";
 
@@ -125,7 +127,13 @@ export class KnowledgeIntake {
           answer = () => reject(err);
         } finally {
           // A reader's text of it (a table's, written next to it as <path>.md) goes too: nothing of the file is kept.
-          await Promise.all([path, `${path}.md`].map((p) => rm(p, { force: true }).catch(() => undefined)));
+          await Promise.all(
+            [path, `${path}.md`].map((p) =>
+              rm(p, { force: true }).catch(
+                debugIgnored("knowledge.file-remove", "a read file that can't be removed is swept at the next start"),
+              ),
+            ),
+          );
           answer();
         }
       });
@@ -290,7 +298,12 @@ export class KnowledgeIntake {
     const why = err instanceof DoclingRefused ? err.reason : "unreadable";
     this.deps.log.warn({ err, documentId: job.documentId, attempt: job.attempts }, "knowledge: reading a file failed");
     if (!unreadable && job.attempts < MAX_ATTEMPTS) {
-      await retryJob(this.deps.sql, job, 60 * 2 ** job.attempts).catch(() => {});
+      await retryJob(this.deps.sql, job, 60 * 2 ** job.attempts).catch(
+        failedWith("knowledge.intake-retry", "a knowledge file's next read couldn't be planned", undefined, {
+          log: this.deps.log,
+          fields: { documentId: job.documentId },
+        }),
+      );
       return;
     }
     await withTenant(
@@ -303,8 +316,18 @@ export class KnowledgeIntake {
           copy_protected = copy_protected and ${why !== "encrypted"}
         where id = ${job.documentId}
       `,
-    ).catch(() => {});
-    await this.done(job).catch(() => {});
+    ).catch(
+      failedWith("knowledge.intake-status", "a knowledge document's failed read couldn't be noted on it", undefined, {
+        log: this.deps.log,
+        fields: { documentId: job.documentId },
+      }),
+    );
+    await this.done(job).catch(
+      failedWith("knowledge.intake-done", "a failed knowledge read's job couldn't be ended", undefined, {
+        log: this.deps.log,
+        fields: { documentId: job.documentId },
+      }),
+    );
   }
 
   /**
@@ -318,7 +341,9 @@ export class KnowledgeIntake {
     for (const name of names) {
       const path = join(dir, name);
       if (inUse.has(path) || inUse.has(path.replace(/\.md$/, ""))) continue;
-      const info = await stat(path).catch(() => null);
+      const info = await stat(path).catch(
+        debugIgnored("knowledge.sweep-stat", "a file that is gone meanwhile is not swept", null),
+      );
       if (info && Date.now() - info.mtimeMs > 60 * 60_000) await rm(path, { recursive: true, force: true });
     }
     const present = new Set(names.map((n) => join(dir, n)));

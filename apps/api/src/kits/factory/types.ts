@@ -94,6 +94,8 @@ export interface JobRow {
   costEur: string;
   costCapEur: string;
   attempts: number;
+  /** The request that started the job, for its log lines (ADR 0667); none for one the worker or the console started. */
+  requestId?: string | null;
 }
 
 /** What a job's steps use of the factory. */

@@ -1,3 +1,4 @@
+// An organisation's speech recognition: its own provider, or the platform's where it may, with each use recorded.
 import type { AiTranscriptionPurpose, AiVendor, SpeechRecognitionBy } from "@academy/contracts";
 import type { Config } from "../config.js";
 import type { Sql } from "../db/client.js";
@@ -5,6 +6,7 @@ import { checkTranscription, recordAudio, type AudioServed, type RoutedTranscrip
 import type { AiRouter } from "../ai/resolver.js";
 import { WhisperHttpTranscription, type TranscriptionProvider } from "../media/transcription.js";
 import { checkServerEndpoint } from "./http.js";
+import { failedWith } from "../logging/ignored.js";
 
 /** Where an organisation's speech recognition is when it names none: OpenAI. */
 export const OPENAI_SPEECH_URL = "https://api.openai.com";
@@ -53,7 +55,11 @@ export class SpeechResolver {
         purpose,
         platform: false,
         served,
-      }).catch(() => undefined),
+      }).catch(
+        failedWith("ai.usage-record", "an AI use couldn't be recorded: its cost is missing from the usage", undefined, {
+          fields: { tenantId },
+        }),
+      ),
     );
   }
 
@@ -69,7 +75,11 @@ export class SpeechResolver {
         purpose,
         platform,
         served,
-      }).catch(() => undefined);
+      }).catch(
+        failedWith("ai.usage-record", "an AI use couldn't be recorded: its cost is missing from the usage", undefined, {
+          fields: { tenantId },
+        }),
+      );
     const own = await this.deps.router.transcriber(tenantId, purpose, record(false));
     if (own) return own;
     const platform = await this.deps.router.transcriber(null, purpose, record(true));

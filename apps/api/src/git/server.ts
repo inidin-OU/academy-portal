@@ -1,3 +1,4 @@
+// The Git area's server: repositories, bundles, commits, merges, the sweep and Smart HTTP.
 import { randomBytes } from "node:crypto";
 import { chown, mkdir, readdir, rm, stat, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
@@ -5,6 +6,7 @@ import { PassThrough, type Readable } from "node:stream";
 import type { PushLimits, SmartHttpRequest, BundleOutcome, SmartHttpResponse } from "./server-types.js";
 import { PROTECTED_REFS, REPO_ID, LOCAL_HOOKS, CONTAINER_ROOT, CONTAINER_HOOKS } from "./server-core.js";
 import { GitReads } from "./server-reads.js";
+import { debugIgnored, warnIgnored } from "../logging/ignored.js";
 
 /**
  * Git for the Git area (ADR 0188): bare repositories under one folder, named by the repository's
@@ -62,7 +64,10 @@ export class GitServer extends GitReads {
     await writeFile(file, bundle, { mode: 0o644 });
     // The Git container's user reads the bundle and writes the folder beside it.
     // The container's git runs as 10001, or as the API's own user behind the gate (ADR 0265).
-    if (this.config.server === "container" && !this.config.gate) await chown(incoming, 10001, 10001).catch(() => {});
+    if (this.config.server === "container" && !this.config.gate)
+      await chown(incoming, 10001, 10001).catch(
+        warnIgnored("git.chown", "the incoming folder couldn't be handed to the Git container's user"),
+      );
     const inside = (host: string) =>
       this.config.server === "container" ? `${CONTAINER_ROOT}/.incoming/${host.split(/[\\/]/).pop()}` : host;
     const staging = join(incoming, `${name}.git`);
@@ -365,7 +370,9 @@ export class GitServer extends GitReads {
     for (const entry of entries) {
       const id = entry.endsWith(".git") ? entry.slice(0, -4) : "";
       if (!REPO_ID.test(id) || known.has(id)) continue;
-      const info = await stat(join(root, entry)).catch(() => null);
+      const info = await stat(join(root, entry)).catch(
+        debugIgnored("git.sweep-stat", "a repository that is gone meanwhile is not swept", null),
+      );
       if (!info || Date.now() - info.mtimeMs < 3_600_000) continue;
       await rm(join(root, entry), { recursive: true, force: true });
       removed++;

@@ -1,6 +1,7 @@
 /** Generate course covers and fetch stock images within the API's picture budget. */
 import type { StockImage, StockProvider, StockSearchResult } from "@academy/contracts";
 import { providerBytes, providerCall, ProviderError, outboundFetch } from "./http.js";
+import { ignoreCancelFailure } from "../logging/ignored.js";
 
 /** Covers are 16:9; both generators get sizes they accept (multiples of 16). */
 const COVER_WIDTH = 1536;
@@ -40,7 +41,7 @@ export async function downloadPicture(provider: string, url: string): Promise<Bu
     throw new ProviderError(provider, 0, `download failed: ${err instanceof Error ? err.message : String(err)}`);
   }
   if (!res.ok) {
-    await res.body?.cancel().catch(() => {});
+    await res.body?.cancel().catch(ignoreCancelFailure);
     throw new ProviderError(provider, res.status, `download failed with ${res.status}`);
   }
   return providerBytes(provider, res, MAX_PICTURE_BYTES);

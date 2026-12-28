@@ -1,4 +1,6 @@
+// The revocation bus: ended sessions are told to every API node at once, so open sockets check them that moment.
 import type { Redis } from "ioredis";
+import { warnIgnored } from "../logging/ignored.js";
 
 /**
  * Ended sessions told at once to every API node: a revocation (sign-out,
@@ -20,7 +22,14 @@ type Publisher = { publish?: (channel: string, message: string) => Promise<unkno
 /** Tells every node; never fails the revocation itself (the key in Redis already holds). */
 export async function announceRevoked(redis: Publisher, revoked: Revoked): Promise<void> {
   if (typeof redis.publish !== "function") return;
-  await redis.publish(REVOKED_CHANNEL, JSON.stringify(revoked)).catch(() => undefined);
+  await redis
+    .publish(REVOKED_CHANNEL, JSON.stringify(revoked))
+    .catch(
+      warnIgnored(
+        "auth.revocation-announce",
+        "other nodes don't hear a revocation at once: the key in Redis already holds it",
+      ),
+    );
 }
 
 const watchers = new Set<(revoked: Revoked) => void>();

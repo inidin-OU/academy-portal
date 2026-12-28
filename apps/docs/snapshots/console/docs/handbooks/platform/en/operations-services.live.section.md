@@ -129,7 +129,7 @@ The bar at the bottom says **All saved** with **Saved …** (or **Nothing saved 
 
 
 
-One folded line each for the **Admin console**, the **Portal** and the **Website**: **Sent …** when its last mail went out, **Failing since …** when its last attempt failed, or **Nothing reported yet** (it hasn't sent since its update). Open a line for the **Way** it used, **Last sent**, **Last failure** and the **Reason** (without addresses or content). A failing line opens by itself.
+One folded line each for the **Admin console**, the **Portal** and the **Website**: **Sent …** when its last mail went out, **Failing since …** when its last attempt failed, or **Nothing reported yet** (it hasn't sent since its update). Open a line for the **Way** it used, **Last sent**, **Last failure** and the **Reason** (without addresses or content). A failing line opens by itself. Every single message, with its result, is in [Mail log](/logs/mail) under Logs (the recipient's domain only, 30 days).
 
 ### Answers
 

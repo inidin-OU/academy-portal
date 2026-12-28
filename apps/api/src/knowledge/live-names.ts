@@ -1,3 +1,4 @@
+// Names of documents searched only (ADR 0495): read live from their source for a hit and never kept.
 import { randomUUID } from "node:crypto";
 import type { Redis } from "ioredis";
 import type { KnowledgeSearchHit } from "@academy/contracts";
@@ -6,6 +7,7 @@ import { withTenant, type Sql } from "../db/client.js";
 import { fetchKeys } from "../modules/knowledge/connector-api.js";
 import type { KnowledgeIntake } from "./intake.js";
 import type { ConnectorRelay } from "./relay.js";
+import { debugIgnored } from "../logging/ignored.js";
 
 /**
  * The names of documents searched only (ADR 0495), read live from their source for a hit: the
@@ -137,7 +139,9 @@ async function readLive(deps: LiveNamesDeps, person: { tenantId: string; userId:
   } catch {
     return null;
   } finally {
-    await deps.redis.del(keys.wait, keys.data, keys.type).catch(() => {});
+    await deps.redis
+      .del(keys.wait, keys.data, keys.type)
+      .catch(debugIgnored("knowledge.live-names-del", "the waiting keys run out by themselves"));
   }
 }
 

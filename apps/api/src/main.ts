@@ -13,6 +13,9 @@ import { SHUTDOWN_BOUND_MS, SHUTDOWN_GRACE_MS } from "./ops/shutdown.js";
 import { checkClock } from "./time/start-check.js";
 import { platformTableWarnings } from "./db/platform-tables.js";
 import { platformTimeZone } from "./time/platform-zone.js";
+import { EventRecorder } from "./logging/events.js";
+import { setIgnoredLog, warnIgnored } from "./logging/ignored.js";
+import { join } from "node:path";
 
 const config = loadConfig();
 const services = createServices(config);
@@ -22,7 +25,15 @@ const clock = await checkClock(services.sql, platformTimeZone()).catch((err: unk
   console.error(`!! the API does not start: ${err instanceof Error ? err.message : String(err)}`);
   process.exit(1);
 });
-const app = await buildApp(config, services);
+// The API's, the workers' and the factory's errors as events for the console's store (ADR 0667); a fatal one is noted
+// in the storage folder at once and written after the restart.
+const events = new EventRecorder(join(config.storageDir, ".ops-events"));
+const app = await buildApp(config, services, { onEvent: events.record, onClientEvent: events.recordClient });
+// The failures the code ignores on purpose say so in the API's log, once per ten minutes and kind (logging/ignored.ts).
+setIgnoredLog(app.log);
+events.attach(services.sql, (obj, msg) => app.log.warn(obj, msg));
+/** The workers' lines name their component (ADR 0667); the course factory's its own (jobs/kits.ts). */
+const workerLog = app.log.child({ component: "portal-worker" });
 app.log.info({ timeZone: clock }, "the platform's clock");
 // An error nobody caught still ends the process, as Node does by default, and the service manager
 // starts it again; the monitor only writes it to the log first, with where it came from (ADR 0526).
@@ -48,14 +59,16 @@ await config.keys
   );
 // The operator's tables in `public` and in `platform` at once (ADR 0449): the search path would take the copy in
 // `public`. Loud, but no stop: /readyz keeps the warning for the console's server status.
-for (const warning of await platformTableWarnings(services.sql).catch(() => []))
+for (const warning of await platformTableWarnings(services.sql).catch(
+  warnIgnored("db.platform-tables", "the check for the operator's tables in both schemas couldn't run", []),
+))
   app.log.error({ warning }, "!! the operator's tables are in both schemas public and platform; see ADR 0449");
 
 // The background work rests while a maintenance window is locked (ADR 0284): nothing writes then,
 // so the backup taken at the lock's start is the whole state. It starts again once the lock ends.
 let workers: Workers | null = isLocked(await services.maintenance.state())
   ? null
-  : await startWorkers(services, app.log, config);
+  : await startWorkers(services, workerLog, config);
 if (!workers) app.log.warn("maintenance lock: background work rests until the window ends");
 let switching = Promise.resolve();
 const followLock = () => {
@@ -73,7 +86,7 @@ const followLock = () => {
         app.log.warn("background work stopped");
       } else if (!locked && !workers && !shuttingDown) {
         app.log.info("maintenance lock ended: starting the background work");
-        workers = await startWorkers(services, app.log, config);
+        workers = await startWorkers(services, workerLog, config);
       }
     })
     .catch((err: unknown) => app.log.error({ err }, "following the maintenance state failed"));
@@ -119,6 +132,7 @@ async function shutdown(signal: string) {
   await step("preview", () => preview?.close());
   await step("maintenance", () => switching);
   await step("workers", () => workers?.stop());
+  await step("events", () => events.stop());
   await step("services", () => services.close());
   app.log.info("stopped");
   process.exit(clean ? 0 : 1);

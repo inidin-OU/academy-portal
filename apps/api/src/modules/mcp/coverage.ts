@@ -1,5 +1,6 @@
 import { KIT_EXCLUSIONS } from "./coverage-kits.js";
 import { PICTURE_EXCLUSIONS } from "./coverage-pictures.js";
+import { BROWSER_EXCLUSIONS } from "./coverage-browser.js";
 
 /**
  * Which HTTP routes the MCP server covers (ADR 0175). Every route of the API either has a tool,
@@ -305,6 +306,7 @@ export const NOT_FOR_TOOLS: readonly Exclusion[] = [
     reason: "calendar subscription read by calendar apps through its secret address",
   },
   ...PICTURE_EXCLUSIONS,
+  ...BROWSER_EXCLUSIONS,
   {
     match: /^GET \/v1\/(course-files|live-files|submission-files)\/\{\}$/,
     reason: "signed download links handed out by other routes",
@@ -488,25 +490,10 @@ export const NOT_FOR_TOOLS: readonly Exclusion[] = [
       "streamed AI avatar sessions (the live tutor and the avatar presenter): the browser plays the stream with the session token and ends it",
   },
   {
-    match: /^PUT \/v1\/live-sessions\/\{\}\/recording-consent$/,
-    reason:
-      "a participant's own consent to being recorded in a live session, given or withdrawn by the person in the room or on the session's page after reading what is recorded; the route refuses access tokens (ADR 0309)",
-  },
-  {
-    match: /^GET \/v1\/live-sessions\/\{\}\/recording-consents$/,
-    reason:
-      "who may be recorded right now, read by the recorder running in the host's browser; nobody else learns who declined (ADR 0309)",
-  },
-  {
     match:
       /^GET \/v1\/me\/courses\/\{\}\/audio\/\{\}\/(\{\}|download)$|^GET \/v1\/course-audio\/\{\}\/\{\}\/\{\}$|^PUT \/v1\/me\/courses\/\{\}\/audio\/progress$/,
     reason:
       "listening to a course (ADR 0438): an episode's audio streamed by the player in the portal or the learning app, the whole version as a ZIP to keep, and the player's report of how far it was heard; the playlist and transcripts are in my_course_audio",
-  },
-  {
-    match: /^PUT \/v1\/live-sessions\/\{\}\/recording$/,
-    reason:
-      "a live session's recording is uploaded by the recorder running in the host's browser when the session ends; it is far larger than the about 4 MB a file can have through an assistant",
   },
 ];
 

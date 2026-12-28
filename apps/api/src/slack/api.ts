@@ -1,7 +1,9 @@
+// Slack's Web API: calls with the app's token, its scopes and the check of Slack's request signatures.
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { ProviderError } from "../integrations/http.js";
 
 import type { SlackEndpoints } from "./endpoints.js";
+import { unreadBody } from "../logging/ignored.js";
 
 export { defaultSlackEndpoints, type SlackEndpoints } from "./endpoints.js";
 
@@ -43,7 +45,7 @@ export async function slackCall<T extends object>(
       `Slack could not be reached: ${err instanceof Error ? err.message : String(err)}`,
     );
   }
-  const body = (await res.json().catch(() => null)) as ({ ok?: boolean; error?: string } & T) | null;
+  const body = (await res.json().catch(unreadBody("slack.api", null))) as ({ ok?: boolean; error?: string } & T) | null;
   if (!res.ok || !body) throw new ProviderError("Slack", res.status || 502, `Slack answered ${res.status}`);
   if (!body.ok) {
     const revoked = [

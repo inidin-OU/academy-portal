@@ -23,6 +23,7 @@ import { ESTIMATE_WITHHELD } from "../../policy/person-rights.js";
 import { STAFF_ESTIMATE_OFF, staffEstimateState } from "../job-profiles/staff-estimate.js";
 import { zip } from "../../interop/zip.js";
 import { productName } from "../../operator/operator.js";
+import { warnIgnored } from "../../logging/ignored.js";
 
 /** Tables that hold no data of the organisation's own (the export's own bookkeeping, transient queues). */
 const SKIP_TABLES = new Set(["organisation_exports", "outbox", "platform_jobs", "media_proxy_refs"]);
@@ -338,7 +339,9 @@ async function packFiles(
   const leftFiles: ExportFile[] = [];
   const listed: string[] = ["key,bytes,included"];
   for (const key of keys) {
-    const size = await store.size(key).catch(() => null);
+    const size = await store
+      .size(key)
+      .catch(warnIgnored("organisation.export-size", "a file whose size can't be read is listed without it", null));
     if (size === null) continue;
     const fits = total + size <= capBytes;
     if (fits) {

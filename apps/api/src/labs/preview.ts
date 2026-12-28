@@ -14,6 +14,7 @@ import type { Config } from "../config.js";
 import type { PurposeKey } from "../crypto/purpose-keys.js";
 import type { Sql } from "../db/client.js";
 import type { LabSessions, SessionRow } from "./sessions.js";
+import { debugIgnored } from "../logging/ignored.js";
 
 interface Logger {
   error(obj: unknown, msg?: string): void;
@@ -162,6 +163,7 @@ const page = (res: ServerResponse, status: number, text: string) => {
   res.end(text);
 };
 
+/** Makes the preview server: a session's web app reached by its own host name, through the person's cookie. */
 export function previewServer(deps: { sql: Sql; sessions: LabSessions; config: PreviewConfig; log: Logger }): Server {
   const { sql, sessions, config } = deps;
   const name = cookieName(config.secure);
@@ -181,7 +183,9 @@ export function previewServer(deps: { sql: Sql; sessions: LabSessions; config: P
   const touch = (s: SessionRow) => {
     if (Date.now() - (touched.get(s.id) ?? 0) < TOUCH_MS) return;
     touched.set(s.id, Date.now());
-    void sessions.touch(s.id).catch(() => {});
+    void sessions
+      .touch(s.id)
+      .catch(debugIgnored("labs.session-touch", "a session not touched now is touched with the next request"));
   };
 
   const server = createServer((req, res) => {

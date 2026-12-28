@@ -1,7 +1,9 @@
+// Markdown laid out as PDF pages: headings, paragraphs, lists, tables, code and pictures, with embedded fonts.
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, rgb, type PDFFont, type PDFImage, type PDFPage } from "pdf-lib";
+import { warnIgnored } from "../logging/ignored.js";
 
 /**
  * The course exports' PDFs (ADR 0230 exports): a writer that flows text down pages, and the Markdown of a lesson
@@ -330,7 +332,9 @@ export async function pdf(
   const images = new Map<string, PDFImage>();
   for (const [url, bytes] of pictures) {
     // One that can't be read stays its description.
-    const image = await (url.endsWith(".png") ? doc.embedPng(bytes) : doc.embedJpg(bytes)).catch(() => null);
+    const image = await (url.endsWith(".png") ? doc.embedPng(bytes) : doc.embedJpg(bytes)).catch(
+      warnIgnored("commons.pdf-picture", "a picture the PDF can't embed stays its description", null),
+    );
     if (image) images.set(url, image);
   }
   build(new Flow(doc, f, landscape ? [841.89, 595.28] : [595.28, 841.89], 50, images), f);

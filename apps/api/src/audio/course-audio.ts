@@ -18,6 +18,10 @@ import type { AiRouter } from "../ai/resolver.js";
 import type { Config } from "../config.js";
 import { withTenant, type Sql, type Tx } from "../db/client.js";
 import type { ObjectStore } from "../storage/store.js";
+import { warnIgnored } from "../logging/ignored.js";
+
+/** A script whose check failed (the model's answer): it counts as not checked, never as passed. */
+const checkFailed = warnIgnored("audio.script-check", "a course audio script's check failed: not checked", null);
 
 /**
  * A course as an audio version (ADR 0438): an episode per reading lesson, in one of three styles.
@@ -214,7 +218,7 @@ export async function scriptFor(
         sources: [],
         schema: CheckSchema,
       })
-      .catch(() => null);
+      .catch(checkFailed);
     if (verdict?.value.faithful) return { script, checked: "passed" };
     problems = verdict?.value.problems ?? ["the check could not be made"];
   }

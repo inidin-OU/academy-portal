@@ -59,7 +59,7 @@ export function h5pPage(packageUrl: string, runtimeUrl: string): string {
  for(const name of ["localStorage","sessionStorage"]){try{void window[name];}catch{
   const values=new Map();Object.defineProperty(window,name,{value:{get length(){return values.size;},key:i=>Array.from(values.keys())[i]??null,getItem:k=>values.get(String(k))??null,setItem:(k,v)=>values.set(String(k),String(v)),removeItem:k=>values.delete(String(k)),clear:()=>values.clear()}});
  }}
- const cfg=${cfg},q=new URLSearchParams(location.hash.slice(1));try{history.replaceState(null,"",location.pathname);}catch{}
+ const cfg=${cfg},q=new URLSearchParams(location.hash.slice(1));try{history.replaceState(null,"",location.pathname);}catch{/* the address keeps its fragment */}
  const endpoint=q.get("endpoint"),auth=q.get("auth"),registration=q.get("registration"),activityId=q.get("activityId"),actor=JSON.parse(q.get("actor")||"null");
  if(!endpoint||!auth||!registration||!activityId||!actor)throw Error("Launch this activity from Academy.");
  const headers={"Authorization":auth,"X-Experience-API-Version":"1.0.3","Content-Type":"application/json"};
@@ -90,7 +90,7 @@ export function h5pPage(packageUrl: string, runtimeUrl: string): string {
   etag=r.headers.get("etag");
  }
  setInterval(()=>{chain=chain.then(save).catch(showError);},20000);
- window.addEventListener("pagehide",()=>{void save().catch(()=>{});});
+ window.addEventListener("pagehide",()=>{/* swallow-ok: the page is going away, nobody sees an error */void save().catch(()=>{});});
 })().catch(e=>{document.getElementById("error").textContent=e.message||String(e);});
 </script></body></html>`;
 }

@@ -11,6 +11,7 @@ import type { Config } from "../config.js";
 import { clientCredentialsToken } from "../auth/graph.js";
 import { F_SECRET, directoryOf } from "../modules/sso/repo.js";
 import type { CalendarEvent } from "./ics.js";
+import { unreadBody, warnIgnored } from "../logging/ignored.js";
 
 /** What placing appointments in Outlook needs: the database, the keyring and the configuration. */
 export interface OutlookDeps {
@@ -89,7 +90,9 @@ async function note(sql: Sql, tenantId: string, error: string | null) {
     { tenantId },
     (tx) =>
       tx`update outlook_calendars set last_error = ${error?.slice(0, 500) ?? null}, last_used_at = now() where tenant_id = ${tenantId}`,
-  ).catch(() => {});
+  ).catch(
+    warnIgnored("calendar.outlook-note", "the Outlook calendar's last error couldn't be noted on the connection"),
+  );
 }
 
 /** One call to the person's mailbox in Microsoft Graph. */
@@ -117,7 +120,10 @@ async function placeOne(
   }
   // transactionId keeps a request Graph received twice from making the entry twice.
   const res = await call("POST", "/calendar/events", { ...body(e), transactionId: `${e.uid}:${Date.now()}` });
-  const made = (await res.json().catch(() => ({}))) as { id?: string; error?: { code?: string; message?: string } };
+  const made = (await res.json().catch(unreadBody("calendar.outlook", {}))) as {
+    id?: string;
+    error?: { code?: string; message?: string };
+  };
   if (!res.ok || !made.id)
     throw new Error(`Microsoft Graph answered ${res.status}${made.error?.code ? ` ${made.error.code}` : ""}`);
   return { uid: e.uid, eventId: made.id };

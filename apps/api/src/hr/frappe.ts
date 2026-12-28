@@ -1,9 +1,11 @@
+// Frappe HRMS and ERPNext as an HR source: employees through the Frappe REST API, and its signed webhooks.
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { HrEvidenceSettings, HrFieldMappings, HrSourceField } from "@academy/contracts";
 import { providerCall } from "../integrations/http.js";
 import { checkPeople, finishPerson, incomplete, text } from "./common.js";
 import type { HrPerson, HrSource } from "./source.js";
 import type { CourseMemo, EvidenceWriter, HrEvidence } from "./evidence.js";
+import { warnIgnored } from "../logging/ignored.js";
 
 const NAME = "Frappe HRMS";
 const PAGE = 200;
@@ -131,7 +133,11 @@ export class FrappeHr implements HrSource, EvidenceWriter {
       "/api/resource/DocType/Employee",
     );
     const custom = await this.all("Custom Field", ["fieldname", "label", "fieldtype"], [["dt", "=", "Employee"]]).catch(
-      () => [],
+      warnIgnored(
+        "hr.frappe-custom-fields",
+        "Frappe's custom fields couldn't be read: only the standard ones are offered",
+        [],
+      ),
     );
     const rows = [
       ...(doc?.data?.fields ?? []),

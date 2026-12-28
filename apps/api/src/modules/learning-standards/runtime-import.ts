@@ -16,6 +16,7 @@ import { unzip, ZipError } from "../../interop/zip.js";
 import { author, externalContext } from "./access.js";
 import { readPackage, PackageError } from "./packages.js";
 import { Id, fileKey, invalid, type RuntimeDeps } from "./runtime-shared.js";
+import { ignoreDeleteFailure } from "../../logging/ignored.js";
 
 /** Registers the import scope with its archive parser and the upload route. */
 export async function registerPackageImport(app: FastifyInstance, { sql, store, config }: RuntimeDeps) {
@@ -73,7 +74,7 @@ export async function registerPackageImport(app: FastifyInstance, { sql, store, 
             });
           });
         } catch (e) {
-          await store.deletePrefix("learning-packages/" + req.user.tid + "/" + packageId).catch(() => {});
+          await store.deletePrefix("learning-packages/" + req.user.tid + "/" + packageId).catch(ignoreDeleteFailure);
           throw e;
         }
         return reply

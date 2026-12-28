@@ -10,6 +10,7 @@
 import type { KlarnaPayer } from "@academy/contracts";
 
 import { MOLLIE_SCOPES, centsOf, toAmount, type MollieObject as Obj } from "./mollie-terms.js";
+import { unreadBody } from "../logging/ignored.js";
 export {
   buyerOfPayment,
   SUBSCRIPTION_SCOPES,
@@ -68,7 +69,7 @@ async function call(
     body: body ? JSON.stringify(body) : undefined,
     signal: AbortSignal.timeout(20_000),
   });
-  const out = (await res.json().catch(() => ({}))) as Obj;
+  const out = (await res.json().catch(unreadBody("payments.mollie", {}))) as Obj;
   if (!res.ok) throw new MollieError(res.status, String(out.detail ?? out.title ?? `Mollie answered ${res.status}`));
   return out;
 }
@@ -127,7 +128,7 @@ export async function tokens(
     body: new URLSearchParams(form).toString(),
     signal: AbortSignal.timeout(20_000),
   });
-  const out = (await res.json().catch(() => ({}))) as Obj;
+  const out = (await res.json().catch(unreadBody("payments.mollie", {}))) as Obj;
   if (!res.ok || typeof out.access_token !== "string")
     throw new MollieError(res.status, String(out.error_description ?? out.error ?? `Mollie answered ${res.status}`));
   return {

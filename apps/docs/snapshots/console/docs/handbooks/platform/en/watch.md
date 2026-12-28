@@ -189,6 +189,18 @@ Then:
   names docker, containerd and gVisor where they run. The server writes this list once an hour and soon
   after every package change. A card that says the server **writes no package list yet** has a probe
   from before: run `deploy/host-probe/install.sh` on it again.
+- **Logs**, folded with when the server's log shipper last delivered (**Shipper delivered** …, in red
+  **Shipper silent since** … after 15 minutes, which also opens a ticket, or **No log shipper yet**).
+  Opened: how many lines it sent all together, how many it had to **drop** because the console couldn't be
+  reached for long (yellow when any) and how many wait. The shipper sends the server's warnings and errors
+  to [Errors and events](/logs/events) every 20 seconds; its info lines stay on the server 30 days.
+  **No log shipper yet**: run the host probe's `install.sh` there again with `log-ship.sh` beside it.
+- **Fetch log** (global administrators): pick a service or **All of ours** and a period (the last 15
+  minutes up to the **Last day**), then **Fetch log**. The server's update helper picks the order up
+  within a minute and sends the newest lines that fit in 48 KB, every level, redacted on the server.
+  The answer shows below, per line its time, level, part and message (a stack folded). The fetch is in
+  the console's log (**Data access**); the lines stay in the console a day. A server busy with an update
+  order answers after it; a server whose helper hasn't asked for five minutes can't be asked.
 
 When the database server is on a machine of its own and no probe covers it, a yellow line above the cards
 says so: neither its state nor its packages (PostgreSQL, Redis, the system) are watched until it has a probe.
@@ -325,7 +337,8 @@ under [Lab nodes](/lab/nodes).
 
 Installing and restarting need you to confirm it's you again (a passkey, or the password and the code) in the
 dialog **Confirm the order**, then **Send the order**; a preview doesn't. One order per server at a time. Every
-order is in the audit log and in the server's own log (`/var/log/academy-host-update.log`).
+order is in the audit log and in the server's own log (`/var/log/academy-host-update.log`). The server keeps that log, like its
+journal and nginx's logs, 30 days.
 
 **Fix** on a finding in a server's own system ([Security](/security), in the row **Server updates**) opens this tab at that server with the
 finding's packages picked.

@@ -14,6 +14,7 @@ import { confirmOfferPurchase } from "./confirmation.js";
 import { invoiceMolliePurchase } from "./offers-mollie.js";
 import type { OfferDeps, PurchaseRow } from "./offers/rows.js";
 import { reconcilePurchase } from "./offers/stripe-reconcile.js";
+import { failedWith, warnIgnored } from "../../logging/ignored.js";
 
 export type { OfferDeps, OfferRow, PurchaseRow } from "./offers/rows.js";
 export { offerView, offeredCoursesAvailable } from "./offers/rows.js";
@@ -40,11 +41,23 @@ export async function refreshPurchase(
     });
     // Academy's invoices for what Mollie took, once the payments are stored (ADR 0270).
     if (result?.buyer !== undefined)
-      await invoiceMolliePurchase(deps.sql, tenantId, id, result.buyer).catch(() => undefined);
+      await invoiceMolliePurchase(deps.sql, tenantId, id, result.buyer).catch(
+        failedWith(
+          "commerce.mollie-invoice",
+          "Academy's invoice for a Mollie payment couldn't be made: the next check of the purchase tries again",
+          undefined,
+          { fields: { purchase: id } },
+        ),
+      );
     // Sent once per purchase (confirmed_at), whichever event or sweep first sees it active.
     if (deps.mailer) {
       const { mailer } = deps;
-      await confirmOfferPurchase({ ...deps, mailer }, tenantId, id).catch(() => undefined);
+      await confirmOfferPurchase({ ...deps, mailer }, tenantId, id).catch(
+        warnIgnored(
+          "commerce.purchase-mail",
+          "a purchase's confirmation mail couldn't be sent: the next check of the purchase tries again",
+        ),
+      );
     }
     return result;
   } catch (err) {

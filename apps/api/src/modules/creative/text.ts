@@ -14,6 +14,7 @@ import { creativeActor, creativeEvent, requireCreativeMember, withCreative } fro
 import { loadArtifact, requireArtifactEditor } from "./artifact-access.js";
 import { CreativeTextWorkers } from "./text-worker.js";
 import { binary, registerTextSocket, textSync, type Connection, type TextSyncDeps } from "./text-sync.js";
+import { ignorePublishFailure } from "../../logging/ignored.js";
 
 const Params = z.object({ id: z.uuid(), artifactId: z.uuid() });
 type Options = { sql: Sql; redis: Redis; apiUrl: string; isLocal: (id?: string) => boolean };
@@ -29,7 +30,9 @@ export async function creativeTextRoutes(app: FastifyInstance, { sql, redis, api
   const auth = { onRequest: [app.authenticateAccount] };
   const presenceKey = (id: string) => "creative:text:presence:" + id;
   const notify = (id: string) =>
-    redis.publish("creative:space:" + id, JSON.stringify({ kind: "creative.changed", spaceId: id })).catch(() => {});
+    redis
+      .publish("creative:space:" + id, JSON.stringify({ kind: "creative.changed", spaceId: id }))
+      .catch(ignorePublishFailure);
   registerTextEditing(app, { sql, redis, apiUrl, workers, auth, notify });
   const deps: TextSyncDeps = {
     app,

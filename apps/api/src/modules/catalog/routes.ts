@@ -34,6 +34,7 @@ import { validateSessionContent } from "../live/attendance.js";
 import { requireDiagram, requireQuestionDiagrams } from "../diagrams/routes.js";
 import { seeingTrash } from "../../trash/trash.js";
 import { courseDesignOf } from "../presentations/course-designs.js";
+import { ignorePublishFailure } from "../../logging/ignored.js";
 
 /** Learners see content with quiz answers and explanations removed. */
 function forLearner(course: CourseDetail): CourseDetail {
@@ -418,7 +419,9 @@ function registerPublishing(app: FastifyInstance, { sql, hub, authoring }: Catal
       return { ...existing, ...published };
     });
     // Let anyone viewing the course page refresh immediately.
-    await hub.publish(topics.course(tenantId, id), { kind: "course.published", courseId: id }).catch(() => {});
+    await hub
+      .publish(topics.course(tenantId, id), { kind: "course.published", courseId: id })
+      .catch(ignorePublishFailure);
     return { course, version, retrained };
   });
 }

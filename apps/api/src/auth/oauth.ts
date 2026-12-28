@@ -1,7 +1,9 @@
+// Sign-in with Google, Microsoft and GitHub: the authorization-code flow with PKCE and the person's profile.
 import { createHash, randomBytes } from "node:crypto";
 import type { OAuthProvider } from "@academy/contracts";
 import type { OAuthClientConfig, OAuthConfig } from "../config.js";
 import { outboundFetch } from "../integrations/http.js";
+import { unreadBody } from "../logging/ignored.js";
 
 export interface OAuthProfile {
   subject: string;
@@ -108,7 +110,10 @@ export class OAuthClients {
       }),
       signal: AbortSignal.timeout(10_000),
     });
-    const tok = (await tokenRes.json().catch(() => ({}))) as { access_token?: string; error?: string };
+    const tok = (await tokenRes.json().catch(unreadBody("auth.oauth", {}))) as {
+      access_token?: string;
+      error?: string;
+    };
     if (!tokenRes.ok || !tok.access_token)
       throw new Error(`${p} token exchange failed: ${tok.error ?? tokenRes.status}`);
     const get = async <T>(url: string): Promise<T> => {

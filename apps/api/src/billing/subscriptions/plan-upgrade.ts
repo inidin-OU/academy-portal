@@ -10,6 +10,7 @@ import { read, type SubCtx } from "./context.js";
 import { expiredItemUpdates, itemUpdates, scheduleNext, type PlanChange } from "./plan-change.js";
 import { PLAN_PRODUCTS, type PlanLines } from "./products.js";
 import { encoded, PlanRefusal, seconds, termCents } from "./shared.js";
+import { failedWith } from "../../logging/ignored.js";
 
 /** The surcharge to charge: the bigger plan, its product, the amount and days, and the customer who pays. */
 interface Surcharge {
@@ -79,7 +80,12 @@ async function chargeSurcharge(ctx: SubCtx, s: Surcharge): Promise<void> {
   } catch (err) {
     // Not paid: nothing changes, and the invoice is voided so nobody owes it.
     await offerStripe(cfg, "POST", `invoices/${encoded(String(invoice.id))}/void`, {}, `${key}-void`).catch(
-      () => undefined,
+      failedWith(
+        "billing.upgrade-invoice-void",
+        "an unpaid surcharge invoice couldn't be voided at Stripe: it stays open there",
+        undefined,
+        { fields: { invoice: String(invoice.id) } },
+      ),
     );
     if (err instanceof StripeError && err.status < 500)
       throw new PlanRefusal(

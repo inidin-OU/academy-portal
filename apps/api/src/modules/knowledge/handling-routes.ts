@@ -1,3 +1,4 @@
+// The routes of a knowledge document's handling (ADR 0494): how an administrator wants it read and searched.
 import type { FastifyInstance, RouteShorthandOptions } from "fastify";
 import { z } from "zod";
 import { KnowledgeHandlingRequest, type KnowledgeHandling } from "@academy/contracts";
@@ -9,6 +10,7 @@ import { processedAnyway } from "../../knowledge/handling.js";
 import type { ConnectorRelay } from "../../knowledge/relay.js";
 import { knowledgeEnabled } from "../mentor/access.js";
 import { analyseAgain } from "./documents.js";
+import { warnIgnored } from "../../logging/ignored.js";
 
 const IdParams = z.object({ id: z.uuid() });
 /** Documents a handling can be set for: read at least once, not still waiting for their content. */
@@ -139,7 +141,9 @@ function rereadRoute(
     if (done.connectorId)
       await relay
         ?.notify(done.connectorId, { op: "notify", event: "syncNow", sourceId: done.sourceId })
-        .catch(() => {});
+        .catch(
+          warnIgnored("knowledge.connector-notify", "the connector isn't told to sync now: it syncs at its next round"),
+        );
     return { status: done.status };
   });
 }

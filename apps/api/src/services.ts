@@ -96,6 +96,7 @@ import { startSettingsReaders } from "./jobs/settings.js";
 import { startDirectories, startTeamSync } from "./jobs/directories.js";
 import { startServiceCheck } from "./jobs/server-status.js";
 import { stopWorkers, type WorkerHandles } from "./jobs/stop.js";
+import { failedWith } from "./logging/ignored.js";
 
 /** DNS lookups for domain proofs (replaced in tests). */
 export interface TxtResolver {
@@ -245,7 +246,12 @@ function openConnections(config: Config, log: ServiceLog) {
   const sub = watchRedis(redis, log).duplicate();
   const hub = new RealtimeHub(redis, sub);
   // Revocations reach every node's open sockets at once; the hub's connection carries them.
-  void listenForRevocations(sub).catch(() => undefined);
+  void listenForRevocations(sub).catch(
+    failedWith(
+      "auth.revocation-listen",
+      "this node doesn't hear revoked sessions: their open sockets stay until they reconnect",
+    ),
+  );
   // Collaborative documents fan out over their own pub/sub connection.
   const collabSub = redis.duplicate();
   const collab = new CollabServer({ sql, pub: redis, sub: collabSub, log });
@@ -334,11 +340,11 @@ function openAiAndMail(config: Config, log: ServiceLog, conn: Connections, lab: 
     ? new ClamdScanner({ address: config.knowledge.clamdSocket })
     : null;
   scanUploadsWith(malwareScanner, log, { required: config.env === "production" });
-  // Every mail by the way the admin console set under Mail (its ADR 0002 and 0003, here ADR 0452 and
-  // 0455), read live: one SMTP server or Microsoft 365, nothing from the settings file.
+  // Every mail the way the console's Mail sets (ADR 0452, 0455), read live, each one in the mail log (ADR 0668).
   const mailer = withBranding(
     new RoutedMailer(sql, config.mail.key, {
       keepInMemory: config.env !== "production",
+      log,
       ...(config.env === "development" ? { memoryLog: (msg: string) => console.log(`[mail] ${msg}`) } : {}),
     }),
     sql,

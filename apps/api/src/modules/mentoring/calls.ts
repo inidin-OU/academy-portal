@@ -1,3 +1,4 @@
+// Mentoring calls: the running call of a workspace and its routes, with live events to both people.
 import type { FastifyInstance } from "fastify";
 import { z } from "zod";
 import { StartMentoringCallRequest, topics, type MentoringCall, type MentoringCallEvent } from "@academy/contracts";
@@ -6,6 +7,7 @@ import { parseBody } from "../../errors.js";
 import { appendEvent } from "../../events/outbox.js";
 import type { RealtimeHub } from "../../realtime/hub.js";
 import { activeOnly, member, type Member } from "./access.js";
+import { ignorePublishFailure } from "../../logging/ignored.js";
 
 const IdParams = z.object({ id: z.uuid() });
 const DeclineBody = z.object({ sessionId: z.uuid() });
@@ -27,7 +29,7 @@ export async function mentoringCallRoutes(app: FastifyInstance, { sql, hub }: { 
   const authed = { preHandler: [app.authenticate] };
   const scoped = (user: { tid: string; sub: string }) => ({ tenantId: user.tid, userId: user.sub });
   const push = (tenantId: string, userId: string, event: MentoringCallEvent) =>
-    hub.publish(topics.user(tenantId, userId), event).catch(() => {});
+    hub.publish(topics.user(tenantId, userId), event).catch(ignorePublishFailure);
 
   /** Opens the call room: the mentor hosts (as at appointments), the mentee is invited; live at once. */
   async function openRoom(tx: Tx, tenantId: string, w: Member) {

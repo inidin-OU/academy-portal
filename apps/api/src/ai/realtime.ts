@@ -1,6 +1,8 @@
+// Real-time speech sessions with the AI (ADR 0202, 0334): short-lived secrets minted on the server for the relay.
 import { aiVendorOffers, type AiVendor } from "@academy/contracts";
 import { outboundFetch, ProviderError } from "../integrations/http.js";
 import { serverBase, VENDOR_NAMES } from "./connections.js";
+import { unreadBody } from "../logging/ignored.js";
 
 /**
  * Short-lived sessions for speaking with the AI in real time (ADR 0202). The key never leaves the
@@ -43,7 +45,11 @@ async function post<T>(c: Server, path: string, body: unknown, timeoutMs = 15_00
     );
   }
   if (!res.ok)
-    throw new ProviderError(name, res.status, (await res.text().catch(() => "")).slice(0, 300) || res.statusText);
+    throw new ProviderError(
+      name,
+      res.status,
+      (await res.text().catch(unreadBody("ai.realtime", ""))).slice(0, 300) || res.statusText,
+    );
   return (await res.json()) as T;
 }
 

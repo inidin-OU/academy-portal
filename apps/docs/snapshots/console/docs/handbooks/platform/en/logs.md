@@ -10,7 +10,7 @@ follow what the console asked the portal to do.
 
 ## How the logs fit together
 
-There are three logs of what people did, and one of the AI:
+There are three logs of what people did, one of the AI, one of the platform's errors and one of its mail:
 
 | Log | Holds | Pages | Who reads it |
 | --- | --- | --- | --- |
@@ -18,6 +18,8 @@ There are three logs of what people did, and one of the AI:
 | The platform log | What the platform team did: in this console, to organisations, and in the portal's platform area before the console existed | [Platform log](/logs/platform) | The whole watching team: global administrators, Operations, Support, Auditors |
 | The platform jobs | What the console asked the portal to do, and how it ended | [Platform jobs](/logs/jobs) | The whole watching team (each sees the jobs they asked for; global administrators and auditors see all) |
 | The AI outages | When every model of a task of the platform failed, which models and why | [AI outages](/logs/ai-outages) | Those who read the AI's usage: global administrators, Operations, AI, Auditors |
+| The errors and events | Every error and warning of the platform's parts, grouped by kind, with a sample and its request | [Errors and events](/logs/events) | Global administrators and auditors |
+| The mail log | Every message the portal, this console and the website tried to send, with the recipient's domain only | [Mail log](/logs/mail) | Global administrators and auditors |
 
 The console's own log is split by kind: each line is a **Sign-in**, a **Change**, a **Data access**,
 a **Team** change or an **MCP** call, and each page of the Logs area shows one kind (or all, under
@@ -49,6 +51,8 @@ Above the list:
 
 A page shows 100 lines; **Older entries** loads the next ones. With nothing to show, the page says
 **Nothing logged here yet.**
+
+[Reading logs and events end to end](logs.reading-logs-end-to-end.section.md)
 
 ## AI outages
 
@@ -103,6 +107,122 @@ the same chain failing again opens no second ticket: the count goes on, and the 
 since, at most once an hour, and once a note when the chain answers again (a call of the same task asked the same way: a structured answer for a JSON chain, a streamed one for a chat chain). Resolve or close the ticket when it is
 dealt with; the next outage of that chain after that opens a new one. Outages older than an hour when the console
 first looks raise no ticket. The ticket's link opens this page for its task.
+
+## Errors and events
+
+**Where:** Logs → Errors and events
+
+The platform's errors in one place, so you don't have to look through each server's journal. The portal's API, its
+workers and the course factory, and this console report every error the moment it is logged; every server's log
+shipper adds the warnings and errors of the other services (nginx, PostgreSQL, Redis, LiveKit, the lab agent, the
+kernel's out-of-memory kills) within 20 seconds. The pages in the browser report theirs too: the portal's
+(`portal-web`), this console's (`console-web`) and the website's (`site-web`, with its server as `site-server`), and
+the learning app its crashes (`companion`) only when the person has agreed to send them (off by default),
+each masked before it leaves, with the page as its pattern and the browser's or app's version, never what a person typed. Their stack's first line names the browser or the app. When a
+page of this console fails, it shows **This page failed** with **Try again** (shows the page anew) and **To the
+overview**; the error itself arrives here as `console-web`, with the page's pattern instead of its address. The same error happening again
+and again is **one kind** with a count: the part, its code, the place in the code and the message's wording make the
+kind, not the time, the person or the numbers in the message.
+
+Newest first, each kind shows when it was **Last seen** (and first seen), the **Kind** (its last message, its level
+**Warning**, **Error** or **Fatal**, its code and the place in the code), the **Part** (for example `portal-api`,
+`portal-worker`, `portal-factory`, `console-api`) with the server and how many organisations it touched, its
+**State** and how many **Times** it happened.
+
+Above the list:
+
+1. **Period**: today or the last 7, 30 or 90 days.
+2. **All parts**, **All servers**, **All levels**, **All states**: pick one to see only its kinds.
+3. **Organisation id**, **Job id**, **Request id**: type one and click **Filter**, for example the organisation a
+   ticket came from or the course factory job that failed.
+
+A page shows 100 kinds; **Older kinds** loads the next ones. A link from a job's page (**Errors and events of this
+job**) opens the list filtered by that job, with **This job** above it; see
+[Reading logs and events end to end](/help#reading-logs-and-events-end-to-end). The fold **Alerts** above the list holds
+the alerts on new kinds and spikes and their settings (same chapter).
+
+**Look up a request.** Every request to the platform has an id: nginx gives it, the API takes it over and answers with
+it in the header `X-Request-Id`, and every line of the journal and every sample here names it. Type it in the field at
+the top and click **Open**: the page **One request** shows everything that request left here, across the portal, its workers and this console,
+oldest first. Below it, global administrators fetch the request's lines from every server (see below).
+
+**This request on every server.** On a request's page and on a kind's page (for its last occurrence's request),
+**Fetch this request's lines from every server** asks every server whose update helper listens for its journal's lines
+that name the request, info lines too, from an hour before it was first seen here to a quarter hour after (else the
+last day). Each server answers within about a minute; the page shows each one's state and its lines:
+
+| State | Means |
+| --- | --- |
+| **Waiting for the server** | Its update helper hasn't fetched the order yet (it asks once a minute) |
+| **The server is reading** | The helper fetched it and reads the lines |
+| **Answered** | The lines are below |
+| **Refused** | Its helper is older and doesn't know the order: run the host probe's `install.sh` there again ([Server](/server)) |
+| **Failed** | The helper couldn't read the lines; its note says why |
+| **Not fetched in time** | The helper didn't fetch the order within half an hour: the server or its helper is away |
+
+The lines are redacted on the servers and stay in the console a day; the fetch is in the console's log (**Data access**), without the request's id.
+The MCP tools `fetch_request_logs`, `fetch_server_logs` and `server_log_fetch` do the same.
+
+### A kind of error
+
+Click a kind to open it: its last message, part, code, **Where in the code** (the file and function it came from), how often and since when, its **Stack**, its
+**Last occurrences** (the last 20, each with its time, server, request, job and organisation) and the **Organisations
+touched** (their ids and how often; global administrators also see their names).
+
+| State | Means |
+| --- | --- |
+| **New** | Nobody has looked at it yet, or it came back after it was resolved |
+| **Known** | Someone works on it |
+| **Resolved** | Fixed. If it happens again, it is **New** again |
+
+Global administrators set the state with **Mark known**, **Mark resolved** or **Mark new**; each change is in the
+console's log. Auditors only read.
+
+What is kept: no content, no passwords, tokens, cookies, query strings or email addresses: they are cut out before a
+line is written, here and in the journal. A kind not seen for 90 days keeps only its counts (the retention plan,
+[Retention](/privacy/retention)); the servers' journals keep everything else 30 days. Reading this page is in the
+console's log like every log (**Data access**). The MCP tools `platform_error_kinds`, `platform_error_kind`,
+`platform_request_events` and `set_platform_error_state` do the same.
+
+## Mail log
+
+**Where:** Logs → Mail log
+
+Every message the platform tried to send in the last 30 days, one line each: the portal's (sign-in links,
+invitations, notices …), this console's (tickets, course reviews, the security watch, the test message under
+[Mail](/mail)) and the website's (the forms' confirmations and the team's notices). [Mail](/mail) shows only each
+sender's last success or failure; this page shows every message. Use it when someone says a mail never came, or when
+one domain keeps refusing.
+
+Above the list, the counts per day: how many messages were **Sent**, **Deferred** and **Failed** on each of the
+platform's days. Below, newest first, each message shows:
+
+- **When**, with the sender (**Portal**, **Console** or **Website**) below.
+- **Kind**: the kind of mail, its template's key (`invite`, `contact_notice`, `ticket_new` …); `other` where the sender
+  names none (the test message under Mail).
+- **Recipient's domain**: the part after the @, never the address.
+- **Organisation**: the organisation the mail is about (global administrators see its name, auditors its id); **—** for
+  the platform's own mail.
+- **Result**: **Sent**; **Deferred**, a passing failure (no way to send is set up yet, the mail server could not be
+  reached or answered with a 4xx code, Microsoft 365 was busy); **Failed**, refused (a 5xx answer, a sign-in the mail
+  server refused, Microsoft 365 refused). With the way (**SMTP**, also the local relay, **Microsoft 365**, or **no way
+  set up**), the code (`smtp:550`, `m365:403`, `ECONNECTION`, `not_configured` …) and a short reason without any
+  address.
+
+Above the list:
+
+1. **Period**: today or the last 7 or 30 days.
+2. **All senders**, **All kinds**, **All results**: pick one to see only its messages.
+3. **Recipient's domain** (a subdomain counts too) or **Organisation id**: type one and click **Filter**.
+
+A page shows 100 messages; **Older messages** loads the next ones.
+
+Each deferred or failed message is also an event under [Errors and events](/logs/events), part `portal-mail`,
+`console-mail` or `site-mail`, grouped by sender, result, kind and code; deferred ones as warnings, failed ones as
+errors. A message sent over SMTP has a hash of its Message-ID, which matches the line of the mail server's own log
+(SHA-256 of the Message-ID exactly as the header carries it, with its angle brackets). Nothing else of a message is kept: no address, no subject, no text. Lines go
+after 30 days (the retention plan, [Retention](/privacy/retention)). Reading this page is in the console's log like
+every log (**Data access**). The MCP tools `platform_mail_log` and `platform_mail_days` do the same.
 
 ## Console activity
 

@@ -109,6 +109,8 @@ const APP_ROUTES: readonly { match: RegExp; scope: OAuthScope }[] = [
       /^((POST|DELETE) \/v1\/app\/sync|PUT \/v1\/app\/sync\/(ops\/\{\}|snapshot)|POST \/v1\/app\/sync\/envelopes|DELETE \/v1\/app\/sync\/envelopes\/\{\})$/,
     scope: "learn:write",
   },
+  // The learning app's crash and error reports (ADR 0669): nothing of the person, so the scope every app has.
+  { match: /^POST \/v1\/app\/errors$/, scope: "learn:read" },
   // The learning app's event stream (ADR 0382).
   { match: /^GET \/v1\/me\/events$/, scope: "learn:read" },
   // The organisations a free learner's device may enter by token exchange (ADR 0381).

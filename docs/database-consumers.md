@@ -200,7 +200,7 @@ It keeps its own tables in its schema `site` (contact messages, beta application
 | `pricing_plans` | `key`, `position`, `currency`, `monthly_cents`, `yearly_cents`, `learners`, `extra_learners_cents`, `published`, `features` (whether a plan includes its own mascot, ADR 0370), `quotas` (the site reads only `factoryRuns`, ADR 0413) |
 | `organisation_addons` (ADR 0412) | `key`, `kind`, `position`, `monthly_cents`, `yearly_cents`, `once_cents`, `currency`, `plans`, `effect`, `max_quantity`, `published`; never `cost_cents`, `updated_by` |
 | `premium_settings` | `ai_daily_requests`, `month_cents`, `year_cents`, `trial_days`, `voice_minutes_free`, `voice_minutes_pro`, `course_prices`, `course_points_month`, `course_discount_percent` |
-| `mail_settings` | `route`, `smtp_host`, `smtp_port`, `smtp_tls`, `smtp_user`, `smtp_password` (sealed, `MAIL_SETTINGS_KEY`), `m365_*`, `from_address`, `from_name`, `updated_at`; and `platform.mail_report_site(…)` for its own line of `mail_senders` |
+| `mail_settings` | `route`, `smtp_host`, `smtp_port`, `smtp_tls`, `smtp_user`, `smtp_password` (sealed, `MAIL_SETTINGS_KEY`), `m365_*`, `from_address`, `from_name`, `updated_at`; and `platform.mail_report_site(…)` for its own line of `mail_senders`, `platform.mail_log_site(…)` for its lines of the mail log (ADR 0668) |
 | `maintenance_windows` (ADR 0284) | `id`, `starts_at`, `planned_end_at`, `public_note`, `announced_at`, `locked_at`, `testing_since`, `ended_at`, `cancelled_at` (the banner, and sign-in greyed while locked) |
 | `tenants` (ADR 0350) | `id`, `slug`, `name` (the organisation profiles) |
 | `organisation_profiles` (ADR 0350) | `tenant_id`, `published`, `tagline`, `about`, `website`, `email`, `phone`, `links`, `legal` |

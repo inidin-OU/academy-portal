@@ -12,6 +12,7 @@ import { recordOrgUsage } from "../../commons/org-courses.js";
 import { recordPlatformUsage } from "../../commons/store.js";
 import type { Sql } from "../../db/client.js";
 import { HttpError } from "../../errors.js";
+import { withLogContext } from "../../logging/context.js";
 import { AtCap, courseGate, Halted } from "../cap.js";
 import {
   CACHE_WARM_MS,
@@ -35,6 +36,7 @@ import { translateStep } from "../translate.js";
 import { verifyStep } from "../verify.js";
 import type { FactoryHost } from "./host.js";
 import { RETURN_TO } from "./jobs.js";
+import { jobLogContext } from "./log-context.js";
 import { order } from "./stages/order.js";
 import { step } from "./stages/step.js";
 import {
@@ -48,6 +50,7 @@ import {
   type Stage,
 } from "./types.js";
 import { MAX_FACTORY_WORKERS } from "./workers.js";
+import { warnIgnored } from "../../logging/ignored.js";
 
 type Picked = Awaited<ReturnType<KitFactoryDeps["pick"]>>;
 
@@ -65,7 +68,7 @@ async function claimJob(sql: Sql, hold: boolean, jobId?: string): Promise<JobRow
       order by jsonb_array_length(log) = 0, run_after limit 1 for update skip locked
     )
     returning j.id, j.topic_id, j.block_id, (select b.key from kit_blocks b where b.id = j.block_id) as block_key, j.version_id, j.kind, j.status, j.stage,
-      j.state, j.stepwise, j.cost_eur, j.cost_cap_eur, j.attempts,
+      j.state, j.stepwise, j.cost_eur, j.cost_cap_eur, j.attempts, j.request_id,
       (select t.tenant_id from kit_topics t where t.id = j.topic_id) as tenant_id, (select t.work_path from kit_topics t where t.id = j.topic_id) as work_path
   `;
   return job;
@@ -172,9 +175,21 @@ export class KitFactory implements FactoryHost {
 
   /** Runs one due stage, optionally restricted to a particular job. */
   async processNext(jobId?: string): Promise<boolean> {
-    const hold = (await this.deps.holdNew?.().catch(() => false)) ?? false;
+    const hold =
+      (await this.deps
+        .holdNew?.()
+        .catch(
+          warnIgnored("kits.maintenance-hold", "the maintenance state couldn't be read: new work isn't held", false),
+        )) ?? false;
     const job = await claimJob(this.deps.sql, hold, jobId);
     if (!job) return false;
+    // Every line of the stage names the job, its organisation and the request that started it (ADR 0667).
+    await withLogContext(jobLogContext(job), () => this.runStage(job));
+    return true;
+  }
+
+  /** One claimed job's due stage, settled or failed. */
+  private async runStage(job: JobRow): Promise<void> {
     try {
       const done = job.stage;
       const next = await this.stageOf(job);
@@ -182,7 +197,6 @@ export class KitFactory implements FactoryHost {
     } catch (err) {
       await this.failed(job, err);
     }
-    return true;
   }
 
   /** One stage of the job, by its kind. */

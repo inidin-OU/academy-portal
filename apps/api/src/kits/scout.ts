@@ -8,6 +8,7 @@ import { ResourcesExhaustedError } from "../ai/provider.js";
 import { AtCap, Halted } from "./cap.js";
 import { approveSource, rememberSources } from "./sources-register.js";
 import { OPEN_LICENSES, type SourceTerms } from "./sources-terms.js";
+import { debugIgnored, warnIgnored } from "../logging/ignored.js";
 
 /**
  * The source agent (ADR 0228). A course reads its sources from the register; when that doesn't hold
@@ -48,7 +49,9 @@ async function siteTerms(t: ResearchTools, job: JobRow, url: string, language: s
   if (kept?.rights)
     return { rights: kept.rights, duties: kept.duties, cautions: kept.cautions, termsUrl: kept.termsUrl };
   for (const path of TERMS_PATHS) {
-    const page = await t.read(`${origin}${path}`, language).catch(() => null);
+    const page = await t
+      .read(`${origin}${path}`, language)
+      .catch(debugIgnored("kits.page-read", "a page that can't be read is left out", null));
     if (!page || page.text.length < 200) continue;
     const out = await t.ask(job, "research", null, {
       system:
@@ -127,7 +130,9 @@ export async function vetSource(
   if (known && (known.status === "ok" || known.status === "changed")) return true;
   if (known && known.status !== "pending") return false;
   // The reader refuses a page robots.txt or a TDM reservation keeps from us.
-  const page = await t.read(url, language).catch(() => null);
+  const page = await t
+    .read(url, language)
+    .catch(debugIgnored("kits.page-read", "a page that can't be read is left out", null));
   if (!page) return false;
   const named = { url, title: page.title ?? title, trust: page.trust, license: page.license };
   if (OPEN_LICENSES.includes(page.license)) {
@@ -154,7 +159,13 @@ export async function scoutSources(
 ): Promise<string[]> {
   // The platform's knowledge providers first (ADR 0232): their results come in by contract, with its rights and duties.
   const bought: string[] = [];
-  for (const h of t.providers ? await t.providers(r.question, language, job.tenantId).catch(() => []) : []) {
+  for (const h of t.providers
+    ? await t
+        .providers(r.question, language, job.tenantId)
+        .catch(
+          warnIgnored("kits.knowledge-providers", "the knowledge providers couldn't be asked for this question", []),
+        )
+    : []) {
     if (bought.length >= MAX_FOUND) break;
     // An organisation's contract is its own: its results are its entries (ADR 0245).
     const id = await approveSource(

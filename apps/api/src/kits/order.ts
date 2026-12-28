@@ -16,6 +16,8 @@ import { factoryRunFor, noteRunCredit } from "../billing/runs.js";
 import { courseFromKit } from "./course.js";
 import { subjectWords } from "./sources.js";
 import { createTopic, versionView } from "./store.js";
+import { currentRequestId } from "../logging/context.js";
+import { warnIgnored } from "../logging/ignored.js";
 
 /** Hours a course of a size aims at. */
 const HOURS = { short: 4, medium: 10, long: 24 } as const;
@@ -142,10 +144,10 @@ export async function startKitOrder(
       },
     };
     const [job] = await db<{ id: string }[]>`
-      insert into kit_jobs (topic_id, kind, stage, state, cost_cap_eur, stepwise, owner_account_id, owner_user_id, sealed_brief)
+      insert into kit_jobs (topic_id, kind, stage, state, cost_cap_eur, stepwise, owner_account_id, owner_user_id, sealed_brief, request_id)
       values (${topicId}, 'order', 'design', ${db.json(state as never)}, ${r.hardCap ?? r.costCap}, false,
               ${"accountId" in input.owner ? input.owner.accountId : null}, ${"userId" in input.owner ? input.owner.userId : null},
-              ${kms.sealSecret(JSON.stringify(personal))})
+              ${kms.sealSecret(JSON.stringify(personal))}, ${currentRequestId() ?? null})
       returning id
     `;
     if (paidBy?.by === "credit") await noteRunCredit(db, job!.id, paidBy.creditId);
@@ -308,7 +310,13 @@ async function writingStage(
         d.key,
         d.draftId ? { kind: "check", versionId: d.draftId, costCap: each } : { kind: "write", costCap: each },
       )
-      .catch(() => null);
+      .catch(
+        warnIgnored(
+          "kits.order-block",
+          "an order's block job couldn't be started: the course goes on without it",
+          null,
+        ),
+      );
     if (id) o.jobs.push(id);
     o.tried.push(d.key);
   }

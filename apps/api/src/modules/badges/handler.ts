@@ -1,9 +1,11 @@
+// The badges consumer: a learner who completes a course gets its badge, and their pages hear of it.
 import { isEventType, topics, type CloudEvent, type DomainEvent } from "@academy/contracts";
 import { withTenant, type Sql } from "../../db/client.js";
 import { appendEvent } from "../../events/outbox.js";
 import type { RealtimeHub } from "../../realtime/hub.js";
 import type { BadgeIssuer } from "../../interop/badges.js";
 import * as catalog from "../catalog/repo.js";
+import { ignorePublishFailure } from "../../logging/ignored.js";
 
 /** Stream handler for the `badges` consumer group: a learner who completes a course (all that counts in it, ADR 0559) gets its credential. */
 export function badgeHandler(sql: Sql, issuer: BadgeIssuer, hub: RealtimeHub) {
@@ -38,6 +40,8 @@ export function badgeHandler(sql: Sql, issuer: BadgeIssuer, hub: RealtimeHub) {
       return badge.created ? badge : null;
     });
     if (issued)
-      await hub.publish(topics.user(tenantId, userId), { kind: "badge", badgeId: issued.id, courseId }).catch(() => {});
+      await hub
+        .publish(topics.user(tenantId, userId), { kind: "badge", badgeId: issued.id, courseId })
+        .catch(ignorePublishFailure);
   };
 }

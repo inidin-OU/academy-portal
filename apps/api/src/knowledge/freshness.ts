@@ -1,3 +1,4 @@
+// Course sources kept fresh: changed sources are found, the course's authors told, and lessons revised.
 import type postgres from "postgres";
 import { markdownWords, topics, type Locale } from "@academy/contracts";
 import { RefusalError } from "../ai/provider.js";
@@ -14,6 +15,7 @@ import { viewerOf } from "./access.js";
 import { refreshCourseAccess } from "./course-access.js";
 import { writeLesson, type LessonWriterDeps } from "./lesson-writer.js";
 import { inRegionOf } from "../ai/region.js";
+import { ignorePublishFailure } from "../logging/ignored.js";
 
 interface Logger {
   info(obj: unknown, msg?: string): void;
@@ -121,7 +123,7 @@ export async function notifyCourseAuthors(deps: {
         )
         .catch((err: unknown) => log.warn({ err, courseId }, "course source notice could not be sent"));
     }
-    await hub.publish(topics.course(tenantId, courseId), { kind: "course.sources" }).catch(() => {});
+    await hub.publish(topics.course(tenantId, courseId), { kind: "course.sources" }).catch(ignorePublishFailure);
   }
 }
 

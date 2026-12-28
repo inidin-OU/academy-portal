@@ -7,6 +7,7 @@ import { isIP } from "node:net";
 import { setTimeout as delay } from "node:timers/promises";
 import { PortalHostname } from "@academy/contracts";
 import type { PortalEdge } from "./portal-provision.js";
+import { debugIgnored, warnIgnored } from "../../logging/ignored.js";
 const run = promisify(execFile);
 const command = async (bin: string, args: string[]) => {
   return (await run(bin, args, { timeout: 150_000, maxBuffer: 128 * 1024 })).stdout;
@@ -128,7 +129,9 @@ export async function localPortalEdge(port = 3000, apiPort = 4000): Promise<Port
   };
   const write = async (host: string, content: string) => {
     const file = path(host),
-      old = await fs.readFile(file, "utf8").catch(() => null);
+      old = await fs
+        .readFile(file, "utf8")
+        .catch(debugIgnored("organisation.edge-old", "a site file that isn't there yet has nothing to restore", null));
     if (old === content) return;
     const tmp = file + ".tmp";
     await fs.writeFile(tmp, content, { mode: 0o644 });
@@ -138,7 +141,9 @@ export async function localPortalEdge(port = 3000, apiPort = 4000): Promise<Port
     } catch (e) {
       if (old !== null) await fs.writeFile(file, old);
       else await fs.unlink(file);
-      await reload().catch(() => {});
+      await reload().catch(
+        warnIgnored("organisation.edge-reload", "the web server's reload after a restored site file failed"),
+      );
       throw e;
     }
   };
@@ -147,7 +152,15 @@ export async function localPortalEdge(port = 3000, apiPort = 4000): Promise<Port
       if (caddy) await write(host, caddyPortalConfig(host, port, apiPort));
       else {
         await fs.mkdir("/var/lib/academy/portal-acme", { recursive: true });
-        const hybrid = opensslHasHybrid(await command("openssl", ["version"]).catch(() => ""));
+        const hybrid = opensslHasHybrid(
+          await command("openssl", ["version"]).catch(
+            debugIgnored(
+              "portal-edge.openssl-version",
+              "OpenSSL's version can't be read: the site is written without the hybrid groups",
+              "",
+            ),
+          ),
+        );
         let cert = await exists("/etc/letsencrypt/live/" + host + "/fullchain.pem");
         await write(host, nginxPortalConfig(host, cert, port, apiPort, hybrid));
         if (!cert) {

@@ -1,3 +1,4 @@
+// Reading one received knowledge file: its text by the reader, its pictures described, what was cut said.
 import type { KnowledgeLimits, KnowledgeReadGap, TranscriptSegment } from "@academy/contracts";
 import { createHash } from "node:crypto";
 import { openAsBlob } from "node:fs";
@@ -27,6 +28,7 @@ import {
   type PictureDescriber,
 } from "./pictures.js";
 import { AUDIO_TYPES, VIDEO_TYPES, transcriptMarkdown, type RecordingTranscriber, type SeenAt } from "./recordings.js";
+import { warnIgnored } from "../logging/ignored.js";
 
 /**
  * Reading one received file (ADR 0393, 0394, 0398, 0399), from disk (ADR 0472): its bytes checked
@@ -267,7 +269,15 @@ async function described(
     // A picture file: what it shows, then the text Docling read from it.
     const note = limits.maxPictures > 0 ? await describe(file.tenantId, read.picture, file.name) : null;
     if (!note || note.kind === "decoration" || !note.description.trim()) return { markdown: read.markdown, unread: 0 };
-    const kept = keep ? await keep(read.picture, note, 0).catch(() => null) : null;
+    const kept = keep
+      ? await keep(read.picture, note, 0).catch(
+          warnIgnored(
+            "knowledge.picture-keep",
+            "a picture of a knowledge file couldn't be kept: only its description stays",
+            null,
+          ),
+        )
+      : null;
     return { markdown: `${pictureText(note, kept)}\n\n${read.markdown}`, unread: 0 };
   }
   const pictures = {

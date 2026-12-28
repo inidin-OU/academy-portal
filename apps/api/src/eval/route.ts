@@ -1,7 +1,9 @@
+// The evaluation's view of the knowledge answer's route (ADR 0543): each model of it and what its server says.
 import { aiPurposeSource, type AiChatPurpose, type AiPurpose } from "@academy/contracts";
 import { chainFor, type AiScope, type ChainLink, type ScopeChains } from "../ai/connections.js";
 import type { AiRouter } from "../ai/resolver.js";
 import { withTenant, type Sql } from "../db/client.js";
+import { debugIgnored, unreadBody } from "../logging/ignored.js";
 
 /**
  * The route a knowledge answer takes, read the way the product reads it when a person asks (ADR 0543):
@@ -109,9 +111,9 @@ async function ollamaDetails(f: typeof fetch, root: string, link: ChainLink): Pr
     headers: { "content-type": "application/json", ...(link.apiKey ? { authorization: `Bearer ${link.apiKey}` } : {}) },
     body: JSON.stringify({ model: link.model }),
     signal: timed(5_000),
-  }).catch(() => null);
+  }).catch(debugIgnored("eval.model-info", "a model server that doesn't answer has no details", null));
   if (!res?.ok) return null;
-  const body = (await res.json().catch(() => null)) as {
+  const body = (await res.json().catch(unreadBody("eval.model-info", null))) as {
     details?: { quantization_level?: unknown; parameter_size?: unknown };
     model_info?: Record<string, unknown>;
     parameters?: unknown;
@@ -134,9 +136,11 @@ async function modelsListDetails(f: typeof fetch, root: string, link: ChainLink)
   const res = await f(`${root}/v1/models`, {
     headers: link.apiKey ? { authorization: `Bearer ${link.apiKey}` } : {},
     signal: timed(5_000),
-  }).catch(() => null);
+  }).catch(debugIgnored("eval.model-info", "a model server that doesn't answer has no details", null));
   if (!res?.ok) return null;
-  const body = (await res.json().catch(() => null)) as { data?: Record<string, unknown>[] } | null;
+  const body = (await res.json().catch(unreadBody("eval.model-info", null))) as {
+    data?: Record<string, unknown>[];
+  } | null;
   const entry = body?.data?.find((m) => m.id === link.model);
   if (!entry) return null;
   const meta = (entry.meta ?? {}) as Record<string, unknown>;

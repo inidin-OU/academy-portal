@@ -335,11 +335,13 @@ function registerReinvite(app: FastifyInstance, { sql, redis, config, mail }: Id
   app.post("/v1/users/:id/invite", { preHandler: [app.authenticate, requirePermission("manageOrg")] }, async (req) => {
     const { id } = req.params as { id: string };
     const tenantId = req.user.tid;
+    // An id that isn't one is nobody; a failing database is an error, not "user not found".
+    if (!z.uuid().safeParse(id).success) throw new HttpError(404, "not_found", "user not found");
     const [u] = await withTenant(
       sql,
       { tenantId },
       (tx) => tx<UserRow[]>`select * from users where id = ${id}::uuid and erased_at is null`,
-    ).catch(() => []);
+    );
     if (!u) throw new HttpError(404, "not_found", "user not found");
     // An invitation is a way in for someone who hasn't joined yet; for anyone else it would be a second
     // way into their account. The same rule as every change to a person.

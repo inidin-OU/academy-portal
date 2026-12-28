@@ -4,6 +4,7 @@
  * signed webhooks. Card details never touch Academy: the buyer pays on Stripe's page.
  */
 import { createHmac, timingSafeEqual } from "node:crypto";
+import { unreadBody } from "../logging/ignored.js";
 
 /** The Stripe account Academy works with: its keys, address, and how tax and invoices are made. */
 export interface StripeConfig {
@@ -158,7 +159,11 @@ export async function createCheckoutSession(
     body,
     signal: AbortSignal.timeout(20_000),
   });
-  const json = (await res.json().catch(() => ({}))) as { id?: string; url?: string; error?: { message?: string } };
+  const json = (await res.json().catch(unreadBody("payments.stripe", {}))) as {
+    id?: string;
+    url?: string;
+    error?: { message?: string };
+  };
   if (!res.ok || !json.id || !json.url)
     throw new StripeError(res.status, json.error?.message ?? `Stripe answered ${res.status}`);
   return { id: json.id, url: json.url };
@@ -200,7 +205,10 @@ export async function createCoupon(
     body,
     signal: AbortSignal.timeout(20_000),
   });
-  const json = (await res.json().catch(() => ({}))) as { id?: string; error?: { message?: string } };
+  const json = (await res.json().catch(unreadBody("payments.stripe", {}))) as {
+    id?: string;
+    error?: { message?: string };
+  };
   if (!res.ok || !json.id) throw new StripeError(res.status, json.error?.message ?? `Stripe answered ${res.status}`);
   return json.id;
 }
@@ -234,7 +242,9 @@ async function stripePost(
     body: formEncode(params),
     signal: AbortSignal.timeout(20_000),
   });
-  const json = (await res.json().catch(() => ({}))) as Record<string, unknown> & { error?: { message?: string } };
+  const json = (await res.json().catch(unreadBody("payments.stripe", {}))) as Record<string, unknown> & {
+    error?: { message?: string };
+  };
   if (!res.ok) throw new StripeError(res.status, json.error?.message ?? `Stripe answered ${res.status}`);
   return json;
 }
@@ -358,7 +368,9 @@ export async function retrieveCheckoutDocuments(
     headers: { authorization: `Bearer ${cfg.secretKey}` },
     signal: AbortSignal.timeout(20_000),
   });
-  const json = (await res.json().catch(() => ({}))) as Record<string, unknown> & { error?: { message?: string } };
+  const json = (await res.json().catch(unreadBody("payments.stripe", {}))) as Record<string, unknown> & {
+    error?: { message?: string };
+  };
   if (!res.ok) throw new StripeError(res.status, json.error?.message ?? `Stripe answered ${res.status}`);
   const invoice = (json.invoice && typeof json.invoice === "object" ? json.invoice : null) as {
     number?: string | null;
@@ -389,7 +401,7 @@ export async function checkoutSessionOfPayment(
     headers: { authorization: `Bearer ${cfg.secretKey}`, ...(account ? { "Stripe-Account": account } : {}) },
     signal: AbortSignal.timeout(20_000),
   });
-  const json = (await res.json().catch(() => ({}))) as {
+  const json = (await res.json().catch(unreadBody("payments.stripe", {}))) as {
     data?: Record<string, unknown>[];
     error?: { message?: string };
   };
@@ -445,7 +457,7 @@ export async function fetchAccount(
     headers: { authorization: `Bearer ${secretKey}` },
     signal: AbortSignal.timeout(15_000),
   });
-  const json = (await res.json().catch(() => ({}))) as {
+  const json = (await res.json().catch(unreadBody("payments.stripe", {}))) as {
     id?: string;
     business_profile?: { name?: string | null };
     settings?: { dashboard?: { display_name?: string | null } };

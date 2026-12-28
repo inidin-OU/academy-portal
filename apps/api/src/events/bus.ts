@@ -5,6 +5,7 @@
 
 import type { Redis } from "ioredis";
 import type { CloudEvent } from "@academy/contracts";
+import { withLogContext, type LogContext } from "../logging/context.js";
 
 /** Publishes one event to a topic. */
 export interface EventPublisher {
@@ -53,6 +54,18 @@ function readEvent(fields: string[]): CloudEvent | null {
   } catch {
     return null;
   }
+}
+
+/** The log context of an event's handling: `event.<topic>` and the event's id, and its organisation. */
+function eventLogContext(event: CloudEvent, topic: string): LogContext {
+  const kind = `event.${topic}`
+    .toLowerCase()
+    .replace(/[^a-z0-9_.-]/g, "_")
+    .slice(0, 40);
+  const tenant = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(event.tenantid)
+    ? event.tenantid
+    : undefined;
+  return { job: { kind, id: event.id.slice(0, 64) }, ...(tenant ? { tenant } : {}) };
 }
 
 /**
@@ -130,7 +143,8 @@ export class StreamConsumer {
       for (const [id, fields] of entries) {
         const event = readEvent(fields);
         try {
-          if (event) await this.opts.handler(event, topic);
+          // The handler's lines name the event as their job (ADR 0667).
+          if (event) await withLogContext(eventLogContext(event, topic), () => this.opts.handler(event, topic));
           else this.opts.log.error({ id, topic }, "discarding unreadable stream event");
           await this.redis.xack(key, this.opts.group, id);
         } catch (err) {

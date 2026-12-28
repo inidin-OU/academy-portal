@@ -1,5 +1,7 @@
+// Decorations remembered per organisation: a logo or a divider seen before isn't described again.
 import { createHash } from "node:crypto";
 import type { Redis } from "ioredis";
+import { debugIgnored } from "../logging/ignored.js";
 
 /**
  * Pictures an organisation's describer called decoration (a logo, an icon, a divider, a background),
@@ -47,7 +49,9 @@ export function decorationMemory(redis: Redis): DecorationMemory {
     async remember(tenantId, png) {
       await redis
         .eval(REMEMBER, 1, decorationKey(tenantId), pictureHash(png), DECORATION_DAYS * 86400, DECORATION_MAX)
-        .catch(() => {});
+        .catch(
+          debugIgnored("knowledge.picture-memory", "a decoration not remembered is only described again next time"),
+        );
     },
   };
 }

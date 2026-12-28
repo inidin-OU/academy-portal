@@ -32,8 +32,10 @@ import {
   attach,
   postOf,
 } from "./shared.js";
+import { warnIgnored } from "../../logging/ignored.js";
 
 // ── The board ──
+/** Registers the community board: the areas a person may see, with their latest posts, translated where wanted. */
 export function getBoardRoute(c: CommunityContext) {
   const { app, sql, config, keyring, kms, authed, actorOf } = c;
   app.get("/v1/community", authed, async (req): Promise<CommunityBoard> => {
@@ -48,7 +50,9 @@ export function getBoardRoute(c: CommunityContext) {
           { translate: boolean }[]
         >`select translate from community_org_settings where tenant_id = ${a.tenantId}`
       : [];
-    const translator = await communityTranslator(sql, { keyring, kms, config }, a).catch(() => null);
+    const translator = await communityTranslator(sql, { keyring, kms, config }, a).catch(
+      warnIgnored("community.translator", "the board's translator couldn't be set up: posts show untranslated", null),
+    );
     const classes = a.userId
       ? await sql<{ id: string; name: string }[]>`
       select c.id, c.name from classes c join class_members cm on cm.class_id = c.id and cm.user_id = ${a.userId} and cm.role = 'teacher'

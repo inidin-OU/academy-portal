@@ -27,6 +27,7 @@ import { CHECK_EVERY, RETRY_AFTER, GONE_AFTER, useOf, OPEN_LICENSES } from "./so
 import { approveSource, dropSource, subjectWords } from "./sources-register.js";
 import { catalogMissing, pruneResearch } from "./sources-catalog.js";
 import { scheduleVerify, scheduleScout } from "./sources-scout.js";
+import { debugIgnored } from "../logging/ignored.js";
 
 export { CHECK_EVERY, useOf, OPEN_LICENSES, type SourceTerms, licenceTerms } from "./sources-terms.js";
 export {
@@ -387,7 +388,7 @@ export async function registerPassages(
   const words = new Set(want);
   const found: { url: string; title: string | null; text: string; score: number }[] = [];
   for (const s of sources) {
-    const page = await read(s.url).catch(() => null);
+    const page = await read(s.url).catch(debugIgnored("kits.page-read", "a page that can't be read is left out", null));
     for (const p of page?.passages ?? []) {
       const theirs = new Set(subjectWords(`${p.heading} ${p.text}`));
       found.push({

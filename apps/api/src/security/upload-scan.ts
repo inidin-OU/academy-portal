@@ -1,3 +1,4 @@
+// The malware scan of uploads with ClamAV: a file found or not scanned where required is deleted.
 import { randomUUID } from "node:crypto";
 import { rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -8,6 +9,7 @@ import { probe } from "../media/ffmpeg.js";
 import type { ObjectStore } from "../storage/store.js";
 import { ScannerUnavailable, type ClamdScanner } from "./clamav.js";
 import { pipeOn } from "../storage/streams.js";
+import { ignoreDeleteFailure } from "../logging/ignored.js";
 
 /**
  * Every file people upload is scanned for malware (ADR 0407), as the knowledge sources' files are
@@ -217,7 +219,7 @@ export async function scanUpload(data: Buffer, where: string): Promise<void> {
 export async function scanStoredUpload(store: ObjectStore, key: string, bytes: number, where: string): Promise<void> {
   if (!scanner) {
     if (!required) return;
-    await store.deletePrefix(key).catch(() => undefined);
+    await store.deletePrefix(key).catch(ignoreDeleteFailure);
     throw refuseUnscanned(where);
   }
   const head = await firstBytes(store, key);
@@ -246,7 +248,7 @@ export async function scanStoredUpload(store: ObjectStore, key: string, bytes: n
     }
     await decide(result, head, where);
   } catch (err) {
-    await store.deletePrefix(key).catch(() => undefined);
+    await store.deletePrefix(key).catch(ignoreDeleteFailure);
     throw err;
   }
 }

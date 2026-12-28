@@ -181,6 +181,8 @@ main() {
     native
   fi
   ! has_role rtc && ! has_role turn || host_probe_node
+  # Server and access logs 30 days on every role (ADR 0666): a native portal's update sets it again on each deploy.
+  log_retention || warn "the logs' retention could not be set (above): sudo bash deploy/host-probe/log-retention.sh"
   summary
 }
 
@@ -201,5 +203,7 @@ main() {
 . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/deploy/install/docker-end.sh"
 # shellcheck source=deploy/install/docker-pg18.sh
 . "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/deploy/install/docker-pg18.sh"
+# shellcheck source=deploy/host-probe/log-retention.sh
+. "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/deploy/host-probe/log-retention.sh"
 
 main "$@"

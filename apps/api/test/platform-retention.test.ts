@@ -73,7 +73,8 @@ describe("the plan", () => {
     expect(first === null).toBe(!after3);
     expect(second).toBeNull();
     const manual = await run();
-    // ai_outages: the console's log of total AI outages, swept with the AI records (ADR 0547).
+    // ai_outages: the console's log of total AI outages, swept with the AI records (ADR 0547); ops_events: the
+    // kinds of errors reduced to their counts (ADR 0667); mail_log: the lines of the mail log past 30 days (ADR 0668).
     expect(Object.keys(manual!).sort()).toEqual([
       "accounting_records",
       "ai_outages",
@@ -81,6 +82,8 @@ describe("the plan", () => {
       "declarations",
       "inactive_accounts",
       "inactive_accounts_notified",
+      "mail_log",
+      "ops_events",
       "support_tickets",
     ]);
     const [last] = await sql()<

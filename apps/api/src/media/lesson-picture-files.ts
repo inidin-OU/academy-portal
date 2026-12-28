@@ -1,3 +1,4 @@
+// Lesson pictures uploaded in the editor: checked, prepared, marked as AI-made where so, stored and swept.
 import { randomBytes } from "node:crypto";
 import type Sharp from "sharp";
 import { LESSON_PICTURE_MAX_BYTES } from "@academy/contracts";
@@ -5,6 +6,7 @@ import { withTenant, type Sql, type Tx } from "../db/client.js";
 import type { ObjectStore } from "../storage/store.js";
 import { scanUpload } from "../security/upload-scan.js";
 import { inspectCredentials, markUploadedMedia, type ContentCredentialsConfig } from "./provenance.js";
+import { ignoreDeleteFailure, warnIgnored } from "../logging/ignored.js";
 
 /**
  * The files of lesson pictures (ADR 0562): what a trainer uploads in the Markdown editor is checked and drawn anew
@@ -132,7 +134,15 @@ export async function uploadedPicture(
 ): Promise<PreparedPicture & { ai: boolean }> {
   await scanUpload(input, "upload");
   const prepared = await preparePicture(input);
-  const seen = declaredAi ? null : await inspectCredentials(config, input).catch(() => null);
+  const seen = declaredAi
+    ? null
+    : await inspectCredentials(config, input).catch(
+        warnIgnored(
+          "media.c2pa-inspect",
+          "a file's content credentials couldn't be read: it counts as having none",
+          null,
+        ),
+      );
   const ai = declaredAi || (seen?.ai ?? false);
   if (!ai) return { ...prepared, ai };
   const marked = await markUploadedMedia(config, prepared.data, { declaredAi: true });
@@ -194,7 +204,7 @@ export async function keepLessonPicture(
     );
     return { id, url };
   } catch (err) {
-    await deps.store.deletePrefix(storageKey).catch(() => undefined);
+    await deps.store.deletePrefix(storageKey).catch(ignoreDeleteFailure);
     throw err;
   }
 }
@@ -230,6 +240,6 @@ export async function sweepLessonPictures(sql: Sql, store: ObjectStore, now: Dat
     delete from lesson_pictures
     where unreferenced_since < ${now}::timestamptz - make_interval(days => ${UNUSED_DAYS})
     returning storage_key`;
-  for (const g of gone) await store.deletePrefix(g.storageKey).catch(() => undefined);
+  for (const g of gone) await store.deletePrefix(g.storageKey).catch(ignoreDeleteFailure);
   return gone.length;
 }

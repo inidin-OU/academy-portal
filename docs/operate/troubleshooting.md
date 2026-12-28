@@ -6,6 +6,7 @@ First steps for any problem:
 
 - **Read the whole output** of the installer or update: the first `!!` line usually names the cause.
 - **Look at the service's log:** `journalctl -u <service> -n 100` (the services: [Monitoring and logs](monitoring.md#the-services)).
+- **Look in the console first:** Logs → Errors and events has every server's warnings and errors in one place, grouped by kind, with their request ids; a request's id (the header `X-Request-Id`, also on a person's error page) opens everything it left, and its lines from every server ([Monitoring and logs](monitoring.md#logs)).
 - **Run the checks only:** `sudo ./install.sh --check` checks a machine without changing anything.
 - **Is it the firewall?** `sudo academy-network check` shows the rules; `sudo academy-network off` takes them away for a test.
 

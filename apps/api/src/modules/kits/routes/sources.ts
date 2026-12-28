@@ -52,8 +52,8 @@ export function registerKitSources(app: FastifyInstance, ctx: KitRouteContext) {
     const { id } = IdParams.parse(req.params);
     await own(req, "topic", id);
     const body = parseBody(AddKitGivenSourceRequest, req.body);
-    const sourceId = await addGivenSource(sql, id, body, await side.actor(req)).catch(() => null);
-    if (!sourceId) throw new HttpError(400, "kit_source_address", "only http and https addresses");
+    // An address that isn't http(s) is refused there (400 kit_source_address); any other failure is the server's.
+    const sourceId = await addGivenSource(sql, id, body, await side.actor(req));
     await side.record(req, "kit.source_given", `kit_topic:${id}`, {
       url: body.url,
       scope: body.scope,

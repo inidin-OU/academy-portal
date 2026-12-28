@@ -1,5 +1,7 @@
+// Pictures in knowledge files: redrawn, described by a model, and kept where the organisation wants them.
 import { createHash } from "node:crypto";
 import type Sharp from "sharp";
+import { warnIgnored } from "../logging/ignored.js";
 
 /**
  * Pictures from knowledge sources are drawn anew before the document reader sees them (ADR 0394):
@@ -97,7 +99,17 @@ export async function describeEmbedded(
         const note = await opts.describe(opts.tenantId, png, opts.context);
         lost = !note;
         if (note && note.kind !== "decoration" && note.description.trim()) {
-          const kept = opts.keep ? await opts.keep(png, note, described).catch(() => null) : null;
+          const kept = opts.keep
+            ? await opts
+                .keep(png, note, described)
+                .catch(
+                  warnIgnored(
+                    "knowledge.picture-keep",
+                    "a picture of a knowledge file couldn't be kept: only its description stays",
+                    null,
+                  ),
+                )
+            : null;
           text = pictureText(note, kept);
           described++;
         }

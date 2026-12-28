@@ -1,3 +1,5 @@
+// Server-sent events from AI providers: the `data:` payloads of a streamed answer, and a failed answer as an error.
+import { unreadBody } from "../logging/ignored.js";
 /** Reads a server-sent-events response body and yields each `data:` payload (as text). */
 export async function* sseData(body: ReadableStream<Uint8Array>): AsyncGenerator<string> {
   const reader = body.getReader();
@@ -25,7 +27,7 @@ export async function* sseData(body: ReadableStream<Uint8Array>): AsyncGenerator
 
 /** Turns a failed provider response into an error that names the provider and status. */
 export async function providerError(provider: string, res: Response): Promise<Error> {
-  const body = await res.text().catch(() => "");
+  const body = await res.text().catch(unreadBody("ai.provider", ""));
   let message = body.slice(0, 500);
   try {
     const parsed = JSON.parse(body) as { error?: { message?: string } | string; message?: string };

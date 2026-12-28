@@ -55,6 +55,8 @@ export const REPO_FILE_TESTS = [
   "test/deploy-docs-site.test.ts", // deploy/update.sh
   "test/deploy-edge-tls.test.ts", // deploy/edge-tls.sh, deploy/nginx-tls.conf
   "test/deploy-host-probe.test.ts", // deploy/update.sh
+  "test/deploy-log-retention.test.ts", // deploy/host-probe/log-retention.sh, install.sh, deploy/update.sh
+  "test/deploy-log-ship.test.ts", // deploy/host-probe/log-ship.sh, host-update.sh, install.sh, deploy/update.sh
   "test/deploy-installer-roles.test.ts", // install.sh, deploy/ (sizing, answers, keys, update, app-update, provision, install-clamav/-gvisor, epel)
   "test/deploy-installer-roles-checkout.test.ts", // install.sh, deploy/answers.sh, deploy/keys.sh, deploy/db/ask.sh
   "test/deploy-closed-start.test.ts", // install.sh, install.env.example, deploy/nginx-catch-all.sh

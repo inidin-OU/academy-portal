@@ -1,3 +1,5 @@
+// Microsoft Graph and Google: their endpoints, the app-only token and a reader of Graph lists page by page.
+import { unreadBody } from "../logging/ignored.js";
 /** Where Microsoft's sign-in and Graph live (overridden in tests and for national clouds). */
 export interface GraphEndpoints {
   loginUrl: string;
@@ -41,7 +43,7 @@ export async function clientCredentialsToken(
       signal: AbortSignal.timeout(15_000),
     },
   );
-  const body = (await res.json().catch(() => ({}))) as {
+  const body = (await res.json().catch(unreadBody("auth.graph", {}))) as {
     access_token?: string;
     expires_in?: number;
     error_description?: string;
@@ -78,7 +80,7 @@ export class GraphReader {
         headers: { authorization: `Bearer ${this.token}`, accept: "application/json", ...headers },
         signal: AbortSignal.timeout(20_000),
       });
-      const body = (await res.json().catch(() => ({}))) as {
+      const body = (await res.json().catch(unreadBody("auth.graph", {}))) as {
         value?: T[];
         "@odata.nextLink"?: string;
         error?: { code?: string; message?: string };

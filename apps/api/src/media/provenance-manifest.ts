@@ -17,6 +17,7 @@ import {
   type ManifestParts,
   type Signing,
 } from "./provenance-types.js";
+import { debugIgnored } from "../logging/ignored.js";
 
 let release: string | null = null;
 /** The running version for the manifest: the product version, then the commit the server runs from ("dev" where there is none). */
@@ -77,7 +78,14 @@ export async function signManifestFile(
   const builder = manifestBuilder(s, type, parts);
   await addIngredients(builder, type, parts);
   await s.sign(builder, { path, mimeType: type }, { path: out });
-  if (!(await stat(out).catch(() => null))?.size) throw new Error("no signed output");
+  if (
+    !(
+      await stat(out).catch(
+        debugIgnored("media.c2pa-output", "a signed file that is missing is said by the error that follows", null),
+      )
+    )?.size
+  )
+    throw new Error("no signed output");
 }
 
 /** Signs a file in memory and answers the signed bytes. */

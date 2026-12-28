@@ -71,7 +71,7 @@ roles open (see [Roles decide what you see](/help#roles-decide-what-you-see)).
 | **AI** | The AI the platform uses | [AI providers](/ai), [DeepL](/ai/deepl), [Live providers](/ai/live-providers), [Website assistant](/ai/website-assistant) |
 | **Finance** | The money | [Finance overview](/finance), [Payments](/finance/payments), [Customers](/finance/customers), [Paying accounts](/learners), [Organisation plans](/finance/organisation-plans), [Add-on invoices](/finance/addon-invoices), [Pro](/finance/premium), [Accounting archive](/finance/archive), [Vouchers](/finance/vouchers), [Pricing](/finance/pricing), [Payment providers](/finance/providers), [Marketplace](/finance/marketplace) with [Balances and claims](/finance/marketplace/balances), [Payout runs](/finance/marketplace/runs), [Sellers' report](/finance/marketplace/seller-report) and [Tax rates](/finance/marketplace/tax-rates) |
 | **Team** | Who works in the console, with which roles | [Team](/team) |
-| **Logs** | What happened, one page per kind | [AI outages](/logs/ai-outages), [Console activity](/logs/console), [Changes](/logs/changes), [Data access](/logs/access), [MCP calls](/logs/mcp), [Platform jobs](/logs/jobs), [Platform log](/logs/platform), [Sign-ins](/logs/sign-ins), [Team and rights](/logs/team) |
+| **Logs** | What happened, one page per kind | [AI outages](/logs/ai-outages), [Errors and events](/logs/events), [Console activity](/logs/console), [Changes](/logs/changes), [Data access](/logs/access), [MCP calls](/logs/mcp), [Platform jobs](/logs/jobs), [Platform log](/logs/platform), [Sign-ins](/logs/sign-ins), [Team and rights](/logs/team) |
 
 The **Website assistant** appears only where the installation has the website: without it, the page
 leaves the menu and the search.

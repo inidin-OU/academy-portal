@@ -1,6 +1,8 @@
+// cmi5: launching an assignable unit with its token and the statements that say it moved on.
 import { randomUUID } from "node:crypto";
 import type { CourseDetail, CourseModule, LearningObjectType } from "@academy/contracts";
 import { outboundFetch } from "../integrations/http.js";
+import { unreadBody } from "../logging/ignored.js";
 
 export const CMI5_CATEGORY = "https://w3id.org/xapi/cmi5/context/categories/cmi5";
 export const MOVEON_CATEGORY = "https://w3id.org/xapi/cmi5/context/categories/moveon";
@@ -93,7 +95,10 @@ export class Cmi5Lms {
   /** Step 1 of an AU launch: trade the one-time fetch URL for an LRS auth token. */
   static async fetchToken(fetchUrl: string): Promise<string> {
     const res = await outboundFetch(fetchUrl, { method: "POST", signal: AbortSignal.timeout(10_000) });
-    const body = (await res.json().catch(() => ({}))) as { "auth-token"?: string; "error-code"?: string };
+    const body = (await res.json().catch(unreadBody("interop.cmi5", {}))) as {
+      "auth-token"?: string;
+      "error-code"?: string;
+    };
     if (!res.ok || !body["auth-token"])
       throw new Error(`the LMS refused the auth token${body["error-code"] ? ` (${body["error-code"]})` : ""}`);
     return body["auth-token"];

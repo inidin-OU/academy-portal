@@ -19,6 +19,7 @@ import { effectivePlan } from "./plans.js";
 import { addRunCredit } from "./runs.js";
 import { currentOrgSubscription, ensureProduct, stripeAccountId } from "./subscriptions.js";
 import { requireAddonPlan } from "./subscriptions/addon-eligibility.js";
+import { failedWith } from "../logging/ignored.js";
 
 /** What the add-on orders need: the database, the settings for Stripe, mail for tickets, a log. */
 export interface AddonDeps {
@@ -116,7 +117,14 @@ export async function startAddonCheckout(
         `checkout/sessions/${encoded(o.checkoutId)}/expire`,
         {},
         `expire-addon-${o.id}`,
-      ).catch(() => null);
+      ).catch(
+        failedWith(
+          "billing.addon-checkout-expire",
+          "an add-on's open Checkout couldn't be ended at Stripe: it can still be paid until it runs out",
+          null,
+          { fields: { addonOrder: o.id } },
+        ),
+      );
     await deps.sql`update organisation_addon_orders set status = 'expired', checkout_url = null where id = ${o.id} and status = 'pending'`;
   }
   const product = await ensureProduct(cfg, { id: `academy_addon_${addon.key}`, name: NAMES[addon.key] });

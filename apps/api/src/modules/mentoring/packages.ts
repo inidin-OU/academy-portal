@@ -13,6 +13,7 @@ import { HttpError, notFound, parseBody } from "../../errors.js";
 import { can, requirePermission, type Claims } from "../../auth/plugin.js";
 import type { RealtimeHub } from "../../realtime/hub.js";
 import { workspaceFor } from "./access.js";
+import { ignorePublishFailure } from "../../logging/ignored.js";
 
 const IdParams = z.object({ id: z.uuid() });
 /** Packages a mentor may offer at once. */
@@ -234,7 +235,9 @@ function registerPackageOrderRoutes(app: FastifyInstance, shared: MentoringPacka
         throw new HttpError(402, "payment_required", "this package is paid: go to the checkout");
       return { workspaceId: await grantPackage(tx, user.tid, id, user.sub, null), mentorId: p.mentorId };
     });
-    await hub.publish(topics.user(user.tid, mentorId), { kind: "mentoring.workspace", workspaceId }).catch(() => {});
+    await hub
+      .publish(topics.user(user.tid, mentorId), { kind: "mentoring.workspace", workspaceId })
+      .catch(ignorePublishFailure);
     return { workspaceId };
   });
 

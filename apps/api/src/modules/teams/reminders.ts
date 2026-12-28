@@ -8,6 +8,14 @@ import { userZoneSql } from "../../time/deadlines.js";
 import { mailDayIn } from "../../time/recipient.js";
 import { reconcile } from "./records.js";
 import { sendManagementReminders } from "./management-reminders.js";
+import { warnIgnored } from "../../logging/ignored.js";
+
+/** A reminder Slack or Teams didn't take: it goes by mail instead. */
+const channelFailed = warnIgnored(
+  "teams.reminder-channel",
+  "the reminder couldn't go to Slack or Teams: it goes by mail",
+  null,
+);
 
 interface Due {
   tenantId: string;
@@ -86,7 +94,7 @@ export async function sendTrainingReminders(
             title: m.subject,
             text: text.slice(0, 600),
             link: { url: link, label: r.title },
-          }).catch(() => null)
+          }).catch(channelFailed)
         : null;
       if (!told) await mailer.send(m);
       sent++;

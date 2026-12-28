@@ -31,6 +31,7 @@ import { assertSharedPoolAllows, sameFiles, withinLimits, type SessionSpecJson }
 import type { LabStates } from "./states.js";
 import type { TerminalSession } from "./sandbox.js";
 import type { ExecResult, SessionService } from "./session-host.js";
+import { debugIgnored } from "../logging/ignored.js";
 
 interface Logger {
   error(obj: unknown, msg?: string): void;
@@ -503,7 +504,9 @@ export class LabSessions {
     return {
       input: (data) => {
         if (socket.readyState === socket.OPEN) socket.send(JSON.stringify({ op: "input", data }));
-        void this.touch(session.id).catch(() => {});
+        void this.touch(session.id).catch(
+          debugIgnored("labs.session-touch", "a session not touched now is touched with the next input"),
+        );
       },
       onData: (listener) => listeners.push(listener),
       kill: () => {

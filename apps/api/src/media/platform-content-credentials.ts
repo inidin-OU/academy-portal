@@ -14,6 +14,7 @@ import {
 } from "./provenance.js";
 import { selfTest } from "./self-test.js";
 import { testChainFor } from "./test-chain.js";
+import { warnIgnored } from "../logging/ignored.js";
 
 /**
  * How Content Credentials are signed, as set under Admin console → Operations → Content Credentials
@@ -64,7 +65,9 @@ export class PlatformContentCredentials {
 
   /** The operator's product name, which files are labelled and signed with (ADR 0500); kept as it was when it can't be read. */
   private async applyProduct(): Promise<void> {
-    const name = await this.deps.product?.().catch(() => undefined);
+    const name = await this.deps
+      .product?.()
+      .catch(warnIgnored("media.c2pa-product", "the operator's product name couldn't be read: it stays as it was"));
     contentCredentialsProduct(name);
   }
 
@@ -201,7 +204,18 @@ export class PlatformContentCredentials {
       const settings = this.okmsOf(r);
       if (!settings) throw new Error("a test certificate needs the key service set up first");
       const key = await new OkmsKeySource(settings).key();
-      const chain = testChainFor(key, (await this.deps.product?.().catch(() => null)) ?? "Academy");
+      const chain = testChainFor(
+        key,
+        (await this.deps
+          .product?.()
+          .catch(
+            warnIgnored(
+              "media.c2pa-product",
+              "the operator's product name couldn't be read: the test chain says Academy",
+              null,
+            ),
+          )) ?? "Academy",
+      );
       // A new version of the settings: the next look applies it.
       await sql`
         update platform_content_credentials_settings

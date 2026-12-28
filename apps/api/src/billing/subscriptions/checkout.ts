@@ -22,6 +22,7 @@ import {
   type PlanAddonChoice,
   type PlanPrice,
 } from "./shared.js";
+import { failedWith } from "../../logging/ignored.js";
 
 /**
  * The add-ons booked with a plan, checked against the catalogue for that plan: paid once (a line on
@@ -261,10 +262,13 @@ async function storeSession(
 const expireSession = (cfg: StripeConfig, sessionId: string, rowId: string) =>
   offerStripe(cfg, "POST", `checkout/sessions/${encoded(sessionId)}/expire`, {}, `expire-org-${rowId}`);
 
-/** Ends this checkout's own session at Stripe; a failure is logged, so the answer the caller gives stays its own. */
+/** Ends a checkout's session at Stripe; a failure is logged (an error, so an event), the caller's answer stays its own. */
 const expireOwnSession = (deps: OrgDeps, cfg: StripeConfig, sessionId: string, rowId: string) =>
-  expireSession(cfg, sessionId, rowId).catch((err: unknown) =>
-    deps.log?.error({ err, orgSubscription: rowId }, "organisation plan Checkout not expired"),
+  expireSession(cfg, sessionId, rowId).catch(
+    failedWith("billing.checkout-expire", "organisation plan Checkout not expired", undefined, {
+      log: deps.log,
+      fields: { orgSubscription: rowId },
+    }),
   );
 
 /** Opens the organisation's Checkout for a plan, its packs and add-ons; returns the Checkout's URL. */
@@ -317,20 +321,27 @@ export async function startOrgCheckout(
   // organisation's lock, so two administrators at once can't open two.
   const opened = await deps.sql.begin(async (tx) => openCheckoutRows(tx, input));
   const { row, replaced, request } = opened;
-  // The checkout it replaced ends at Stripe too.
-  if (replaced?.checkoutId) await expireSession(cfg, replaced.checkoutId, replaced.id).catch(() => null);
+  // The checkout it replaced ends at Stripe too; if that fails it is logged (an event): its session could still be paid.
+  if (replaced?.checkoutId) await expireOwnSession(deps, cfg, replaced.checkoutId, replaced.id);
+  // Ending what this checkout booked after a failure: if that fails too, the rows wait and the voucher stays taken.
+  const abandonFailed = failedWith(
+    "billing.checkout-abandon",
+    "a failed plan Checkout's rows couldn't be ended: they wait and its voucher stays taken",
+    undefined,
+    { log: deps.log, fields: { orgSubscription: row.id } },
+  );
   let session: Record<string, any>;
   try {
     session = await offerStripe(cfg, "POST", "checkout/sessions", request, `org-plan-${row.id}`);
   } catch (err) {
-    await abandonCheckout(deps, opened, voucher).catch(() => null);
+    await abandonCheckout(deps, opened, voucher).catch(abandonFailed);
     throw err;
   }
   // offerStripe throws on an answer without an id (only a list may lack one), so the session always has one.
   const sessionId = String(session.id);
   const url = httpsUrl(session.url);
   if (!url) {
-    await abandonCheckout(deps, opened, voucher).catch(() => null);
+    await abandonCheckout(deps, opened, voucher).catch(abandonFailed);
     // Nobody can be sent to the session Stripe made, so it ends at Stripe too. If that fails it is logged: the
     // answer stays the missing address.
     await expireOwnSession(deps, cfg, sessionId, row.id);
@@ -352,7 +363,7 @@ export async function startOrgCheckout(
     // row that won't be stored, then what this checkout booked ends (abandonCheckout), and the error goes on as it
     // was.
     await expireOwnSession(deps, cfg, sessionId, row.id);
-    await abandonCheckout(deps, opened, voucher).catch(() => null);
+    await abandonCheckout(deps, opened, voucher).catch(abandonFailed);
     throw err;
   }
   // Another administrator's checkout came first, or the organisation is gone: this session ends at Stripe too.

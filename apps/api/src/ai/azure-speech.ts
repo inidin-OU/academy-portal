@@ -1,6 +1,8 @@
+// Azure AI Speech: speech recognition and speech output on an organisation's own Azure resource or region.
 import { readFile } from "node:fs/promises";
 import type { AiVoiceOption, PronunciationResult, TranscriptSegment } from "@academy/contracts";
 import { outboundFetch, ProviderError } from "../integrations/http.js";
+import { unreadBody } from "../logging/ignored.js";
 
 /**
  * Azure AI Speech over REST (ADR 0202), for speech only: recognition of short audio, speech output
@@ -102,7 +104,11 @@ async function call(url: string, init: RequestInit, timeoutMs = 60_000): Promise
     );
   }
   if (!res.ok)
-    throw new ProviderError(NAME, res.status, (await res.text().catch(() => "")).slice(0, 300) || res.statusText);
+    throw new ProviderError(
+      NAME,
+      res.status,
+      (await res.text().catch(unreadBody("ai.azure-speech", ""))).slice(0, 300) || res.statusText,
+    );
   return res;
 }
 

@@ -82,6 +82,12 @@ To run only the tests you touched: `pnpm --filter @academy/api exec vitest run t
   a copy. Record the change with `node scripts/copy-check.mjs --update`; after the merge, run
   `node scripts/copy-check.mjs --from <portal checkout>` in each repository named, in a pull request there.
   `node scripts/copy-check.mjs --repos <folder with all checkouts>` shows which copies lag behind.
+- **No swallowed errors in the API** (ADR 0667), checked by `pnpm lint` through
+  `scripts/swallow-check.mjs` and oxlint's `eslint/no-empty` (an error in `apps/api/src`): a `.catch` whose handler
+  drops its error and gives back a literal (`() => {}`, `() => null`, `() => []` …) and an empty `catch {}` fail.
+  Use the handlers of `apps/api/src/logging/ignored.ts` with a stable key and the reason (`warnIgnored`,
+  `debugIgnored`, `unreadBody`), or handle the failure: pass it on, note it on its job, or say it at `error` with
+  `failedWith` / `reportFailure`. A place that is right as it is says why: `// swallow-ok: <why>`.
 - An exception names its reason: `// oxlint-disable-next-line <rule> -- <why>`.
 - **Robust tests** (ADR 0518): a test checks behaviour, not the wording or internals of Node or a
   library (an SQLSTATE or `err.code`, not the message text); it uses no real clock (a fixed time, or

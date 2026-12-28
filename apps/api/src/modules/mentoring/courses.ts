@@ -16,6 +16,7 @@ import type { RealtimeHub } from "../../realtime/hub.js";
 import { coverUrl } from "../catalog/repo.js";
 import { activeOnly, member, type Member } from "./access.js";
 import { openForPerson } from "../catalog/lifecycle.js";
+import { ignorePublishFailure } from "../../logging/ignored.js";
 
 const IdParams = z.object({ id: z.uuid() });
 const AssignmentParams = z.object({ id: z.uuid(), assignmentId: z.uuid() });
@@ -91,7 +92,7 @@ function mentoringCourseContext(app: FastifyInstance, { sql, hub }: { sql: Sql; 
     ];
     return Promise.all(
       [w.mentorId, w.menteeId].flatMap((u) =>
-        events.map((e) => hub.publish(topics.user(tenantId, u), e).catch(() => {})),
+        events.map((e) => hub.publish(topics.user(tenantId, u), e).catch(ignorePublishFailure)),
       ),
     );
   };

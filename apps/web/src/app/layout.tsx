@@ -1,3 +1,4 @@
+// The portal's root layout: metadata, the providers every page needs, and the pages' error reports (ADR 0669).
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { AuthProvider } from "@/lib/auth";
@@ -5,6 +6,7 @@ import { I18nProvider } from "@/lib/i18n";
 import { LocaleSync } from "@/components/locale-sync";
 import { DeviceStorageTidy } from "@/components/device-storage-tidy";
 import { DialogHost } from "@/components/dialogs";
+import { ErrorReports } from "@/components/error-reports";
 import { RecorderProvider } from "@/components/studio/recorder-bar";
 import { getPortalContext } from "@/lib/portal-server";
 import { PortalProvider } from "@/lib/portal";
@@ -43,6 +45,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <I18nProvider>
           <AuthProvider>
             <PortalProvider context={portal}>
+              <ErrorReports />
               <LocaleSync />
               <DeviceStorageTidy />
               <DialogHost />

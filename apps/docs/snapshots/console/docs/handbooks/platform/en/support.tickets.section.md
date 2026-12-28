@@ -202,7 +202,7 @@ The figures at the top: **Last run** (its date, and **the daily run** or **a run
 
 ### Plan
 
-One folded line per kind of data, with **Kept**, **Then** and what is due. Open one for **Basis** (the law or reason), **Kept** (and from when: **after the last sign-in**, **after the end of the financial year**, **after it was made**, **after closing**, **after it came in** or **after the request**), **Then**, **Done by** and **Next**.
+One folded line per kind of data, with **Kept**, **Then** and what is due. Open one for **Basis** (the law or reason), **Kept** (and from when: **after the last sign-in**, **after the end of the financial year**, **after it was made**, **after closing**, **after it came in**, **after the request** or **after it was last seen**), **Then**, **Done by** and **Next**.
 
 | **Data** | **Kept** | **Then** | **Done by** |
 | --- | --- | --- | --- |
@@ -213,6 +213,7 @@ One folded line per kind of data, with **Kept**, **Then** and what is due. Open 
 | **Companion conversations** | **no fixed period** | **until the person deletes it, at most with the account** | **the person** |
 | **Support tickets (platform queue)** | 3 years after closing | **deleted** | **the portal's daily sweep** |
 | **Declarations to cancel or withdraw** | 3 years after it came in | **deleted** | **the portal's daily sweep** |
+| **Error events (errors and warnings, no content)** | 90 days after it was last seen | **reduced to its counts** | **the portal's daily sweep** |
 | **Backups** | 12 months | **overwritten** | **the backups** |
 | **A deleted account** | 48 hours after the request | **erased** | **the erasure** |
 
@@ -224,7 +225,7 @@ A free account nobody signed in to for 24 months gets an email 30 days before an
 
 
 
-**Last run**: **Finished … (the daily run).** and the counts of what went (**accounts erased**, **accounts mailed**, **accounting records**, **AI usage records**, **AI outage entries** (the lines of [AI outages](/logs/ai-outages) that went with them), **tickets**, **declarations**), and **Failed, tried again tomorrow: …. The portal's log says why.** when a kind failed. Then the accounting archive's size. **The last runs** lists the runs with their counts (**nothing due** when nothing went) and **… failed**. **The sweep hasn't run yet.** on a fresh installation.
+**Last run**: **Finished … (the daily run).** and the counts of what went (**accounts erased**, **accounts mailed**, **accounting records**, **AI usage records**, **AI outage entries** (the lines of [AI outages](/logs/ai-outages) that went with them), **tickets**, **declarations**, **kinds of errors reduced to their counts** (the kinds of [Errors and events](/logs/events) not seen for 90 days)), and **Failed, tried again tomorrow: …. The portal's log says why.** when a kind failed. Then the accounting archive's size. **The last runs** lists the runs with their counts (**nothing due** when nothing went) and **… failed**. **The sweep hasn't run yet.** on a fresh installation.
 
 A kind that keeps failing needs the server looked at: the portal's log says why.
 

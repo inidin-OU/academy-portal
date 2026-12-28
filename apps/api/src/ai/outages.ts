@@ -1,7 +1,9 @@
+// AI outages: a model that failed and the ones that stepped in are told to the platform team or the organisation.
 import { createHash } from "node:crypto";
 import { withTenant, type Sql } from "../db/client.js";
 import { fellBackRow, type FellBackRow } from "./fell-back.js";
 import type { FellBack } from "./provider.js";
+import { warnIgnored } from "../logging/ignored.js";
 
 /**
  * Total outages of the AI chains: a call on which every model of its task failed leaves no usage
@@ -43,7 +45,9 @@ export async function sendOutage(
 export const reportOutage =
   (sql: Sql, purpose: string): OnOutage =>
   (kind, fellBack) => {
-    void sendOutage(sql, kind, purpose, fellBack).catch(() => {});
+    void sendOutage(sql, kind, purpose, fellBack).catch(
+      warnIgnored("ai.outage-notice", "the platform team's notice of an AI outage couldn't be sent"),
+    );
   };
 
 const PURPOSE = /^[a-z][a-z0-9_.]{0,63}$/;
@@ -106,5 +110,7 @@ export async function sendOrgOutage(
 export const reportOrgOutage =
   (sql: Sql, tenantId: string, purpose: string): OnOutage =>
   (kind, fellBack) => {
-    void sendOrgOutage(sql, tenantId, kind, purpose, fellBack).catch(() => {});
+    void sendOrgOutage(sql, tenantId, kind, purpose, fellBack).catch(
+      warnIgnored("ai.org-outage-notice", "an organisation's notice of an AI outage couldn't be sent"),
+    );
   };

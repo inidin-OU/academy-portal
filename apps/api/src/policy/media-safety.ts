@@ -15,6 +15,7 @@ import type { AiGateway } from "../ai/gateway.js";
 import { HttpError } from "../errors.js";
 import { EXPLICIT, NUDITY, SEXY, INTIMATE_CLOTHING, SWIMWEAR, CSAM } from "./media-words.js";
 import { MINOR, MINOR_WEAK, minorAge, REAL_PERSON, EDUCATIONAL, HARMLESS } from "./media-words-people.js";
+import { failedWith } from "../logging/ignored.js";
 
 type FilterCode = Exclude<MediaSafetyCode, "media_provider_flagged">;
 
@@ -214,7 +215,11 @@ async function aiCheck(
         stopReason: result.stopReason,
         servedBy: result.servedBy,
       })
-      .catch(() => {});
+      .catch(
+        failedWith("ai.usage-record", "an AI use couldn't be recorded: its cost is missing from the usage", undefined, {
+          fields: { tenantId: who.tenantId },
+        }),
+      );
     const v = result.value;
     return { ok: v.ok, code: v.category === "sexual_minor" ? "media_sexual_minor" : "media_intimate_real_person" };
   } catch {

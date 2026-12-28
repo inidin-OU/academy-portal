@@ -18,6 +18,7 @@ import { complete } from "../modules/learning/routes.js";
 import { activityId, recordStatement } from "../modules/learning/xapi.js";
 import type { Sandbox, SandboxResult } from "./sandbox.js";
 import type { Claims } from "../auth/plugin.js";
+import { ignorePublishFailure, warnIgnored } from "../logging/ignored.js";
 
 interface Logger {
   error(obj: unknown, msg?: string): void;
@@ -226,7 +227,7 @@ export class LabRunner {
     const renew = setInterval(() => {
       this.deps
         .sql`update lab_runs set lease_until = now() + ${LEASE}::interval where id = ${run.id} and status = 'running'`.catch(
-        () => {},
+        warnIgnored("labs.lease-renew", "a lab run's lease couldn't be renewed: it may be taken over when it runs out"),
       );
     }, LEASE_RENEW_MS);
     try {
@@ -391,10 +392,12 @@ export class LabRunner {
     );
     if (!row) return;
     const run = toLabRun(row);
-    await this.deps.hub.publish(topics.user(tenantId, row.userId), { kind: "lab.run", run }).catch(() => {});
+    await this.deps.hub
+      .publish(topics.user(tenantId, row.userId), { kind: "lab.run", run })
+      .catch(ignorePublishFailure);
     if (row.hubId)
       await this.deps.hub
         .publish(topics.hub(tenantId, row.hubId), { kind: "lab.run", run, by: row.userName })
-        .catch(() => {});
+        .catch(ignorePublishFailure);
   }
 }

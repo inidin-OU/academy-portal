@@ -12,6 +12,7 @@ import type { Keyring } from "../crypto/keyring.js";
 import { withTenant, type Sql, type Tx } from "../db/client.js";
 import { isPrivateAddress, outboundFetch } from "../integrations/http.js";
 import { localDevelopment } from "../config.js";
+import { warnIgnored } from "../logging/ignored.js";
 
 /**
  * An organisation's review model (ADR 0482): a language model on a server of its own that reads
@@ -149,7 +150,15 @@ async function detect(
   if (owner === "vllm") return "vllm";
   if (owner === "llamacpp" || owner === "llama.cpp") return "llamacpp";
   const answers = async (path: string, test: (body: Record<string, unknown>) => boolean) => {
-    const r = await io.json(`${root}${path}`, apiKey).catch(() => null);
+    const r = await io
+      .json(`${root}${path}`, apiKey)
+      .catch(
+        warnIgnored(
+          "knowledge.review-check",
+          "the review model's server couldn't be asked: the check shows it as not reached",
+          null,
+        ),
+      );
     return (
       r?.status === 200 && typeof r.body === "object" && r.body !== null && test(r.body as Record<string, unknown>)
     );

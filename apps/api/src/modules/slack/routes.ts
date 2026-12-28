@@ -28,6 +28,7 @@ import {
   sendSlackMessage,
   type SlackDeps,
 } from "../../slack/service.js";
+import { warnIgnored } from "../../logging/ignored.js";
 
 type Deps = SlackDeps & { redis: Redis };
 const paths = (apiUrl: string) => ({
@@ -176,7 +177,12 @@ function registerSlackAdmin(app: FastifyInstance, ctx: SlackCtx) {
       await audit(tx, { tenantId: req.user.tid, actorId: req.user.sub, action: "slack.removed" });
       return i.token;
     });
-    await slackCall(config.slack, "auth.revoke", token, {}, true).catch(() => undefined);
+    await slackCall(config.slack, "auth.revoke", token, {}, true).catch(
+      warnIgnored(
+        "slack.revoke",
+        "the token couldn't be revoked at Slack: it is deleted here, Slack ends it when the app is removed",
+      ),
+    );
     return { ok: true };
   });
 

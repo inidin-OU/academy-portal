@@ -1,3 +1,4 @@
+// Web push for the learning app: the platform's VAPID key, devices' registrations and wake-ups after changes.
 import type { FastifyInstance } from "fastify";
 import type { Redis } from "ioredis";
 import { z } from "zod";
@@ -7,6 +8,7 @@ import type { Sql } from "../db/client.js";
 import { HttpError, parseBody } from "../errors.js";
 import { outboundFetch } from "../integrations/http.js";
 import { encryptForDevice, newVapidKey, vapidAuthorization } from "./webpush.js";
+import { debugIgnored, ignoreCancelFailure } from "../logging/ignored.js";
 
 /** At most one wake-up per device in this time: the app loads everything at once anyway. */
 export const WAKE_EVERY_MS = 60_000;
@@ -125,7 +127,7 @@ export async function wake(deps: WakerDeps, t: Target): Promise<"sent" | "skippe
       signal: AbortSignal.timeout(10_000),
       ...(deps.allowPrivate === undefined ? {} : { allowPrivate: deps.allowPrivate }),
     });
-    await res.body?.cancel().catch(() => undefined);
+    await res.body?.cancel().catch(ignoreCancelFailure);
     if (res.status === 404 || res.status === 410) {
       await deps.sql`delete from app_device_push where device_id = ${t.deviceId}`;
       return "gone";
@@ -155,6 +157,13 @@ export async function startWaker(deps: WakerDeps & { sub: Redis }): Promise<() =
   await deps.sub.psubscribe("rt:tenant:*/user:*", "rt:account:*");
   return async () => {
     deps.sub.off("pmessage", onMessage);
-    await deps.sub.punsubscribe().catch(() => undefined);
+    await deps.sub
+      .punsubscribe()
+      .catch(
+        debugIgnored(
+          "companion.punsubscribe",
+          "unsubscribing fails once Redis is gone; the listener is stopped anyway",
+        ),
+      );
   };
 }

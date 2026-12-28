@@ -186,6 +186,20 @@ After the inventory of what learners do in the web app, these work with the app'
 | `GET`/`POST /v1/companion/languages/{language}/sessions`, `PATCH /v1/companion/sessions/{id}`, `POST /v1/companion/sessions/{id}/learned` | `learn:read` / `learn:write` | the language trainer's practice conversations (the placement stays in the portal for now) |
 | `GET /v1/public/courses`, `…/organisations`, `…/platform`, `…/home`, `…/docs`, `…/maintenance`, `…/operator`, `…/orgs/{slug}` with `branding`, `course-offers`, `courses/{id}`, `events/{id}`, `trainers/{id}` | `learn:read` | the catalog, organisations' pages, home and help (joining is not reading) |
 | `POST /v1/external-trainings`, `GET /v1/external-trainings/{id}/file` | `learn:write` / `learn:read` | handing in one's own evidence of an external training, with its file; in the app always as the learner, also for an administrator |
+| `POST /v1/app/errors` | `learn:read` | the app's crash and error reports (ADR 0669), see below |
+
+## Crash and error reports (ADR 0669)
+
+Only with the person's consent (opt-in, off by default; ADR 0669): the app asks once, after
+pairing or at the first start after the update, and records the consent with its notice version. Without it nothing
+is captured, queued or sent. With it, the app catches its uncaught errors (Flutter's, the platform's and the start
+zone's), masks them on the device and keeps them in a small queue (50 kinds, 64 KiB) until it is paired and online. `POST /v1/app/errors` takes
+`{app: {version, platform}, reports: [{type, message, stack?, fatal?, count?, at?}]}`, 1 to 20 reports, only with the
+app's own token; a web session gets 403. The API redacts again and keeps them in the console's Logs → Errors and
+events as component `companion` with the organisation's id, never the person's; kept 90 days after a kind was last
+seen, then only its counts. The person withdraws the consent in the app's settings ("Fehlerberichte senden", off by
+default) or its privacy cockpit; that deletes what waits on the device at once. No content, names or ids go: only the first line of a message with
+quoted text, numbers, addresses, tokens and user folders masked, and at most 30 frames of the stack.
 
 ## The person's own rights in the app (ADR 0379)
 

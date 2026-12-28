@@ -1,3 +1,4 @@
+// The trash: deleted items kept for a while, restored on request and deleted for good after their time.
 import { TRASH_ORGANISATION_DAYS, TRASH_PERSON_DAYS, type TrashItemView, type TrashKind } from "@academy/contracts";
 import { asSystem, withTenant, type Sql, type Tx } from "../db/client.js";
 import { HttpError, notFound } from "../errors.js";
@@ -9,6 +10,7 @@ import { assetPrefix, enqueueMediaJob } from "../media/pipeline.js";
 import type { ObjectStore } from "../storage/store.js";
 import { courseOfPart, coursePartFiles, restoreCoursePart, trashModuleItems } from "./course-parts.js";
 import { purgeCourse } from "./course-whole.js";
+import { warnIgnored } from "../logging/ignored.js";
 
 /**
  * The trash for content (ADR 0325, 0326). Deleting content marks its row and puts it here instead
@@ -585,7 +587,12 @@ export async function sweepTrash(
     } catch (err) {
       deps.log?.error({ err, trashItem: r.id }, "deleting an item of the trash for good failed");
       // Tried again in an hour: one item that fails doesn't hold up the others behind it.
-      await deps.sql`update trash_items set purge_after = now() + interval '1 hour' where id = ${r.id}`.catch(() => {});
+      await deps.sql`update trash_items set purge_after = now() + interval '1 hour' where id = ${r.id}`.catch(
+        warnIgnored(
+          "trash.purge-later",
+          "an item whose deletion failed isn't moved back an hour: it is tried again at the next round",
+        ),
+      );
     }
   }
   try {

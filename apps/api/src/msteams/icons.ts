@@ -1,7 +1,9 @@
+// The Teams app's icons: from the operator's mascot or generated, in the colours and sizes Teams asks for.
 import type Sharp from "sharp";
 import type { Sql } from "../db/client.js";
 import { mascotSettings, setFile, stillFiles, type MascotRow } from "../mascot/mascot.js";
 import { png } from "./package.js";
+import { warnIgnored } from "../logging/ignored.js";
 
 /**
  * The Teams app's two icons from the operator's mascot (ADR 0373): the colour icon (192 × 192) from
@@ -30,7 +32,9 @@ async function operatorSymbols(sql: Sql, tenantId: string): Promise<MascotRow | 
 
 /** Where this organisation's icons come from now, without making them. */
 export async function teamsIconSource(sql: Sql, tenantId: string): Promise<IconSource> {
-  const row = await operatorSymbols(sql, tenantId).catch(() => null);
+  const row = await operatorSymbols(sql, tenantId).catch(
+    warnIgnored("msteams.icons", "the operator's symbols couldn't be read: the default icons hold", null),
+  );
   return row ? `mascot:${row.version}` : "generated";
 }
 

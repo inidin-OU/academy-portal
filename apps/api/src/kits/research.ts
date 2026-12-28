@@ -28,6 +28,7 @@ import {
   type KnowledgeRead,
 } from "./knowledge-links.js";
 import { markOwn } from "./own-material.js";
+import { debugIgnored, warnIgnored } from "../logging/ignored.js";
 export { markOwn } from "./own-material.js";
 
 const MAX_QUESTIONS = 4;
@@ -320,7 +321,9 @@ function researchRun(
     for (const url of urls) {
       if (Object.keys(pages).length >= MAX_PAGES) break;
       if (url in pages) continue;
-      const page = await t.read(url, language).catch(() => null);
+      const page = await t
+        .read(url, language)
+        .catch(debugIgnored("kits.page-read", "a page that can't be read is left out", null));
       if (!page) continue;
       if (rules.register ? !(await admitted(t.sql, url, job.tenantId)) : !(await internal(t, job, url, page))) continue;
       pages[url] = { title: page.title, text: page.text.slice(0, PAGE_CHARS) };
@@ -373,7 +376,9 @@ async function ownKnowledge(
   const [by] = await t.sql<{ createdBy: string | null }[]>`select created_by from kit_jobs where id = ${job.id}`;
   const hits = await t
     .orgKnowledge(job.tenantId, by?.createdBy ?? null, question, { id: job.topicId, givenOnly })
-    .catch(() => []);
+    .catch(
+      warnIgnored("kits.org-knowledge", "the organisation's knowledge couldn't be searched for this question", []),
+    );
   let added = 0;
   for (const h of hits.slice(0, MAX_PAGES)) {
     pages[h.url] = { title: h.title, text: `${pages[h.url]?.text ?? ""}\n${h.text}`.trim().slice(0, PAGE_CHARS) };
@@ -443,7 +448,11 @@ async function orgFindOut(
   }
   clear();
   if (t.providers) {
-    const hits = await t.providers(r.question, language, tenantId).catch(() => []);
+    const hits = await t
+      .providers(r.question, language, tenantId)
+      .catch(
+        warnIgnored("kits.knowledge-providers", "the knowledge providers couldn't be asked for this question", []),
+      );
     await readAll(hits.map((h) => h.url));
     const answered = await attempt("the organisation's knowledge providers");
     if (answered) return answered;

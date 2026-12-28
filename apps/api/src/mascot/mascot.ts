@@ -7,6 +7,7 @@ import { planIncludes } from "../billing/plans.js";
 import { operatorSettings } from "../operator/operator.js";
 import { blockedFiles, blocksInForce, withoutBlocked } from "./blocks.js";
 import { ALT_MAX } from "./alt.js";
+import { warnIgnored } from "../logging/ignored.js";
 
 /**
  * The mascot (ADR 0365): an operator setting with slots, uploaded in the admin console into
@@ -386,7 +387,11 @@ export interface MascotPersona {
  * ADR 0370): null without a set or with the neutral figure (then nothing of it reaches a prompt).
  */
 export async function mascotPersona(sql: Sql, user: Claims, language = "en"): Promise<MascotPersona | null> {
-  const row = (await resolveMascot(sql, user).catch(() => null))?.row;
+  const row = (
+    await resolveMascot(sql, user).catch(
+      warnIgnored("mascot.resolve", "the mascot couldn't be read: the assistant speaks without its persona", null),
+    )
+  )?.row;
   if (!row?.name?.trim()) return null;
   return {
     name: row.name.trim(),

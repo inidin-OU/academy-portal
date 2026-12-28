@@ -28,6 +28,7 @@ import { redact } from "../ai/gateway.js";
 import { MOOD_FIELD_RULE } from "../ai/mood.js";
 import type { LlmProvider } from "../ai/provider.js";
 import { watch, type Person } from "./memory.js";
+import { warnIgnored } from "../logging/ignored.js";
 
 const F_WISH = "companion_wishes.brief";
 /** The longest a transcript in the prompt gets; older turns drop out first. */
@@ -204,7 +205,9 @@ export async function wishesOf(tx: Tx, keys: PersonKeyring, p: Person): Promise<
   for (const w of rows) {
     const brief = await keys
       .openJson<unknown>(tx, { tenantId: p.tenantId, userId: p.userId, field: F_WISH }, w.brief)
-      .catch(() => null);
+      .catch(
+        warnIgnored("companion.wish-open", "a learning wish can't be opened (its key is gone): it is left out", null),
+      );
     const parsed = LearningWish.safeParse(brief);
     if (parsed.success)
       out.push({

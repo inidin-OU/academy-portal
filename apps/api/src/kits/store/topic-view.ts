@@ -21,6 +21,7 @@ import {
 } from "./topics.js";
 import { blockRows, blockViews, saveBlock } from "./blocks.js";
 import { saveModule, moduleRows, templateRows, projectSummary, saveProject } from "./templates.js";
+import { warnIgnored } from "../../logging/ignored.js";
 
 // ── The whole topic ──
 
@@ -55,7 +56,11 @@ export async function topicView(sql: Sql, id: string): Promise<KitTopicView> {
   return {
     ...topicSummary(topic),
     description: topic.description,
-    labEnvironment: topic.labEnvironmentId ? await labEnvironment(sql, topic.labEnvironmentId).catch(() => null) : null,
+    labEnvironment: topic.labEnvironmentId
+      ? await labEnvironment(sql, topic.labEnvironmentId).catch(
+          warnIgnored("kits.lab-environment", "a topic's lab environment can't be read: it shows none", null),
+        )
+      : null,
     plan: topic.plan,
     competencyList: competencies.map((c) => ({
       ...c,
@@ -134,6 +139,12 @@ export async function applyPlan(
       { labEnvironmentId: string | null }[]
     >`select lab_environment_id from kit_topics where id = ${topicId}`;
     const match = t?.labEnvironmentId ? null : await matchingEnvironment(sql, choice);
-    if (match) await updateTopic(sql, topicId, { labEnvironmentId: match }).catch(() => undefined);
+    if (match)
+      await updateTopic(sql, topicId, { labEnvironmentId: match }).catch(
+        warnIgnored(
+          "kits.lab-environment-match",
+          "the matching lab environment couldn't be set on the topic: it stays without one",
+        ),
+      );
   }
 }

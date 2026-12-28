@@ -26,6 +26,7 @@ import { complete, studyable } from "../learning/routes.js";
 import type { Mailer } from "../../mail/mailer.js";
 import type { RealtimeHub } from "../../realtime/hub.js";
 import { deliverNotification, recordNotification } from "../notifications/notify.js";
+import { warnIgnored } from "../../logging/ignored.js";
 
 const IdParams = z.object({ id: z.uuid() });
 const LINK_SECONDS = 12 * 3600;
@@ -78,7 +79,13 @@ async function asTheLearnerSawIt(tx: Tx, tenantId: string, userId: string, learn
     { name: string; email: string; roles: Role[] }[]
   >`select name, email, roles from users where id = ${userId}`;
   const learnerClaims = { sub: userId, tid: tenantId, ...learner! } as Claims;
-  const seen = await studyable(tx, learnerClaims, learningObjectId).catch(() => null);
+  const seen = await studyable(tx, learnerClaims, learningObjectId).catch(
+    warnIgnored(
+      "assignments.studyable",
+      "whether the learner can study the item couldn't be read: it counts as not studyable",
+      null,
+    ),
+  );
   const [own] = seen
     ? [seen.learningObject]
     : await tx<{ content: unknown }[]>`select content from learning_objects where id = ${learningObjectId}`;
