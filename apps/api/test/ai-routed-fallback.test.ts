@@ -165,13 +165,18 @@ describe("falling back to a later model (ADR 0155)", () => {
     const routed = new RoutedProvider([link("a", broke("anthropic")), link("b", provider("openai"))], breaker, quick);
     expect((await routed.generateJson(req)).servedBy).toMatchObject({
       modelId: "b",
-      fellBack: [{ modelId: "a", code: "no_credit", error: expect.stringContaining("credit balance") }],
+      fellBack: [{ modelId: "a", code: "no_credit:credit_balance", error: expect.stringContaining("credit balance") }],
     });
     // Checked before the next call: the model out of credit isn't asked at all for half an hour.
-    expect(breaker.noCredit("a")).toBeInstanceOf(Date);
+    expect(breaker.noCredit("a")).toEqual({ until: expect.any(Date), cause: "credit_balance" });
     const next = await routed.generateJson(req);
     expect(next.servedBy?.fellBack).toEqual([
-      expect.objectContaining({ modelId: "a", code: "no_credit", error: expect.stringContaining("no credit left") }),
+      // Skipped, it still names what paused it.
+      expect.objectContaining({
+        modelId: "a",
+        code: "no_credit:credit_balance",
+        error: expect.stringContaining("no credit left"),
+      }),
     ]);
     // Every model out of credit: the call doesn't fail, it waits for a top-up.
     const none = new Breaker();

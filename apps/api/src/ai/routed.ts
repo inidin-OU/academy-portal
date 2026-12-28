@@ -15,6 +15,7 @@ import {
   type TutorResult,
 } from "./provider.js";
 import { gaveUp } from "./fell-back.js";
+import { creditCause, creditGone } from "./no-credit.js";
 import type { OnOutage } from "./outages.js";
 import { RawChatUnsupportedError, type RawChatRequest, type RawChatResult } from "./raw-chat.js";
 import { CallTimeoutError, StreamStalledError, watchedJson, watchedStream, type StreamLimits } from "./stream-watch.js";
@@ -23,21 +24,6 @@ import { CallTimeoutError, StreamStalledError, watchedJson, watchedStream, type 
 const PAUSE_MS = 60_000;
 const PAUSE_AUTH_MS = 10 * 60_000;
 const PAUSE_CREDIT_MS = 30 * 60_000;
-/**
- * The provider account has no money left: HTTP 402, or the vendors' words for it (Anthropic: "credit
- * balance is too low", OpenAI: "insufficient_quota", Gemini and others: billing, quota).
- */
-const CREDIT_GONE =
-  /credit balance|insufficient[_ ]quota|exceeded your current quota|billing|payment required|out of credits?|quota exceeded|resource_exhausted.*quota/i;
-/** The same by the vendors' codes, checked first (ADR 0527): OpenAI's, Anthropic's error type. */
-const CREDIT_CODES = new Set(["insufficient_quota", "billing_error", "billing_not_active"]);
-/** Whether the error says the account is out of credit. */
-export const creditGone = (err: unknown): boolean => {
-  const e = err as { status?: unknown; message?: unknown; code?: unknown; error?: { type?: unknown } } | null;
-  if (e?.status === 402) return true;
-  if (CREDIT_CODES.has(String(e?.code ?? "")) || CREDIT_CODES.has(String(e?.error?.type ?? ""))) return true;
-  return typeof e?.message === "string" && CREDIT_GONE.test(e.message);
-};
 /**
  * On a rate limit (HTTP 429) a call waits and asks the same model again, this long before each new
  * try, before it falls back (ADR 0156): the next model of a task is often a dearer one.
@@ -53,23 +39,24 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
  */
 export class Breaker {
   private readonly until = new Map<string, number>();
-  /** Models paused because their account is out of credit: a call skips them rather than trying them last. */
-  private readonly broke = new Set<string>();
+  /** Models paused because their account is out of credit, with what said so: a call skips them rather than trying them last. */
+  private readonly broke = new Map<string, string>();
 
   trip(modelId: string, err: unknown): void {
     const status = (err as { status?: unknown }).status;
-    const credit = creditGone(err);
+    const cause = creditCause(err);
     this.until.set(
       modelId,
-      Date.now() + (credit ? PAUSE_CREDIT_MS : status === 401 || status === 403 ? PAUSE_AUTH_MS : PAUSE_MS),
+      Date.now() + (cause ? PAUSE_CREDIT_MS : status === 401 || status === 403 ? PAUSE_AUTH_MS : PAUSE_MS),
     );
-    if (credit) this.broke.add(modelId);
+    if (cause) this.broke.set(modelId, cause);
     else this.broke.delete(modelId);
   }
 
-  /** Until when a model is skipped for want of credit, or null. */
-  noCredit(modelId: string): Date | null {
-    return this.broke.has(modelId) && this.paused(modelId) ? new Date(this.until.get(modelId)!) : null;
+  /** Until when a model is skipped for want of credit and what said so (`creditCause`), or null. */
+  noCredit(modelId: string): { until: Date; cause: string } | null {
+    const cause = this.broke.get(modelId);
+    return cause && this.paused(modelId) ? { until: new Date(this.until.get(modelId)!), cause } : null;
   }
 
   paused(modelId: string): boolean {
@@ -123,13 +110,15 @@ const networkFailure = (err: unknown): boolean => {
 /**
  * Why a model was given up, as a fixed code for the usage record (ADR 0546): never the provider's
  * words, which may quote the input. The limit its watch struck (ADR 0544, 0545), `invalid_output`,
- * `no_credit`, `rate_limited` (429 after the waits), `http_<status>`, `network`, else `error`.
- * `paused` is set where a paused model is put last, not here.
+ * `no_credit:<cause>` with what said so (`creditCause`: the vendor's code such as `billing_error`, or
+ * the name of its words such as `credit_balance`), `rate_limited` (429 after the waits), `http_<status>`,
+ * `network`, else `error`. `paused` is set where a paused model is put last, not here.
  */
 export const fallbackCode = (err: unknown): string => {
   if (err instanceof StreamStalledError || err instanceof CallTimeoutError) return `${err.code}:${err.phase}`;
   if (err instanceof InvalidOutputError) return "invalid_output";
-  if (creditGone(err)) return "no_credit";
+  const cause = creditCause(err);
+  if (cause) return `no_credit:${cause}`;
   const status = (err as { status?: unknown } | null)?.status;
   if (typeof status === "number" && Number.isInteger(status) && status >= 100 && status <= 599)
     return status === 429 ? "rate_limited" : `http_${status}`;
@@ -261,8 +250,9 @@ export class RoutedProvider implements LlmProvider {
     for (const l of this.order()) {
       const noCredit = this.breaker.noCredit(l.link.modelId);
       if (noCredit) {
-        const error = `no credit left at its provider (skipped until ${noCredit.toISOString().slice(11, 16)} UTC)`;
-        fellBack.push(gaveUp(l.link, "no_credit", error));
+        const error = `no credit left at its provider (skipped until ${noCredit.until.toISOString().slice(11, 16)} UTC)`;
+        // The cause of the failure that paused it, so a call that skipped it still says why.
+        fellBack.push(gaveUp(l.link, `no_credit:${noCredit.cause}`, error));
         attempts.push({ model: l.link.model, error });
         broke++;
       } else {
