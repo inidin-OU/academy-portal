@@ -1,5 +1,5 @@
 "use client";
-
+/** An organisation's AI use per provider, model and task, with the models its chain gave up and its total outages. */
 import { useCallback, useEffect, useState } from "react";
 import {
   aiPurposes,
@@ -43,11 +43,14 @@ function useMoney() {
   return (n: number) => number(n, { style: "currency", currency: "EUR" });
 }
 
-/** A reason's words: the known codes, an HTTP status with its number, else the code itself. */
+/** A reason's words: the known codes, no credit with what said so, an HTTP status with its number, else the code itself. */
 function useReason() {
   const { t } = useI18n();
   return (code: string) => {
     if ((CODES as readonly string[]).includes(code)) return t(`aiSetup.health.codes.${codeKey(code as Code)}`);
+    // `no_credit:billing_error`: the vendor's code or the name of its words, kept as it is (ADR 0546).
+    const credit = /^no_credit:([a-z_]+)$/.exec(code);
+    if (credit) return `${t("aiSetup.health.codes.no_credit")} (${credit[1] ?? ""})`;
     const http = /^http_(\d{3})$/.exec(code);
     return http ? t("aiSetup.health.codes.http", { status: http[1] ?? "" }) : code;
   };

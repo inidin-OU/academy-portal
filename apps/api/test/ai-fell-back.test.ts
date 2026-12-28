@@ -35,10 +35,27 @@ describe("the code of why a model was given up", () => {
     expect(fallbackCode(new ProviderError("anthropic", 529, QUOTED))).toBe("http_529");
     expect(fallbackCode(new ProviderError("openai", 401, QUOTED))).toBe("http_401");
     expect(fallbackCode(Object.assign(new Error(QUOTED), { status: 429 }))).toBe("rate_limited");
-    expect(fallbackCode(Object.assign(new Error(QUOTED), { status: 402 }))).toBe("no_credit");
+    expect(fallbackCode(Object.assign(new Error(QUOTED), { status: 402 }))).toBe("no_credit:payment_required");
     expect(fallbackCode(Object.assign(new Error(QUOTED), { status: 429, code: "insufficient_quota" }))).toBe(
-      "no_credit",
+      "no_credit:insufficient_quota",
     );
+  });
+
+  it("names what said the account is out of credit, by the vendor's code before its words", () => {
+    // Anthropic's SDK: the inner type on the error, the whole answer in `error`.
+    const anthropic = Object.assign(new Error(QUOTED), {
+      status: 402,
+      type: "billing_error",
+      error: { type: "error", error: { type: "billing_error", message: QUOTED } },
+    });
+    expect(fallbackCode(anthropic)).toBe("no_credit:billing_error");
+    expect(fallbackCode({ status: 400, message: "Your credit balance is too low" })).toBe("no_credit:credit_balance");
+    // A bare "billing" in another error is no lack of credit.
+    expect(fallbackCode(new ProviderError("anthropic", 400, "see the billing page for the model's terms"))).toBe(
+      "http_400",
+    );
+    // Never the provider's words: a cause is a fixed name, short enough for the outage log.
+    expect(fallbackCode(anthropic)).toMatch(/^[a-z][a-z0-9_]{0,31}(:[a-z_]{1,32})?$/);
   });
 
   it("names a connection that broke, a wrong answer, and anything else", () => {

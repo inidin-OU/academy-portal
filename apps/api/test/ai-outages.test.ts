@@ -112,10 +112,15 @@ describe("a total outage of a chain is reported", () => {
     breaker.trip("a", { status: 402 });
     const { router, outages } = routed([link("a", provider("a")), link("b", provider("b", 402))], breaker);
     await expect(router.generateJson(jsonReq)).rejects.toBeInstanceOf(ResourcesExhaustedError);
-    expect(outages).toEqual([{ kind: "json", codes: ["a:no_credit", "b:no_credit"] }]);
+    expect(outages).toEqual([
+      { kind: "json", codes: ["a:no_credit:payment_required", "b:no_credit:payment_required"] },
+    ]);
     breaker.trip("b", { status: 402 });
     await expect(router.generateJson(jsonReq)).rejects.toBeInstanceOf(ResourcesExhaustedError);
-    expect(outages.at(-1)).toEqual({ kind: "json", codes: ["a:no_credit", "b:no_credit"] });
+    expect(outages.at(-1)).toEqual({
+      kind: "json",
+      codes: ["a:no_credit:payment_required", "b:no_credit:payment_required"],
+    });
   });
 
   it("not when a later model answers, the answer was refused, or text was already shown", async () => {

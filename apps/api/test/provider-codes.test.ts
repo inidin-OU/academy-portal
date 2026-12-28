@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { creditGone } from "../src/ai/routed.js";
+import { creditCause, creditGone } from "../src/ai/no-credit.js";
 import { providerCode, ProviderError } from "../src/integrations/http.js";
 import { refusal } from "../src/knowledge/tables/read-table.js";
 
@@ -28,6 +28,12 @@ describe("providers' error codes", () => {
     expect(creditGone({ status: 400, message: "anything", error: { type: "billing_error" } })).toBe(true);
     expect(creditGone(new ProviderError("Anthropic", 400, "Your credit balance is too low"))).toBe(true);
     expect(creditGone(new ProviderError("OpenAI", 429, "Rate limit reached", "rate_limit_exceeded"))).toBe(false);
+    // What said so: the code before the words, a 402 without one as a payment problem.
+    expect(creditCause(new ProviderError("OpenAI", 429, "Your credit balance", "insufficient_quota"))).toBe(
+      "insufficient_quota",
+    );
+    expect(creditCause({ status: 402, message: "anything" })).toBe("payment_required");
+    expect(creditCause({ status: 400, message: "Billing details are missing for this project" })).toBeNull();
   });
 
   it("count a V8 that aborted for its heap as too large, whatever its last words", () => {
