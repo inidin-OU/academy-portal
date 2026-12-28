@@ -43,12 +43,11 @@
     "jose": "^6.2.12",
     "lib0": "^0.2.119",
     "libphonenumber-js": "1.13.17",
-    "mailparser": "^3.12.4",
     "marked": "18.1.2",
     "nodemailer": "^10.2.1",
     "pdf-lib": "1.17.1",
     "postgres": "^3.4.9",
-    "sanitize-html": "2.18.1",
+    "sanitize-html": "2.18.2",
     "selfsigned": "5.5.0",
     "sharp": "0.35.5",
     "smtp-server": "^3.21.1",
@@ -61,7 +60,6 @@
     "zod": "^4.6.6"
   },
   "devDependencies": {
-    "@types/mailparser": "^3.9.0",
     "@types/node": "^26.6.4",
     "@types/nodemailer": "^8.0.2",
     "@types/sanitize-html": "2.16.2",
