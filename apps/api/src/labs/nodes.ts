@@ -413,3 +413,22 @@ export async function finishBuild(
     where hash = ${hash}`;
   return true;
 }
+
+/** How long a build may be ready before a heartbeat that lacks its image counts (a beat sent mid-build). */
+const MISSING_GRACE_MINUTES = 2;
+
+/**
+ * Forgets the builds a node reported ready whose image its heartbeat no longer lists (dropped by hand, by
+ * docker, or by an agent that pruned them), so claimBuild hands them out again: a ready row is never built
+ * twice otherwise, and the node would get no session of that environment (lab_sessions_full). Only for a node
+ * that hosts sessions: its agent lists its environment images.
+ */
+export async function forgetMissingBuilds(sql: Sql, node: LabNodeRow, images: readonly string[]): Promise<number> {
+  const gone = await sql`
+    delete from lab_node_environment_images n using lab_environment_images e
+    where n.node_id = ${node.id} and n.status = 'ready' and e.hash = n.hash
+      and n.finished_at < now() - make_interval(mins => ${MISSING_GRACE_MINUTES})
+      and not (e.image = any(${images as string[]}::text[]))
+    returning n.hash`;
+  return gone.length;
+}
